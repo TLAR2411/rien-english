@@ -82,6 +82,12 @@ const date = (value) => formatLearningDate(value, locale.value);
         {{ $t("Your teacher will read it and give you a score and feedback.") }}
       </VAlert>
 
+      <!-- The topic -->
+      <template v-if="task.writing_prompt">
+        <h2 class="section-label">{{ $t("Your topic") }}</h2>
+        <p class="my-topic">{{ task.writing_prompt }}</p>
+      </template>
+
       <!-- My text -->
       <h2 class="section-label">
         {{ $t("Your writing") }} · {{ $t("{count} words", { count: writing.word_count }) }}
@@ -158,6 +164,16 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.my-topic {
+  margin: 0 0 2rem;
+  padding: 0.875rem 1.25rem;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  font-weight: 500;
+  line-height: 1.7;
+  white-space: pre-line;
 }
 
 .my-text {

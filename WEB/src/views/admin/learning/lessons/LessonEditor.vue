@@ -48,6 +48,7 @@ const emptyForm = () => ({
   content: "",
   content_km: "",
   transcript: "",
+  writing_prompt: "",
   checklist: [],
   min_words: null,
   max_words: null,
@@ -88,6 +89,9 @@ watch([isListening, isWriting], ([listening, writing]) => {
 const CHECKLIST_MAX = 10; // API/config/learning.php → writing.checklist_max
 const addChecklistItem = () => form.value.checklist.push("");
 const removeChecklistItem = (index) => form.value.checklist.splice(index, 1);
+// A writing lesson needs its topic to be published (the API checks it too)
+const topicRule = (value) =>
+  form.value.status !== "published" || Boolean(String(value ?? "").trim()) || t("Add the topic before you publish a writing lesson.");
 const wordNumber = (value) => (value === "" || value === null ? null : Number(value));
 const maxWordsRule = (value) =>
   !value || !form.value.min_words || Number(value) >= Number(form.value.min_words) || t("Must be at least the minimum");
@@ -312,9 +316,23 @@ const { box: formBox, isFit, height: formHeight } = useFitToScreen();
                 </a>
               </VCol>
 
-              <!-- Writing task: word target + checklist (the task itself is the lesson text) -->
+              <!-- Writing task: topic, word target, checklist. The lesson text teaches how to write. -->
               <template v-if="isWriting">
                 <AppLabel title="Writing task" />
+                <VCol cols="12">
+                  <AppTextarea
+                    v-model="form.writing_prompt"
+                    label="Your topic"
+                    rows="2"
+                    auto-grow
+                    counter="1000"
+                    maxlength="1000"
+                    :rules="[topicRule]"
+                    :placeholder="t('Write a paragraph about your favourite food. Say what it is and give three reasons.')"
+                    :hint="t('Students see this in a box right above where they write.')"
+                    persistent-hint
+                  />
+                </VCol>
                 <VCol cols="6" md="3">
                   <AppTextField
                     v-model="form.min_words"

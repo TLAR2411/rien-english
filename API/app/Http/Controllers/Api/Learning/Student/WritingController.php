@@ -41,7 +41,7 @@ class WritingController extends Controller
         return $this->ok([
             ...(new WritingSubmissionResource($writing->setRelation('lesson', $lesson)))->resolve(),
             'task' => [
-                ...$lesson->only(['checklist', 'min_words', 'max_words', 'sample_answer']),
+                ...$lesson->only(['writing_prompt', 'checklist', 'min_words', 'max_words', 'sample_answer']),
                 // The writing page can link back while the lesson is still published
                 'is_open' => $lesson->isVisible(),
             ],

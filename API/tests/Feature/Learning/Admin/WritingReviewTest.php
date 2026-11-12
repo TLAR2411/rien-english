@@ -25,6 +25,7 @@ class WritingReviewTest extends TestCase
         $this->student = $this->userWithRole('student');
         $this->lesson = Lesson::factory()->create([
             'skill' => 'writing', 'slug' => 'about-my-family', 'title_en' => 'Writing: About my family',
+            'writing_prompt' => 'Write about your family.',
             'checklist' => ['Use is / are.'], 'min_words' => 5, 'max_words' => 50,
             'sample_answer' => '<p>Sample.</p>',
         ]);
@@ -86,6 +87,7 @@ class WritingReviewTest extends TestCase
         $this->getJson("/api/web/admin/writings/{$writing->id}")
             ->assertOk()
             ->assertJsonPath('data.text', 'There are four people in my family.')
+            ->assertJsonPath('data.lesson.writing_prompt', 'Write about your family.')
             ->assertJsonPath('data.lesson.checklist', ['Use is / are.'])
             ->assertJsonPath('data.lesson.sample_answer', '<p>Sample.</p>')
             ->assertJsonPath('data.earlier.0.id', $earlier->id)
@@ -136,6 +138,7 @@ class WritingReviewTest extends TestCase
         $this->getJson("/api/web/student/writings/{$writing->id}")
             ->assertOk()
             ->assertJsonPath('data.feedback', 'Good work!')
+            ->assertJsonPath('data.task.writing_prompt', 'Write about your family.')
             ->assertJsonPath('data.task.sample_answer', '<p>Sample.</p>')
             ->assertJsonPath('data.task.is_open', true);
 

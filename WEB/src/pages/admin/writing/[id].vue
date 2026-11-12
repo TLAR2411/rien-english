@@ -145,12 +145,17 @@ const backToList = () => router.push({ name: "admin-writing" });
               </span>
             </div>
 
+            <div v-if="lesson.writing_prompt" class="review-topic">
+              <span class="review-topic__label">{{ t("Topic") }}</span>
+              {{ lesson.writing_prompt }}
+            </div>
+
             <p class="review-text">{{ writing.text }}</p>
           </VCardText>
 
           <!-- The task, to compare with -->
           <VExpansionPanels variant="accordion" class="review-task" multiple>
-            <VExpansionPanel v-if="lesson.content" :title="t('The task')">
+            <VExpansionPanel v-if="lesson.content" :title="t('Lesson text')">
               <VExpansionPanelText>
                 <!-- eslint-disable-next-line vue/no-v-html -->
                 <div class="lesson-content" v-html="lesson.content" />
@@ -288,6 +293,24 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   font-size: 1.0625rem;
   line-height: 1.8;
   white-space: pre-line;
+}
+
+.review-topic {
+  margin-block-end: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.review-topic__label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .review-task {

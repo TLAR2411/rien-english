@@ -96,6 +96,10 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
               <template v-if="wordTarget">{{ wordTarget }} · </template>
               {{ $t("A teacher reads it and gives you a score and feedback.") }}
             </p>
+            <div v-if="lesson.writing_prompt" class="lesson-write__topic">
+              <p class="lesson-write__topic-label">{{ $t("Your topic") }}</p>
+              <p class="lesson-write__topic-text">{{ lesson.writing_prompt }}</p>
+            </div>
             <ul v-if="lesson.checklist?.length" class="lesson-write__list">
               <li v-for="(item, index) in lesson.checklist" :key="index">
                 <VIcon icon="tabler-check" size="18" />
@@ -218,6 +222,30 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
 
 .lesson-write + .lesson-quiz {
   margin-block-start: 24px;
+}
+
+.lesson-write__topic {
+  margin-block-start: 20px;
+  padding: 16px 20px;
+  border-radius: var(--rien-radius);
+  background: var(--rien-bg);
+}
+
+.lesson-write__topic-label {
+  margin: 0 0 4px;
+  color: var(--rien-grey);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lesson-write__topic-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: pre-line;
 }
 
 .lesson-write__list {

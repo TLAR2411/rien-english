@@ -29,7 +29,7 @@ use RuntimeException;
  *   words        optional new words: [[word, English meaning, Khmer meaning, example sentence], …]
  *   audio        optional audio file in ./sample-media (listening), copied to the uploads disk
  *   quiz         optional: ['title' => …, 'questions' => [question, …]]
- *   writing      (writing lessons) is part of `lesson`: checklist, min_words, max_words, sample_answer
+ *   writing      (writing lessons) is part of `lesson`: writing_prompt (the topic), checklist, min_words, max_words, sample_answer
  *   question     type, prompt, explanation, explanation_km, and its answer:
  *                  multiple_choice / find_error → 'options' => ['text' => is correct?]
  *                  true_false                   → 'correct' => true | false

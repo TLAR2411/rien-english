@@ -56,7 +56,8 @@ class SampleLessonSeederTest extends TestCase
 
     public function test_one_a1_course_holds_lessons_of_several_skills(): void
     {
-        $lessons = Lesson::with(['course.level', 'examples', 'quiz.questions.options'])->ordered()->get();
+        $lessons = Lesson::with(['course.level', 'examples', 'quiz.questions.options'])
+            ->whereRelation('course', 'slug', 'english-for-beginners')->ordered()->get();
 
         $this->assertSame(['english-for-beginners'], $lessons->pluck('course.slug')->unique()->values()->all());
         $this->assertSame(['grammar', 'vocabulary', 'reading', 'listening', 'writing'], $lessons->pluck('skill.value')->unique()->values()->all());
@@ -108,17 +109,37 @@ class SampleLessonSeederTest extends TestCase
         $this->assertGreaterThanOrEqual(5, $lesson->quiz->questions->count());
     }
 
-    public function test_writing_lesson_has_a_task_a_checklist_a_word_target_and_a_sample_answer(): void
+    public function test_writing_lessons_have_a_topic_a_checklist_a_word_target_and_a_sample_answer(): void
     {
-        $lesson = Lesson::where('skill', LessonSkill::Writing)->sole();
+        $lessons = Lesson::with('course.level')->where('skill', LessonSkill::Writing)->get();
 
-        $this->assertStringContainsString('<h2>Your task</h2>', $lesson->content);
-        $this->assertGreaterThanOrEqual(3, count($lesson->checklist));
-        $this->assertSame([50, 100], [$lesson->min_words, $lesson->max_words]);
+        $this->assertSame(['A1', 'A2', 'B1'], $lessons->pluck('course.level.code')->sort()->values()->all());
 
-        $words = WordCount::of(strip_tags($lesson->sample_answer));
-        $this->assertTrue($words >= 50 && $words <= 100, "The sample answer has {$words} words, it should fit the task.");
-        $this->assertNull($lesson->quiz);
+        foreach ($lessons as $lesson) {
+            $this->assertNotEmpty($lesson->writing_prompt, "{$lesson->slug} needs a topic");
+            $this->assertFalse($lesson->isPublished(), 'Sample lessons stay drafts until a teacher checks them.');
+            $this->assertNotEmpty($lesson->content_km);
+            $this->assertGreaterThanOrEqual(3, count($lesson->checklist));
+            $this->assertNull($lesson->quiz);
+
+            $words = WordCount::of(strip_tags($lesson->sample_answer));
+            $this->assertTrue(
+                $words >= $lesson->min_words && $words <= $lesson->max_words,
+                "{$lesson->slug}: the sample answer has {$words} words, it should fit {$lesson->min_words}–{$lesson->max_words}.",
+            );
+        }
+    }
+
+    public function test_how_to_write_lessons_teach_then_show_a_marked_example(): void
+    {
+        foreach (['how-to-write-a-paragraph', 'how-to-write-a-short-essay'] as $slug) {
+            $content = Lesson::where('slug', $slug)->sole()->content;
+
+            $this->assertStringContainsString('<h2>The ', $content, "{$slug} explains the parts");
+            $this->assertStringContainsString('<h2>Example</h2>', $content, "{$slug} shows an example");
+            $this->assertStringContainsString('<mark>', $content, "{$slug} highlights the key sentences");
+            $this->assertStringContainsString('<h2>How to write it</h2>', $content);
+        }
     }
 
     public function test_vocabulary_lesson_has_flashcard_words_with_khmer_and_examples(): void
@@ -137,8 +158,8 @@ class SampleLessonSeederTest extends TestCase
     {
         $this->seed(SampleLessonSeeder::class);
 
-        $this->assertSame(7, Lesson::count());
-        $this->assertSame(47, Lesson::withCount('examples')->get()->sum('examples_count'));
+        $this->assertSame(9, Lesson::count());
+        $this->assertSame(53, Lesson::withCount('examples')->get()->sum('examples_count'));
         $this->assertSame(26, Lesson::withCount('words')->get()->sum('words_count'));
     }
 
@@ -149,7 +170,7 @@ class SampleLessonSeederTest extends TestCase
 
         $this->getJson('/api/web/admin/lessons?filter[status]=draft')
             ->assertOk()
-            ->assertJsonPath('data.meta.total', 7);
+            ->assertJsonPath('data.meta.total', 9);
     }
 
     public function test_word_order_questions_have_words_to_mix(): void

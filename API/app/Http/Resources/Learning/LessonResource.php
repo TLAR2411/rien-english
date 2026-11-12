@@ -27,6 +27,7 @@ class LessonResource extends JsonResource
             'content' => $this->whenHas('content'),
             'content_km' => $this->whenHas('content_km'),
             'transcript' => $this->whenHas('transcript'),
+            'writing_prompt' => $this->whenHas('writing_prompt'),
             'checklist' => $this->whenHas('checklist'),
             'min_words' => $this->whenHas('min_words'),
             'max_words' => $this->whenHas('max_words'),

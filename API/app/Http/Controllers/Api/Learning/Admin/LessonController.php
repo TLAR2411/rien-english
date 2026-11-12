@@ -71,11 +71,10 @@ class LessonController extends AdminController
     {
         $status = $request->enum('status', PublishStatus::class);
 
-        abort_if(
-            $status === PublishStatus::Published && $lesson->skill === LessonSkill::Listening && blank($lesson->audio_url),
-            422,
-            'Add the audio before you publish a listening lesson.',
-        );
+        if ($status === PublishStatus::Published) {
+            abort_if($lesson->skill === LessonSkill::Listening && blank($lesson->audio_url), 422, 'Add the audio before you publish a listening lesson.');
+            abort_if($lesson->skill === LessonSkill::Writing && blank($lesson->writing_prompt), 422, 'Add the topic before you publish a writing lesson.');
+        }
 
         $lesson->update(['status' => $status->value]);
 

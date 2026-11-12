@@ -25,8 +25,8 @@ class Lesson extends Model
     protected $fillable = [
         'course_id', 'skill', 'title_en', 'title_km', 'slug', 'summary',
         'content', 'content_km', 'transcript', 'audio_url', 'video_url', 'sort_order', 'status',
-        // Writing lessons (T33)
-        'checklist', 'min_words', 'max_words', 'sample_answer',
+        // Writing lessons (T33): topic, checklist, word target, sample answer
+        'writing_prompt', 'checklist', 'min_words', 'max_words', 'sample_answer',
     ];
 
     protected $casts = [

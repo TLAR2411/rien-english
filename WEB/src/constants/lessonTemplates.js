@@ -96,26 +96,47 @@ export const LISTENING_TEMPLATE_KM = [
   "<ol><li><p>ស្តាប់ម្តងសិន។ កុំទាន់អានអត្ថបទ។</p></li><li><p>ស្តាប់ម្តងទៀតក្នុងល្បឿន <strong>0.75x</strong>។</p></li><li><p>ធ្វើលំហាត់។ បន្ទាប់មកអានអត្ថបទ ហើយស្តាប់ម្តងទៀត។</p></li></ol>",
 ].join("");
 
-// ---- Writing lesson: a task, help, a checklist, a word target and a sample answer ----
+// ---- Writing lesson: teach how to write, show an example, then give a topic ----
+// The lesson text teaches; the topic, checklist, word target and sample answer have their own fields.
 export const WRITING_SECTIONS = [
   { title: "Title and level", hint: "English + Khmer title, and the course (level)", where: "Details" },
-  { title: "Your task", hint: "What to write about, and how long", heading: "Your task" },
-  { title: "Useful sentences", hint: "Model sentences or words students can use", heading: "Useful sentences" },
+  { title: "What is it?", hint: "What a paragraph / an essay is, in 1–2 sentences", heading: "What is a paragraph?" },
+  { title: "The parts", hint: "Topic sentence, supporting sentences, concluding sentence (or introduction, body, conclusion)", heading: "The three parts" },
+  { title: "Example", hint: "A full example. Highlight the key sentences and name each part.", heading: "Example" },
+  { title: "Linking words", hint: "First, Also, For example, Finally, In conclusion", heading: "Linking words" },
+  { title: "How to write it", hint: "Plan → write → check", heading: "How to write it" },
+  { title: "Your topic", hint: "What students write about", field: "writing_prompt", where: "Writing task" },
   { title: "Checklist", hint: "3–6 things to check before sending", field: "checklist", where: "Writing task" },
   { title: "Word target", hint: "e.g. 50–100 words for A1", field: "min_words", where: "Writing task" },
-  { title: "Sample answer", hint: "A model answer. Students see it after they send theirs.", field: "sample_answer", where: "Sample answer" },
+  { title: "Sample answer", hint: "A model answer on the topic. Students see it after they send theirs.", field: "sample_answer", where: "Sample answer" },
 ];
 
 export const WRITING_TEMPLATE_EN = [
-  "<h2>Your task</h2>",
-  "<p>Write about … Say … Write <strong>50 to 100 words</strong>.</p>",
-  "<h2>Useful sentences</h2>",
-  "<ul><li><p>Model sentence 1</p></li><li><p>Model sentence 2</p></li></ul>",
+  "<h2>What is a paragraph?</h2>",
+  "<p>A paragraph is a group of sentences about <strong>one idea</strong>. A good paragraph has <strong>three parts</strong>.</p>",
+  "<h2>The three parts</h2>",
+  "<ol>",
+  "<li><p><strong>Topic sentence</strong> — the first sentence. It tells the main idea.</p></li>",
+  "<li><p><strong>Supporting sentences</strong> — 3 or 4 sentences with reasons, examples, or details.</p></li>",
+  "<li><p><strong>Concluding sentence</strong> — the last sentence. It says the main idea again.</p></li>",
+  "</ol>",
+  "<h2>Example</h2>",
+  "<h3>Example title</h3>",
+  "<p><mark>Topic sentence.</mark> First, … Also, … Finally, … <mark>Concluding sentence.</mark></p>",
+  "<ul>",
+  "<li><p><strong>Topic sentence:</strong> “…”</p></li>",
+  "<li><p><strong>Supporting sentences:</strong> three reasons — …</p></li>",
+  "<li><p><strong>Concluding sentence:</strong> “…”</p></li>",
+  "</ul>",
+  "<h2>Linking words</h2>",
+  "<ul><li><p>To add a reason: <strong>First, Also, Finally</strong></p></li><li><p>To give an example: <strong>For example</strong></p></li><li><p>To finish: <strong>In short, In conclusion</strong></p></li></ul>",
+  "<h2>How to write it</h2>",
+  "<ol><li><p><strong>Plan:</strong> your main idea and three reasons as short notes.</p></li><li><p><strong>Write:</strong> topic sentence → reasons with details → concluding sentence.</p></li><li><p><strong>Check:</strong> read it again with the checklist.</p></li></ol>",
 ].join("");
 
 export const WRITING_TEMPLATE_KM = [
-  "<h2>ការណែនាំ</h2>",
-  "<p>ពន្យល់កិច្ចការជាភាសាខ្មែរ៖ ត្រូវសរសេរអំពីអ្វី និងប្រវែងប៉ុន្មានពាក្យ។</p>",
+  "<h2>កថាខណ្ឌជាអ្វី?</h2>",
+  "<p>ពន្យល់ជាភាសាខ្មែរ៖ ផ្នែកនីមួយៗ (ប្រយោគប្រធានបទ ប្រយោគគាំទ្រ ប្រយោគបញ្ចប់) និងរបៀបសរសេរ។</p>",
 ].join("");
 
 // ---- Vocabulary lesson: words (flashcards + matching game), notes, and a quiz ----

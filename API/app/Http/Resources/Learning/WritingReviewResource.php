@@ -17,7 +17,7 @@ class WritingReviewResource extends JsonResource
 {
     private bool $withTask = false;
 
-    /** Full text + the lesson's task (text, checklist, word target, sample answer). */
+    /** Full text + the lesson's task (text, topic, checklist, word target, sample answer). */
     public function withTask(): static
     {
         $this->withTask = true;
@@ -44,7 +44,7 @@ class WritingReviewResource extends JsonResource
             'lesson' => $this->whenLoaded('lesson', fn () => [
                 ...$lesson->only(['id', 'slug', 'title_en', 'title_km', 'min_words', 'max_words']),
                 'level' => $lesson->relationLoaded('course') ? $lesson->course->level?->code : null,
-                ...($this->withTask ? $lesson->only(['content', 'checklist', 'sample_answer']) : []),
+                ...($this->withTask ? $lesson->only(['content', 'writing_prompt', 'checklist', 'sample_answer']) : []),
             ]),
         ];
     }

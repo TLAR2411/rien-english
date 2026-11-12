@@ -8,7 +8,7 @@ import { wordCount, wordTargetText } from "@/utils/wordCount";
 
 /**
  * The writing box of a writing lesson (student system).
- *  - Write: checklist to tick, text box with a live word counter, "Send to teacher".
+ *  - Write: the topic, checklist to tick, text box with a live word counter, "Send to teacher".
  *    The text is kept in this browser until it is sent (a draft).
  *  - Sent: "Waiting for review", the student's text, and the sample answer
  *    (the API only gives it after the first writing).
@@ -87,6 +87,7 @@ const progress = computed(() => {
   return goal ? Math.min(100, (words.value / goal) * 100) : 0;
 });
 
+const topic = computed(() => props.lesson.writing_prompt?.trim() ?? "");
 const checklist = computed(() => props.lesson.checklist ?? []);
 const ticked = ref([]);
 
@@ -131,6 +132,12 @@ const date = (value) => formatLearningDate(value, locale.value);
           {{ $t("A teacher reads it and gives you a score and feedback.") }}
         </p>
       </header>
+
+      <!-- The topic to write about (the lesson text above teaches how) -->
+      <div v-if="topic" class="writing__topic">
+        <p class="writing__label">{{ $t("Your topic") }}</p>
+        <p class="writing__topic-text">{{ topic }}</p>
+      </div>
 
       <!-- Checklist: the student ticks it for themselves -->
       <div v-if="checklist.length" class="writing__checklist">
@@ -296,6 +303,21 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: $muted;
+}
+
+.writing__topic {
+  margin-block-end: 1.25rem;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.writing__topic-text {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.7;
+  white-space: pre-line;
 }
 
 .writing__checklist {
