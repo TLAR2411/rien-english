@@ -62,6 +62,7 @@ Route::delete('questions/{question}', [QuestionController::class, 'destroy']);
 Route::get('writings', [WritingReviewController::class, 'index']);
 Route::get('writings/{writing}', [WritingReviewController::class, 'show']);
 Route::put('writings/{writing}/review', [WritingReviewController::class, 'review']);
+Route::post('writings/{writing}/ai-check', [WritingReviewController::class, 'aiCheck'])->middleware('throttle:10,1');
 
 // Audio / image files (limits: config/learning.php → uploads)
 Route::post('uploads', UploadController::class)->middleware('permission:add-lessons|edit-lessons');

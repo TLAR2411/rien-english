@@ -42,4 +42,9 @@ return [
         ],
     ],
 
+    // Claude API — AI check of student writing (config/learning.php → writing.ai)
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+    ],
+
 ];

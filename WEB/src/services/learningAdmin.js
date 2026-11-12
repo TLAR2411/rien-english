@@ -24,3 +24,6 @@ export const getWritingReview = async (id) => (await api.get(`admin/writings/${i
 
 /** Save { score, feedback } → the writing + next_pending_id ("Saved." pop-up) */
 export const saveWritingReview = async (id, payload) => (await api.put(`admin/writings/${id}/review`, payload)).data.data;
+
+/** Run the AI check (again) → the writing with ai_status "checking" (T35c) */
+export const runWritingAiCheck = async (id) => (await api.post(`admin/writings/${id}/ai-check`)).data.data;

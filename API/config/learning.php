@@ -39,6 +39,19 @@ return [
         'checklist_max' => 10,
         // Longest teacher feedback (characters)
         'feedback_max_length' => 5000,
+
+        // AI check right after a student sends a writing (T35c). The teacher's score stays final.
+        //   driver: fake = sample result, no AI, free (for testing) · claude = real check · off = no AI check
+        //   The API key is ANTHROPIC_API_KEY in .env (never in code).
+        'ai' => [
+            'driver' => env('WRITING_AI_DRIVER', 'fake'),
+            'model' => env('WRITING_AI_MODEL', 'claude-haiku-5-5'),
+            'effort' => env('WRITING_AI_EFFORT', 'low'),
+            // AI checks one student may get per day (keeps the cost under control)
+            'daily_limit' => (int) env('WRITING_AI_DAILY_LIMIT', 10),
+            // Seconds to wait for the AI before giving up
+            'timeout' => 90,
+        ],
     ],
 
     'matching' => [

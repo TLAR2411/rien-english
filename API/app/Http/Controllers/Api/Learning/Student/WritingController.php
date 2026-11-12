@@ -9,6 +9,7 @@ use App\Http\Requests\Learning\Student\SubmitWritingRequest;
 use App\Http\Resources\Learning\Student\WritingSubmissionResource;
 use App\Models\Learning\Lesson;
 use App\Models\Learning\WritingSubmission;
+use App\Services\Learning\WritingAi\WritingAi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -64,7 +65,7 @@ class WritingController extends Controller
         ]);
     }
 
-    /** Save the writing as "waiting for review" and show the sample answer. */
+    /** Save the writing as "waiting for review", start the AI check, and show the sample answer. */
     public function store(SubmitWritingRequest $request, Lesson $lesson): JsonResponse
     {
         $submission = $request->user()->writingSubmissions()->create([
@@ -72,6 +73,9 @@ class WritingController extends Controller
             'text' => trim($request->validated('text')),
             'status' => WritingStatus::Pending,
         ]);
+
+        // A quick AI check in the background; the teacher still reviews (T35c)
+        WritingAi::checkNew($submission);
 
         // No message: the page shows "Waiting for review" itself
         return $this->ok([

@@ -16,7 +16,14 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(\App\Services\BranchContext::class);
-        //
+
+        // AI check of writings: real Claude or a free sample result (config learning.writing.ai.driver)
+        $this->app->bind(
+            \App\Services\Learning\WritingAi\WritingChecker::class,
+            fn () => config('learning.writing.ai.driver') === 'claude'
+                ? new \App\Services\Learning\WritingAi\ClaudeWritingChecker
+                : new \App\Services\Learning\WritingAi\FakeWritingChecker,
+        );
     }
 
     /**

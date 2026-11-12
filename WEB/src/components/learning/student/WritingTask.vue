@@ -1,5 +1,7 @@
 <script setup>
 import { useI18n } from "vue-i18n";
+import WritingAiResult from "@/components/learning/writing/WritingAiResult.vue";
+import { usePollWhile } from "@/composables/usePollWhile";
 import { getMyWriting, submitWriting } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
 import { formatLearningDate } from "@/utils/learningDate";
@@ -10,8 +12,8 @@ import { wordCount, wordTargetText } from "@/utils/wordCount";
  * The writing box of a writing lesson (student system).
  *  - Write: the topic, checklist to tick, text box with a live word counter, "Send to teacher".
  *    The text is kept in this browser until it is sent (a draft).
- *  - Sent: "Waiting for review", the student's text, and the sample answer
- *    (the API only gives it after the first writing).
+ *  - Sent: "Waiting for review", the AI check (score + corrections, T35c), the student's
+ *    text, and the sample answer (the API only gives it after the first writing).
  *  - Reviewed: the teacher's score and feedback, and "Write again".
  * `preview` (admin): the same box without loading or sending; `sampleAnswer` shows below it.
  */
@@ -35,9 +37,10 @@ const mode = computed(() => {
   return latest.value.status === "pending" ? "waiting" : "reviewed";
 });
 
-const load = async () => {
+// quiet: reload without the loading bar (while the AI is checking)
+const load = async ({ quiet = false } = {}) => {
   if (props.preview) return;
-  isLoading.value = true;
+  if (!quiet) isLoading.value = true;
   try {
     const data = await getMyWriting(props.lesson.slug);
     submissions.value = data.submissions ?? [];
@@ -46,7 +49,13 @@ const load = async () => {
     isLoading.value = false;
   }
 };
-watch(() => props.lesson.slug, load, { immediate: true });
+watch(() => props.lesson.slug, () => load(), { immediate: true });
+
+// The AI check runs in the background: ask again until it is done
+usePollWhile(
+  () => mode.value !== "write" && latest.value?.ai_status === "checking",
+  () => load({ quiet: true }),
+);
 watch(
   () => props.sampleAnswer,
   (value) => props.preview && (sample.value = value),
@@ -230,6 +239,15 @@ const date = (value) => formatLearningDate(value, locale.value);
         {{ $t("Write again") }}
       </VBtn>
     </template>
+
+    <!-- AI check: a quick score + corrections (the teacher's review stays final) -->
+    <WritingAiResult
+      v-if="!isLoading && mode !== 'write' && latest.ai_status"
+      :status="latest.ai_status"
+      :score="latest.ai_score"
+      :result="latest.ai_result"
+      class="mt-6"
+    />
 
     <!-- The student's text, after sending -->
     <div v-if="!isLoading && mode !== 'write'" class="writing__sent">

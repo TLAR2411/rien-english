@@ -4,8 +4,10 @@ import { formatLearningDate } from "@/utils/learningDate";
 import { myWritingRoute, studentLessonRoute } from "@/utils/studentRoutes";
 import { wordTargetText } from "@/utils/wordCount";
 import WritingStatusChip from "@/components/learning/WritingStatusChip.vue";
+import WritingAiResult from "@/components/learning/writing/WritingAiResult.vue";
+import { usePollWhile } from "@/composables/usePollWhile";
 
-/** One of my writings: the teacher's score + feedback, my text, and the sample answer. */
+/** One of my writings: the teacher's score + feedback, the AI check, my text, and the sample answer. */
 definePage({
   meta: {
     title: "My Writing",
@@ -32,6 +34,14 @@ watch(
     }
   },
   { immediate: true },
+);
+
+// The AI check runs in the background: ask again until it is done
+usePollWhile(
+  () => writing.value?.ai_status === "checking",
+  async () => {
+    writing.value = await getMyWritingOne(route.params.id);
+  },
 );
 
 const task = computed(() => writing.value?.task ?? {});
@@ -81,6 +91,15 @@ const date = (value) => formatLearningDate(value, locale.value);
         <strong>{{ $t("Waiting for review") }}</strong> —
         {{ $t("Your teacher will read it and give you a score and feedback.") }}
       </VAlert>
+
+      <!-- AI check (the teacher's score above stays final) -->
+      <WritingAiResult
+        v-if="writing.ai_status"
+        :status="writing.ai_status"
+        :score="writing.ai_score"
+        :result="writing.ai_result"
+        class="mb-8"
+      />
 
       <!-- The topic -->
       <template v-if="task.writing_prompt">
