@@ -23,12 +23,12 @@ const { isSaving, save, remove, move } = useCrud("admin/examples", {
   createUrl: () => `admin/lessons/${props.lessonId}/examples`,
 });
 
-const headers = [
+const headers = computed(() => [
   { title: t("Sentence"), key: "sentence", visible: true },
   { title: t("Khmer translation"), key: "translation_km", visible: true },
   { title: t("Audio"), key: "audio_url", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 watch(isDialogVisible, (open) => {
   if (!open) editing.value = {};

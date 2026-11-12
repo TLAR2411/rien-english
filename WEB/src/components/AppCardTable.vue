@@ -497,8 +497,9 @@ function mergeSavedHeaders(original, saved) {
   return original.map((origCol) => {
     const savedCol = saved?.find((h) => h.key === origCol.key);
     if (!savedCol) return origCol;
-    // Totals options always come from the code, never from saved state
-    const { sum, sumKey, sumFormat, value, ...savedRest } = savedCol;
+    // Totals options and the title always come from the code, never from saved state
+    // (the title is translated: it must follow the current language)
+    const { sum, sumKey, sumFormat, value, title, ...savedRest } = savedCol;
     return { ...origCol, ...savedRest };
   });
 }
@@ -1586,7 +1587,7 @@ defineExpose({ reload, exportToExcel });
                           >{{ dataItems?.meta?.from || 0 }}-{{
                             dataItems?.meta?.to || 0
                           }}
-                          of {{ dataItems?.meta?.total || 0 }}</span
+                          {{ $t("of") }} {{ dataItems?.meta?.total || 0 }}</span
                         ></VChip
                       >
                     </div>

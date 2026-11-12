@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import FlagKh from "@/assets/images/flags/kh.svg?url";
 import FlagEn from "@/assets/images/flags/en.svg?url";
+import { useAuthStore } from "@/stores/authStore";
 
 // Map language codes to flags
 
@@ -21,13 +22,15 @@ const flagMap = {
   en: FlagEn,
 };
 const { locale } = useI18n({ useScope: "global" });
+const auth = useAuthStore();
 
 // Computed current flag
 const currentFlag = computed(() => flagMap[locale.value.toLowerCase()] || null);
 
-// Change locale method
+// Change locale method (a logged-in user's choice is also saved on their account)
 const changeLocale = (lang) => {
   locale.value = lang;
+  auth.saveLocale(lang);
 };
 </script>
 

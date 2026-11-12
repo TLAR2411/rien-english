@@ -52,11 +52,13 @@ watch(
 
 onBeforeUnmount(() => editor.value?.destroy());
 
+const { t } = useI18n();
+
 const chain = () => editor.value.chain().focus();
 
 const setLink = () => {
   const previous = editor.value.getAttributes("link").href || "";
-  const url = window.prompt("Link (https://…)", previous);
+  const url = window.prompt(t("Link (https://…)"), previous);
   if (url === null) return;
   if (url === "") return chain().unsetLink().run();
   chain().extendMarkRange("link").setLink({ href: url }).run();

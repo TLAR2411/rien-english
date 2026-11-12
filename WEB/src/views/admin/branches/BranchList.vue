@@ -30,7 +30,7 @@ watch(isDialogVisible, (open) => {
   if (!open) formData.value = {};
 });
 
-const headers = [
+const headers = computed(() => [
   // { title: t("ID"), sortable: false, key: "id", visible: true },
   { title: t("Name Khmer"), key: "name_kh", visible: true },
   { title: t("Name English"), key: "name_en", visible: true },
@@ -39,7 +39,7 @@ const headers = [
   { title: t("Type"), key: "is_head", visible: true },
   { title: t("Status"), key: "is_active", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 const onDelete = async (item) => {
   try {

@@ -47,10 +47,10 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 5 | Student system: dashboard & quizzes | T23–T27 | 5/5 |
 | 6 | Student progress & scores | T28–T30 | 3/3 |
 | 7 | Reading, Listening, Writing, Vocabulary | T31–T35c | 7/7 |
-| 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 0/7 |
+| 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 1/7 |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 
-**Current task:** T36
+**Current task:** T37
 
 ---
 
@@ -286,7 +286,7 @@ Lessons stay public. Quizzes and writing submissions need login (same as Phase 4
 
 ## Phase 8 — Khmer/English, Google sign-in, polish, launch
 
-- [ ] **T36 — Interface language (vue-i18n)**
+- [x] **T36 — Interface language (vue-i18n)**
   - All UI text in `km.json` and `en.json`. Language switcher saved to user profile (and localStorage for guests). Khmer font: Kantumruy Pro or Noto Sans Khmer.
   - ✅ Done when: every page (public and system) switches language.
 
@@ -489,3 +489,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-12 — T35 — Vocabulary lessons: the lesson words (T31 table) are **flashcards** for everyone (`Flashcards.vue`: tap / Space to flip word ↔ meaning + example, arrows / swipe / ← →, shuffle, 🔊, progress; "See all words" list); **matching game** for logged-in students (`WordMatch.vue`: tap a word then its meaning, numbered pairs, undo, "Check answers", result with the right meaning for wrong pairs, best score); graded on the server by `Services/Learning/WordMatchGame`: the browser gets words + mixed-up meanings that only carry an encrypted token (no answers), `MatchWordsRequest` checks one pair per word, tokens of this lesson, each meaning once; API `GET/POST /api/web/student/lessons/{slug}/matching` (published vocabulary lesson with 3+ words; max 8 pairs per game; 10 checks per minute — `MATCHING_SUBMIT_PER_MINUTE`); new table `word_match_attempts`; public page: "Match the words" sign-up card; editor: Vocabulary lesson guide + template, Words tab says "Flashcards" and 8–15 recommended; sample "Family words" now has 12 words (English meaning, Khmer, example); checked in the browser with a temporary student (removed afterwards) — tests: pass (231), build: pass
 - 2026-11-12 — T35b — Writing lessons teach → example → topic: new column `lessons.writing_prompt` (the topic, plain text, max 1000); required to publish a writing lesson (`LessonRequest` + quick status switch); sent to students (public + student lesson, My Writing) and to the teacher's Writing Review; editor: "Your topic" box in Writing task, new writing template (What is a paragraph → The three parts → Example with `<mark>` → Linking words → How to write it); student writing box + public page show a "Your topic" box; soft `mark` highlight in lesson text; new samples "How to write a paragraph" (A2, 60–120 words) and "How to write a short essay" (B1, 150–250 words); A1 "About my family" task moved into the topic; also lesson list Publish / Move to draft menu button — tests: pass (238), build: pass
 - 2026-11-12 — T35c — AI writing check: official Anthropic PHP SDK (`anthropic-ai/sdk`); new columns `writing_submissions.ai_status / ai_score / ai_result / ai_checked_at`; `WritingAi::checkNew` starts job `CheckWritingWithAi` after a student sends a writing (daily limit `WRITING_AI_DAILY_LIMIT`, 10); `WritingChecker` = `ClaudeWritingChecker` (structured JSON output, model `WRITING_AI_MODEL` default `claude-haiku-5-5`, effort low, student text treated as data, busy/network errors retried once) or `FakeWritingChecker` (free sample result, default `WRITING_AI_DRIVER=fake`); `WritingCheckResult::clean` keeps scores 0–100 and drops mistakes not in the text; AI never touches the teacher's score/status; teacher `POST admin/writings/{id}/ai-check`; WEB: `WritingAiResult.vue` (score, 4 part bars, mistakes wrong → right + reason EN/KM, corrected text marked, tips) on the lesson page, My Writing and Writing Review (score box starts from the AI score, "Check with AI" button, AI score column); `usePollWhile` reloads while checking; tests use the fake checker and a mocked HTTP client — tests: pass (249), build: pass
+- 2026-11-12 — T36 — interface language: new column `users.locale` (km/en, list in `config/learning.php → interface_locales`); `PUT /api/web/locale` (any logged-in user, `LocaleRequest`, `LocaleController`); WEB: language switcher saves the choice on the account (`authStore.saveLocale`), after login the saved language is used (`applySavedLocale`; not saved yet → the choice made before login is saved), guests keep it in the browser cookie; table headers and filter options are now `computed` so they switch language without reload; `AppCardTable` no longer keeps old header titles in saved table state; translated the last fixed texts (activity log, image viewer, permission dialogs, 404/401 pages, menu buttons, pagination "of", gender, API error fallbacks) and added Khmer for them; Khmer font Kantumruy already in place — tests: pass (251), build: pass

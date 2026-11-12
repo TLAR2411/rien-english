@@ -46,7 +46,7 @@ onUnmounted(() => {
           v-if="isMobileNav"
           id="vertical-nav-toggle-btn"
           class="ms-n3 d-lg-none"
-          aria-label="Open navigation menu"
+          :aria-label="$t('Open navigation menu')"
           @click="toggleVerticalOverlayNavActive(true)"
         >
           <VIcon size="26" icon="tabler-menu-2" />
@@ -58,8 +58,8 @@ onUnmounted(() => {
           class="ms-n3"
           :aria-label="
             configStore.isVerticalNavCollapsed
-              ? 'Expand navigation menu'
-              : 'Collapse navigation menu'
+              ? $t('Expand navigation menu')
+              : $t('Collapse navigation menu')
           "
           @click="
             configStore.isVerticalNavCollapsed =

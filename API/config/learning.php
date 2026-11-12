@@ -9,6 +9,9 @@
 
 return [
 
+    // Languages of the website screens (buttons, menus). A user's choice is saved in users.locale.
+    'interface_locales' => ['km', 'en'],
+
     // Levels created by LevelSeeder (code => English / Khmer name).
     // LevelSeeder also creates one free course per level (e.g. A1 "English for Beginners").
     'levels' => [

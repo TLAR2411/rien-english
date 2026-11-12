@@ -395,7 +395,7 @@ const onCloseDialog = () => {
             size="small"
             @click="zoomOut"
             :disabled="scale <= minZoom"
-            title="Zoom Out"
+            :title="$t('Zoom Out')"
           />
           
           <VBtn
@@ -404,7 +404,7 @@ const onCloseDialog = () => {
             size="small"
             @click="zoomIn"
             :disabled="scale >= maxZoom"
-            title="Zoom In"
+            :title="$t('Zoom In')"
           />
           
           <VBtn
@@ -412,7 +412,7 @@ const onCloseDialog = () => {
             variant="text"
             size="small"
             @click="fitToContainer"
-            title="Fit to Screen"
+            :title="$t('Fit to Screen')"
           />
           
           <VBtn
@@ -420,7 +420,7 @@ const onCloseDialog = () => {
             variant="text"
             size="small"
             @click="fitToWidth"
-            title="Fit to Width"
+            :title="$t('Fit to Width')"
           />
           
           <VBtn
@@ -428,7 +428,7 @@ const onCloseDialog = () => {
             variant="text"
             size="small"
             @click="resetView"
-            title="Reset View (100%)"
+            :title="$t('Reset View (100%)')"
           />
           
           <span class="zoom-percentage text-caption font-weight-bold mx-2">
@@ -465,7 +465,7 @@ const onCloseDialog = () => {
           :src="image"
           :style="imageStyle"
           draggable="false"
-          alt="Image Preview"
+          :alt="$t('Image Preview')"
           @load="initImageSize"
           @error="$loading = false"
           class="preview-image"

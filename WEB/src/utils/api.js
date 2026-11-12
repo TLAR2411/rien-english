@@ -2,6 +2,7 @@ import axios from "axios";
 import { useAuthStore } from "@/stores/authStore";
 import { useSettingStore } from "@/stores/settingStore";
 import { useDialog } from '@/composables/useDialog';
+import { getI18n } from "@/plugins/i18n";
 import { getAccessToken, isAccessTokenExpiring, setAccessToken } from "./accessToken";
 import { getRefreshToken, setRefreshToken } from "./refreshToken";
 
@@ -222,7 +223,7 @@ api.interceptors.response.use(
     // Handle API-level errors (when status is false or error codes)
     else if (status === false || [401, 404, 500].includes(response.data?.status)) {
       showDialog({
-        title: message || "An error occurred",
+        title: message || getI18n().global.t("An error occurred"),
         icon: 'error',
         isConfirm: false,
         timer: 5000
@@ -260,7 +261,7 @@ api.interceptors.response.use(
 
     const authStore = useAuthStore();
     const statusCode = error.response?.status;
-    const errorMessage = error.response?.data?.message || error.message || "Connection Error";
+    const errorMessage = error.response?.data?.message || error.message || getI18n().global.t("Connection Error");
     const original = error.config;
 
     // Token rejected: refresh once and replay the same request

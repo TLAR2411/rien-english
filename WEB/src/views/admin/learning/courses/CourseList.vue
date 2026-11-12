@@ -20,14 +20,14 @@ const { isSaving, save, remove, move } = useCrud("admin/courses", {
 
 onMounted(async () => (levels.value = await getLevels()));
 
-const headers = [
+const headers = computed(() => [
   { title: t("Level"), key: "level", visible: true },
   { title: t("Title English"), key: "title", visible: true },
   { title: t("Title Khmer"), key: "title_km", visible: true },
   { title: t("Lessons"), key: "lessons_count", visible: true },
   { title: t("Status"), key: "status", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 watch(isDialogVisible, (open) => {
   if (!open) editing.value = {};

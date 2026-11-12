@@ -28,13 +28,13 @@ const filter = ref({
   search: null,
 });
 
-const headers = [
+const headers = computed(() => [
   // {title: t("ID"), sortable: false``, key: "id"},
   { title: t("Name"), key: "name", visible: true },
   { title: t("Display Name"), key: "display_name", visible: true },
   { title: t("Abbr"), key: "abbr", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 const onDelete = async (item) => {
   try {

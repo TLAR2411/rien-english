@@ -56,13 +56,13 @@ const TILES = [
 ];
 const tileValue = (tile) => (stats.value[tile.key] == null ? "—" : `${stats.value[tile.key]}${tile.suffix ?? ""}`);
 
-const headers = [
+const headers = computed(() => [
   { title: t("Lesson"), key: "lesson", visible: true },
   { title: t("Score"), key: "percent", align: "center", visible: true },
   { title: t("Points"), key: "score", align: "center", visible: true },
   { title: t("Result"), key: "passed", align: "center", visible: true },
   { title: t("Date"), key: "finished_at", visible: true },
-];
+]);
 </script>
 
 <template>

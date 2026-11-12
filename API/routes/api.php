@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Auth\LocaleController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\CacheController;
 use App\Http\Controllers\Api\LogViewerController;
@@ -43,6 +44,8 @@ Route::group(['prefix' => '/web'], function () {
         Route::get('bootstrap', [AuthController::class, 'bootstrap']);
         Route::post('change-user', [AuthController::class, 'changeUser']);
         Route::post('logout', [AuthController::class, 'logout']);
+        // Screen language (Khmer / English) saved on the account
+        Route::put('locale', [LocaleController::class, 'update'])->middleware('throttle:30,1');
     });
 
     // Admin area: admin + teacher (config/roles.php → groups.admin_area)

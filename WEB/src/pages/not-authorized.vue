@@ -29,11 +29,11 @@ const onBack = async (item) => {
   <div class="misc-wrapper">
     <ErrorHeader
       status-code="401"
-      title="You are not authorized! 🔐"
-      description="You don’t have permission to access this page. Go Home!."
+      :title="`${$t('You are not authorized!')} 🔐`"
+      :description="$t('You don’t have permission to access this page.')"
     />
 
-    <VBtn class="mb-11" @click="onBack"> Back To Home </VBtn>
+    <VBtn class="mb-11" @click="onBack">{{ $t("Back to Home") }}</VBtn>
 
     <!-- 👉 Image -->
     <div class="misc-avatar w-100 text-center">

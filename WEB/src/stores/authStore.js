@@ -8,6 +8,8 @@ import { useTempAppStore } from "@/stores/tempAppStore";
 import { useSettingStore } from "./settingStore";
 import { usePartStore } from "./partStore";
 import { decrypt } from "@/utils/encrypteData";
+import { getI18n } from "@/plugins/i18n";
+import { themeConfig } from "@themeConfig";
 import { getAccessToken, removeAccessToken, setAccessToken } from "@/utils/accessToken";
 import { getRefreshToken, removeRefreshToken, setRefreshToken } from "@/utils/refreshToken";
 
@@ -127,6 +129,7 @@ export const useAuthStore = defineStore("auth", {
             isAuthenticated: true,
             accessToken: token, // Sync token just in case
           });
+          this.applySavedLocale();
         }
       } catch (error) {
         if (error.code === 'ERR_CANCELED' || error.message === 'canceled') {
@@ -154,6 +157,25 @@ export const useAuthStore = defineStore("auth", {
         return false;
       } finally {
         this.isTokenRefreshing = false;
+      }
+    },
+    // The account has a saved screen language (users.locale): open the site in it.
+    // Not saved yet: keep the language chosen before login and save it on the account.
+    applySavedLocale() {
+      const { locale } = getI18n().global;
+      const saved = this.user?.locale;
+      const known = themeConfig.app.i18n.langConfig.some((lang) => lang.i18nLang === saved);
+      if (known) locale.value = saved;
+      else this.saveLocale(locale.value);
+    },
+    // The user switched the language: save it on the account (guests keep it in the browser only)
+    async saveLocale(locale) {
+      if (!this.isAuthenticated || !this.user || this.user.locale === locale) return;
+      try {
+        await api.put("locale", { locale });
+        this.user = { ...this.user, locale };
+      } catch (error) {
+        console.error("Save language error:", error); // the screen still switched; only the save failed
       }
     },
     async logout() {

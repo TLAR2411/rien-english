@@ -207,7 +207,7 @@ const formatName = (str) =>
     <!-- ── Search ── -->
     <VTextField
       v-model="search"
-      placeholder="Search permissions..."
+      :placeholder="$t('Search permissions...')"
       prepend-inner-icon="tabler-search"
       clearable
       clear-icon="tabler-x"
@@ -288,7 +288,7 @@ const formatName = (str) =>
       class="text-center py-8 text-medium-emphasis"
     >
       <VIcon icon="tabler-search-off" size="40" class="mb-2 d-block mx-auto" />
-      <p class="text-body-2">No permissions match "{{ search }}"</p>
+      <p class="text-body-2">{{ $t("No permissions match \"{q}\"", { q: search }) }}</p>
     </div>
   </AppDialog>
 </template>
