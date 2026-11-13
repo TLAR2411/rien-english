@@ -19,9 +19,12 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // Websites allowed to call the API. Production: only the real website,
+    // e.g. CORS_ALLOWED_ORIGINS=https://rien-english.com (comma between several).
+    'allowed_origins' => array_map('trim', explode(',', env('CORS_ALLOWED_ORIGINS', '*'))),
 
-    'allowed_origins_patterns' => [
+    // Local computer only (never on the real server)
+    'allowed_origins_patterns' => env('APP_ENV') === 'production' ? [] : [
         '#^http://localhost(:[0-9]+)?$#',
         '#^http://127\.0\.0\.1(:[0-9]+)?$#',
     ],

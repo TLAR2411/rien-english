@@ -15,6 +15,10 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
+    // Run background jobs from the scheduler every minute (routes/console.php).
+    // false when the server runs `php artisan queue:work` with Supervisor instead.
+    'from_scheduler' => (bool) env('QUEUE_FROM_SCHEDULER', true),
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections

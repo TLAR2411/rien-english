@@ -8,6 +8,9 @@ export const homeRoute = () => ({ path: "/" });
 /** The lesson list, optionally filtered: lessonsRoute({ skill: "grammar", level: "A1" }) */
 export const lessonsRoute = (query = {}) => ({ path: "/lessons", query });
 
+/** Privacy policy page */
+export const privacyRoute = () => ({ path: "/privacy" });
+
 /** One lesson's page: /lessons/present-simple */
 export const lessonRoute = (slug) => ({ path: `/lessons/${slug}` });
 

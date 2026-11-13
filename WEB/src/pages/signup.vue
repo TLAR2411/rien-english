@@ -1,7 +1,7 @@
 <script setup>
 import AppTextField from "@/@core/components/app-form-elements/AppTextField.vue";
 import { useAuthStore } from "@/stores/authStore";
-import { loginRoute } from "@/utils/siteRoutes";
+import { loginRoute, privacyRoute } from "@/utils/siteRoutes";
 import { debounce } from "lodash";
 
 /**
@@ -158,6 +158,10 @@ const onSubmit = debounce(submit, 400, { leading: true, trailing: false });
         <button type="submit" class="site-btn auth-page__btn" :disabled="isLoading">
           {{ isLoading ? $t("Creating your account...") : $t("Sign up free") }}
         </button>
+        <p class="signup__privacy">
+          {{ $t("By signing up, you agree to our") }}
+          <RouterLink :to="privacyRoute()" target="_blank" class="site-link">{{ $t("Privacy policy") }}</RouterLink>
+        </p>
       </VForm>
 
       <p class="auth-page__switch">
@@ -172,6 +176,13 @@ const onSubmit = debounce(submit, 400, { leading: true, trailing: false });
 @use "@/assets/styles/auth-page";
 
 // Off screen, not display:none — some bots skip fields that are display:none
+.signup__privacy {
+  margin: 12px 0 0;
+  color: var(--rien-grey);
+  font-size: 14px;
+  text-align: center;
+}
+
 .signup__trap {
   position: absolute;
   inset-inline-start: -10000px;

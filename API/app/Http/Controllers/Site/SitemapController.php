@@ -7,7 +7,8 @@ use App\Models\Learning\Lesson;
 use Illuminate\Http\Response;
 
 /**
- * sitemap.xml for Google (T41): the home page, the lesson list and every published lesson.
+ * sitemap.xml for Google (T41): the home page, the lesson list, every published lesson
+ * and the privacy policy.
  * The links point to the website (FRONTEND_URL in .env). The website's robots.txt tells
  * Google where this file is (WEB: VITE_API_URL/sitemap.xml).
  */
@@ -26,6 +27,7 @@ class SitemapController extends Controller
                 'loc' => "{$site}/lessons/".rawurlencode($lesson->slug),
                 'lastmod' => $lesson->updated_at,
             ]),
+            ['loc' => "{$site}/privacy", 'lastmod' => null],
         ];
 
         return response()

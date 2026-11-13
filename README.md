@@ -108,6 +108,8 @@ App runs at `http://localhost:5173` by default.
 
 ## Build for production
 
+Putting the site on the real server (HTTPS, backups, scheduler, launch check): see **[DEPLOY.md](DEPLOY.md)**.
+
 ```bash
 cd WEB
 npm run build

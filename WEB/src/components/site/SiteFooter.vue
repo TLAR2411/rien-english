@@ -1,7 +1,7 @@
 <script setup>
 import RienLogo from "@/components/site/RienLogo.vue";
 import { useAuthStore } from "@/stores/authStore";
-import { lessonsRoute, loginRoute, signUpRoute } from "@/utils/siteRoutes";
+import { lessonsRoute, loginRoute, privacyRoute, signUpRoute } from "@/utils/siteRoutes";
 
 const auth = useAuthStore();
 const isLoggedIn = computed(() => auth.isAuthenticated && Boolean(auth.user));
@@ -23,6 +23,7 @@ const year = new Date().getFullYear();
           <RouterLink :to="signUpRoute()">{{ $t("Sign up free") }}</RouterLink>
           <RouterLink :to="loginRoute()">{{ $t("Log in") }}</RouterLink>
         </template>
+        <RouterLink :to="privacyRoute()">{{ $t("Privacy policy") }}</RouterLink>
       </nav>
     </div>
     <div class="site-container">
