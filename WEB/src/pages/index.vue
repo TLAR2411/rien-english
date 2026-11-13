@@ -13,6 +13,7 @@ definePage({
     title: "Learn English, step by step.",
     layout: "public",
     public: true,
+    seo: true, // Google may list this page (src/utils/seo.js)
   },
 });
 

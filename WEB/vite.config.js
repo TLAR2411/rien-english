@@ -13,6 +13,7 @@ import svgLoader from 'vite-svg-loader'
 import Layouts from 'vite-plugin-vue-layouts'
 import { VitePWA } from 'vite-plugin-pwa' // Import the plugin
 import packageJson from './package.json'
+import seoFiles from './build/seoFiles'
 
 const buildVersion = new Date().getTime()
 
@@ -44,6 +45,7 @@ export default defineConfig(mode => {
       VueDevTools(),
       vueJsx(),
       Layouts(), // <--- Ensure it's used here
+      seoFiles(env), // robots meta + robots.txt (VITE_ALLOW_INDEXING)
 
       VitePWA({
         registerType: 'autoUpdate',        // check & install updates in bg

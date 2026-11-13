@@ -39,6 +39,24 @@ class UploadTest extends TestCase
         $this->upload('image', UploadedFile::fake()->image('table.png'))->assertCreated();
     }
 
+    public function test_a_big_image_is_made_smaller_and_saved_as_webp(): void
+    {
+        $response = $this->upload('image', UploadedFile::fake()->image('photo.jpg', 2000, 1500))->assertCreated();
+
+        $path = $response->json('data.path');
+        $this->assertStringEndsWith('.webp', $path);
+        Storage::disk('public')->assertExists($path);
+
+        [$width, $height] = getimagesizefromstring(Storage::disk('public')->get($path));
+        $this->assertSame([1600, 1200], [$width, $height]);
+    }
+
+    public function test_an_image_over_5000_pixels_is_rejected(): void
+    {
+        $this->upload('image', UploadedFile::fake()->image('huge.png', 5001, 10))
+            ->assertUnprocessable()->assertJsonValidationErrors('file');
+    }
+
     public function test_audio_over_10_mb_is_rejected(): void
     {
         $this->upload('audio', UploadedFile::fake()->create('long.mp3', 10 * 1024 + 1, 'audio/mpeg'))

@@ -2,6 +2,7 @@ import { useDialog } from "@/composables/useDialog";
 import { completeLesson, getSiteLesson } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
 import { formatLearningDate } from "@/utils/learningDate";
+import { pageTitle, setPageMeta } from "@/utils/seo";
 
 /**
  * One lesson to read — shared by the public lesson page and the student
@@ -20,9 +21,11 @@ export function useLessonReader(slug) {
     notFound.value = false;
     try {
       lesson.value = await getSiteLesson(toValue(slug));
-      document.title = `${lesson.value.title_en} — Rien English`;
+      // Google + link previews: the lesson title and its summary
+      setPageMeta({ title: pageTitle(lesson.value.title_en), description: lesson.value.summary || lesson.value.title_en });
     } catch {
       notFound.value = true;
+      setPageMeta({ title: pageTitle(t("Lesson not found")), indexable: false });
     }
   };
   watch(() => toValue(slug), load, { immediate: true });

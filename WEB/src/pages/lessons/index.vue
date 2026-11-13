@@ -13,6 +13,7 @@ definePage({
     title: "Lessons",
     layout: "public",
     public: true,
+    seo: true, // Google may list this page (src/utils/seo.js)
   },
 });
 

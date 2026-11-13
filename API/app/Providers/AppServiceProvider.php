@@ -5,6 +5,8 @@ namespace App\Providers;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -42,6 +44,16 @@ class AppServiceProvider extends ServiceProvider
         Passport::tokensExpireIn(Carbon::now()->addMinutes($life['access_minutes'] ?? 60));
         Passport::refreshTokensExpireIn(Carbon::now()->addDays($life['refresh_days'] ?? 30));
         Passport::personalAccessTokensExpireIn(Carbon::now()->addHours($life['personal_hours'] ?? 12));
+
+        // No N+1 queries: a relation used without ->with() / ->load() fails the tests,
+        // and is written to the log on a local computer (production: allowed, no check).
+        Model::preventLazyLoading(! $this->app->isProduction());
+        Model::handleLazyLoadingViolationUsing(function (Model $model, string $relation) {
+            if ($this->app->runningUnitTests()) {
+                throw new LazyLoadingViolationException($model, $relation);
+            }
+            logger()->warning('N+1 query: '.$model::class."::{$relation} was loaded lazily.");
+        });
 
         // "Report a mistake": per logged-in user, or per internet address for visitors.
         // Named, so it does not share a counter with the site's 120-per-minute limit.

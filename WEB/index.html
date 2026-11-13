@@ -11,9 +11,10 @@
       content="Learn English, step by step. Free lessons for Cambodian students."
     />
 
-    <!-- Not in Google yet: SEO is opened in T41 (PLAN.md) -->
-    <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="googlebot" content="noindex, nofollow" />
+    <!-- Google: index only when VITE_ALLOW_INDEXING=true (build/seoFiles.js).
+         Each page then sets its own title, description, link and robots (src/utils/seo.js). -->
+    <!-- seo:robots -->
+    <link rel="canonical" href="%VITE_BASE_URL%/" />
 
     <!-- Favicon & Mobile App Icon -->
     <link rel="icon" href="/logo/%VITE_BASE_COMPANY%/favicon.ico" sizes="32x32" />
@@ -23,12 +24,14 @@
 
     <!-- Clean Preview for Telegram / Messenger Link Sharing -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%VITE_APP_TITLE%" />
+    <meta property="og:url" content="%VITE_BASE_URL%/" />
     <meta property="og:title" content="%VITE_APP_TITLE%" />
     <meta
       property="og:description"
       content="Learn English, step by step. Free lessons for Cambodian students."
     />
-    <meta property="og:image" content="/logo/%VITE_BASE_COMPANY%/logo-192.png" />
+    <meta property="og:image" content="%VITE_BASE_URL%/logo/%VITE_BASE_COMPANY%/logo-192.png" />
 
     <!-- Fonts -->
     <link

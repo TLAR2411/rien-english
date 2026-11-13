@@ -111,7 +111,7 @@ class SampleLessonSeederTest extends TestCase
 
     public function test_writing_lessons_have_a_topic_a_checklist_a_word_target_and_a_sample_answer(): void
     {
-        $lessons = Lesson::with('course.level')->where('skill', LessonSkill::Writing)->get();
+        $lessons = Lesson::with(['course.level', 'quiz'])->where('skill', LessonSkill::Writing)->get();
 
         $this->assertSame(['A1', 'A2', 'B1'], $lessons->pluck('course.level.code')->sort()->values()->all());
 
@@ -175,7 +175,7 @@ class SampleLessonSeederTest extends TestCase
 
     public function test_word_order_questions_have_words_to_mix(): void
     {
-        $question = Lesson::first()->quiz->questions->firstWhere('type', QuestionType::WordOrder);
+        $question = Lesson::with('quiz.questions.options')->first()->quiz->questions->firstWhere('type', QuestionType::WordOrder);
 
         $this->assertGreaterThan(2, str_word_count($question->options->first()->text));
     }

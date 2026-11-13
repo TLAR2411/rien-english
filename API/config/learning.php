@@ -113,6 +113,10 @@ return [
             'audio' => ['mimes' => ['mp3'], 'max_kb' => 10 * 1024],
             'image' => ['mimes' => ['jpg', 'jpeg', 'png', 'webp'], 'max_kb' => 2 * 1024],
         ],
+        // Images are made smaller when uploaded (faster pages on phones):
+        // at most this many pixels wide / high, saved as WebP with this quality (0–100)
+        'image_max_size' => 1600,
+        'image_quality' => 80,
     ],
 
     // Rows per page in admin lists

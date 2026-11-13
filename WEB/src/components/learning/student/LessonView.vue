@@ -59,7 +59,8 @@ const rawContent = computed(() =>
   isKhmer.value && props.lesson.content_km ? props.lesson.content_km : props.lesson.content,
 );
 
-// Give every <h2> an id so the side outline can jump to it, and count words for the read time
+// Give every <h2> an id so the side outline can jump to it, count words for the read time,
+// and load pictures lazily
 const body = computed(() => {
   const doc = new DOMParser().parseFromString(rawContent.value ?? "", "text/html");
   const sections = [];
@@ -70,6 +71,11 @@ const body = computed(() => {
     sections.push({ id: heading.id, title });
   });
   const words = doc.body.textContent.split(/\s+/).filter(Boolean).length;
+  // Pictures load only when the reader scrolls near them (faster on phones)
+  doc.body.querySelectorAll("img").forEach((img) => {
+    img.setAttribute("loading", "lazy");
+    img.setAttribute("decoding", "async");
+  });
 
   return { html: doc.body.innerHTML, sections, words };
 });
