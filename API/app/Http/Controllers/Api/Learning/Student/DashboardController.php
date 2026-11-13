@@ -24,6 +24,8 @@ class DashboardController extends Controller
 
         return $this->ok([
             'level' => $student->level()->first(['id', 'code', 'name', 'name_km']),
+            // false → the dashboard invites the student to take the placement test
+            'placement_taken' => $student->placementResults()->exists(),
             'next_lesson' => $next ? new LessonCardResource($next) : null,
             'stats' => $progress->stats($student),
             'recent' => DoneLessonResource::collection($progress->doneLessons($student, self::RECENT)),

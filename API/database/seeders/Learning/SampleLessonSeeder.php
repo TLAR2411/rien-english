@@ -91,7 +91,7 @@ class SampleLessonSeeder extends Seeder
                 'points' => $item['points'] ?? 1,
             ]);
 
-            foreach ($this->optionsFor($item) as $position => [$text, $isCorrect]) {
+            foreach (self::optionsFor($item) as $position => [$text, $isCorrect]) {
                 $question->options()->create(['text' => $text, 'is_correct' => $isCorrect, 'sort_order' => $position + 1]);
             }
         }
@@ -109,8 +109,12 @@ class SampleLessonSeeder extends Seeder
         return $path;
     }
 
-    /** @return list<array{0: string, 1: bool}> */
-    private function optionsFor(array $item): array
+    /**
+     * The options of a question written in the file format above (also used by PlacementTestSeeder).
+     *
+     * @return list<array{0: string, 1: bool}>
+     */
+    public static function optionsFor(array $item): array
     {
         return match (QuestionType::from($item['type'])) {
             QuestionType::TrueFalse => [['True', $item['correct']], ['False', ! $item['correct']]],

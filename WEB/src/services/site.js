@@ -20,6 +20,12 @@ export const getSiteLesson = async (slug) => (await api.get(`site/lessons/${enco
 /** Mark a lesson as completed → { completed_at } */
 export const completeLesson = async (lessonId) => (await api.post(`student/lessons/${lessonId}/complete`)).data.data;
 
+/** Placement test → { questions (no answers), result (last one, or null) } */
+export const getPlacementTest = async () => (await api.get("student/placement", { silent: true })).data.data;
+
+/** Send the placement answers → result { level (suggested, saved as my level), score, total, levels } */
+export const submitPlacementTest = async (payload) => (await api.post("student/placement", payload)).data.data;
+
 /** Student dashboard → { next_lesson, stats, recent } */
 export const getStudentDashboard = async () => (await api.get("student/dashboard")).data.data;
 

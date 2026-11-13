@@ -40,13 +40,14 @@ export const useAuthStore = defineStore("auth", {
     },
     // Student sign-up: the API creates the account and logs in right away.
     // Errors go back to the page, so it can show them under each field.
+    // A new student with no page to go back to starts with the placement test.
     async register(payload) {
       const response = await api.post("register", { ...payload }, { silent: true });
-      if (response.data.status) await this.startSession(response.data.data);
+      if (response.data.status) await this.startSession(response.data.data, "/student/placement");
     },
     // Save the tokens, load the user, then open the page that sent the user
     // here (e.g. a lesson's quiz) or their own home page.
-    async startSession(data) {
+    async startSession(data, homePath = null) {
       setAccessToken(data.access_token);
       setRefreshToken(data.refresh_token);
 
@@ -63,7 +64,7 @@ export const useAuthStore = defineStore("auth", {
       useSettingStore().setBranchId(data.default_branch);
 
       const redirect = safeRedirect(router.currentRoute.value.query.redirect);
-      router.push(redirect ?? homePathFor(data.default_part));
+      router.push(redirect ?? homePath ?? homePathFor(data.default_part));
     },
     async token(payload) {
       try {

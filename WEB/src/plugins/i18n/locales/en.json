@@ -2526,5 +2526,21 @@
   "Link (https://…)": "Link (https://…)",
   "An error occurred": "An error occurred",
   "Connection Error": "Connection Error",
-  "Unknown": "Unknown"
+  "Unknown": "Unknown",
+  "Placement test": "Placement test",
+  "Find your level": "Find your level",
+  "Answer {count} short questions, from easy to harder. Your result sets the level your lessons start at.": "Answer {count} short questions, from easy to harder. Your result sets the level your lessons start at.",
+  "About 10 minutes, no time limit": "About 10 minutes, no time limit",
+  "Not sure? Skip the question — that is fine": "Not sure? Skip the question — that is fine",
+  "You can take it again later": "You can take it again later",
+  "Start the test": "Start the test",
+  "Skip for now": "Skip for now",
+  "The placement test is not ready yet": "The placement test is not ready yet",
+  "You can start with any lesson and choose your level in the top bar.": "You can start with any lesson and choose your level in the top bar.",
+  "Go to my dashboard": "Go to my dashboard",
+  "Your starting level": "Your starting level",
+  "Your lessons now start at this level. You can change it any time in the top bar.": "Your lessons now start at this level. You can change it any time in the top bar.",
+  "Take the test again": "Take the test again",
+  "Take a short placement test, and your lessons start at the right level.": "Take a short placement test, and your lessons start at the right level.",
+  "Take the test": "Take the test"
 }

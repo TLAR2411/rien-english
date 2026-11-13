@@ -32,6 +32,14 @@ return [
         'submit_per_minute' => (int) env('QUIZ_SUBMIT_PER_MINUTE', 10),
     ],
 
+    'placement' => [
+        // A level counts as "known" from this % of its questions right.
+        // The suggested starting level is the first level not known yet.
+        'pass_percent' => 60,
+        // Placement tests one student may send per minute
+        'submit_per_minute' => (int) env('PLACEMENT_SUBMIT_PER_MINUTE', 5),
+    ],
+
     'writing' => [
         // Writings one student may send per minute
         'submit_per_minute' => (int) env('WRITING_SUBMIT_PER_MINUTE', 5),

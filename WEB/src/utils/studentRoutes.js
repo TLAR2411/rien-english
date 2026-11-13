@@ -23,6 +23,9 @@ export const myQuizzesRoute = () => ({ name: "student-my-quizzes" });
 
 export const myProgressRoute = () => ({ name: "student-my-progress" });
 
+/** Placement test: find the starting level (new students go here after sign-up) */
+export const placementRoute = () => ({ name: "student-placement" });
+
 /** My Writing: every writing with the teacher's feedback */
 export const myWritingRoute = () => ({ name: "student-my-writing" });
 

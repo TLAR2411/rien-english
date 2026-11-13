@@ -4,7 +4,7 @@ import DoneLessonRow from "@/components/learning/student/DoneLessonRow.vue";
 import { getStudentDashboard } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
 import { useStudentLevelStore } from "@/stores/studentLevelStore";
-import { myLessonsRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
+import { myLessonsRoute, placementRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
 
 /** Student home page: what to learn next, numbers, recently finished lessons. */
 definePage({
@@ -52,6 +52,24 @@ const percentDone = computed(() =>
     </header>
 
     <VRow>
+      <!-- Not taken the placement test yet: invite the student to find their level -->
+      <VCol v-if="data && !data.placement_taken" cols="12">
+        <VCard class="placement-invite" variant="flat">
+          <VCardText class="d-flex flex-column flex-sm-row align-sm-center gap-4">
+            <VAvatar color="primary" variant="tonal" size="48">
+              <VIcon icon="tabler-target-arrow" />
+            </VAvatar>
+            <div class="flex-grow-1">
+              <h2 class="text-h6 font-weight-bold mb-1">{{ $t("Find your level") }}</h2>
+              <p class="text-body-2 text-medium-emphasis mb-0">
+                {{ $t("Take a short placement test, and your lessons start at the right level.") }}
+              </p>
+            </div>
+            <VBtn :to="placementRoute()" append-icon="tabler-arrow-right">{{ $t("Take the test") }}</VBtn>
+          </VCardText>
+        </VCard>
+      </VCol>
+
       <!-- Continue learning -->
       <VCol cols="12" md="6">
         <VCard class="h-100" :loading="isLoading">
@@ -131,3 +149,10 @@ const percentDone = computed(() =>
     </VRow>
   </section>
 </template>
+
+<style lang="scss" scoped>
+.placement-invite {
+  border: 1px solid rgba(var(--v-theme-primary), 0.24);
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+</style>

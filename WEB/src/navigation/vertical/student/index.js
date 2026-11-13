@@ -4,6 +4,7 @@ import {
   myProgressRoute,
   myQuizzesRoute,
   myWritingRoute,
+  placementRoute,
   studentDashboardRoute,
   studentLessonsRoute,
 } from "@/utils/studentRoutes";
@@ -35,6 +36,11 @@ export const useStudentNavigation = () =>
       title: "My Progress",
       to: myProgressRoute(),
       icon: { icon: "tabler-chart-line" },
+    },
+    {
+      title: "Placement test",
+      to: placementRoute(),
+      icon: { icon: "tabler-target-arrow" },
     },
     {
       title: "All lessons",

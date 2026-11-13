@@ -2540,5 +2540,21 @@
   "Link (https://…)": "តំណភ្ជាប់ (https://…)",
   "An error occurred": "មានបញ្ហាកើតឡើង",
   "Connection Error": "បញ្ហាការតភ្ជាប់",
-  "Unknown": "មិនស្គាល់"
+  "Unknown": "មិនស្គាល់",
+  "Placement test": "តេស្តកំណត់កម្រិត",
+  "Find your level": "ស្វែងរកកម្រិតរបស់អ្នក",
+  "Answer {count} short questions, from easy to harder. Your result sets the level your lessons start at.": "ឆ្លើយសំណួរខ្លីៗចំនួន {count} ពីងាយទៅពិបាក។ លទ្ធផលរបស់អ្នកកំណត់កម្រិតដែលមេរៀនរបស់អ្នកចាប់ផ្តើម។",
+  "About 10 minutes, no time limit": "ប្រហែល ១០ នាទី គ្មានកំណត់ពេល",
+  "Not sure? Skip the question — that is fine": "មិនប្រាកដ? រំលងសំណួរនោះចុះ — មិនអីទេ",
+  "You can take it again later": "អ្នកអាចធ្វើវាម្តងទៀតពេលក្រោយ",
+  "Start the test": "ចាប់ផ្តើមតេស្ត",
+  "Skip for now": "រំលងសិន",
+  "The placement test is not ready yet": "តេស្តកំណត់កម្រិតមិនទាន់រួចរាល់នៅឡើយទេ",
+  "You can start with any lesson and choose your level in the top bar.": "អ្នកអាចចាប់ផ្តើមជាមួយមេរៀនណាមួយ ហើយជ្រើសរើសកម្រិតរបស់អ្នកនៅរបារខាងលើ។",
+  "Go to my dashboard": "ទៅផ្ទាំងដើមរបស់ខ្ញុំ",
+  "Your starting level": "កម្រិតចាប់ផ្តើមរបស់អ្នក",
+  "Your lessons now start at this level. You can change it any time in the top bar.": "ឥឡូវនេះមេរៀនរបស់អ្នកចាប់ផ្តើមនៅកម្រិតនេះ។ អ្នកអាចប្តូរវាបានគ្រប់ពេលនៅរបារខាងលើ។",
+  "Take the test again": "ធ្វើតេស្តម្តងទៀត",
+  "Take a short placement test, and your lessons start at the right level.": "ធ្វើតេស្តកំណត់កម្រិតខ្លីមួយ ដើម្បីឲ្យមេរៀនរបស់អ្នកចាប់ផ្តើមនៅកម្រិតត្រឹមត្រូវ។",
+  "Take the test": "ធ្វើតេស្ត"
 }

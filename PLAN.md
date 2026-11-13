@@ -47,10 +47,10 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 5 | Student system: dashboard & quizzes | T23–T27 | 5/5 |
 | 6 | Student progress & scores | T28–T30 | 3/3 |
 | 7 | Reading, Listening, Writing, Vocabulary | T31–T35c | 7/7 |
-| 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 1/7 |
+| 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 2/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 
-**Current task:** T37
+**Current task:** T39
 
 ---
 
@@ -290,12 +290,12 @@ Lessons stay public. Quizzes and writing submissions need login (same as Phase 4
   - All UI text in `km.json` and `en.json`. Language switcher saved to user profile (and localStorage for guests). Khmer font: Kantumruy Pro or Noto Sans Khmer.
   - ✅ Done when: every page (public and system) switches language.
 
-- [ ] **T37 — Sign in with Google**
+- [~] **T37 — Sign in with Google** *(skipped 2026-11-13 by owner — come back later)*
   - "Continue with Google" button on Log in and Sign up pages. New Google users get the `student` role (T04 action).
   - Google keys come from `.env` only.
   - ✅ Done when: tests — Google callback creates/logs in a student; email/password login still works.
 
-- [ ] **T38 — Placement test**
+- [x] **T38 — Placement test**
   - 20 mixed questions A1→B1, result suggests a starting level saved to user profile.
   - ✅ Done when: new student can take it after signup.
 
@@ -490,3 +490,5 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-12 — T35b — Writing lessons teach → example → topic: new column `lessons.writing_prompt` (the topic, plain text, max 1000); required to publish a writing lesson (`LessonRequest` + quick status switch); sent to students (public + student lesson, My Writing) and to the teacher's Writing Review; editor: "Your topic" box in Writing task, new writing template (What is a paragraph → The three parts → Example with `<mark>` → Linking words → How to write it); student writing box + public page show a "Your topic" box; soft `mark` highlight in lesson text; new samples "How to write a paragraph" (A2, 60–120 words) and "How to write a short essay" (B1, 150–250 words); A1 "About my family" task moved into the topic; also lesson list Publish / Move to draft menu button — tests: pass (238), build: pass
 - 2026-11-12 — T35c — AI writing check: official Anthropic PHP SDK (`anthropic-ai/sdk`); new columns `writing_submissions.ai_status / ai_score / ai_result / ai_checked_at`; `WritingAi::checkNew` starts job `CheckWritingWithAi` after a student sends a writing (daily limit `WRITING_AI_DAILY_LIMIT`, 10); `WritingChecker` = `ClaudeWritingChecker` (structured JSON output, model `WRITING_AI_MODEL` default `claude-haiku-5-5`, effort low, student text treated as data, busy/network errors retried once) or `FakeWritingChecker` (free sample result, default `WRITING_AI_DRIVER=fake`); `WritingCheckResult::clean` keeps scores 0–100 and drops mistakes not in the text; AI never touches the teacher's score/status; teacher `POST admin/writings/{id}/ai-check`; WEB: `WritingAiResult.vue` (score, 4 part bars, mistakes wrong → right + reason EN/KM, corrected text marked, tips) on the lesson page, My Writing and Writing Review (score box starts from the AI score, "Check with AI" button, AI score column); `usePollWhile` reloads while checking; tests use the fake checker and a mocked HTTP client — tests: pass (249), build: pass
 - 2026-11-12 — T36 — interface language: new column `users.locale` (km/en, list in `config/learning.php → interface_locales`); `PUT /api/web/locale` (any logged-in user, `LocaleRequest`, `LocaleController`); WEB: language switcher saves the choice on the account (`authStore.saveLocale`), after login the saved language is used (`applySavedLocale`; not saved yet → the choice made before login is saved), guests keep it in the browser cookie; table headers and filter options are now `computed` so they switch language without reload; `AppCardTable` no longer keeps old header titles in saved table state; translated the last fixed texts (activity log, image viewer, permission dialogs, 404/401 pages, menu buttons, pagination "of", gender, API error fallbacks) and added Khmer for them; Khmer font Kantumruy already in place — tests: pass (251), build: pass
+- 2026-11-13 — T37 — skipped `[~]`: owner chose to do Google sign-in later (needs Google keys first)
+- 2026-11-13 — T38 — placement test: new tables `placement_questions` (level, type, prompt) / `placement_options` (is_correct hidden) / `placement_results` (score, total, score per level, suggested level); 20 questions in `database/seeders/Learning/placement-test.php` (7 A1, 7 A2, 6 B1, same format as sample lessons) loaded by `PlacementTestSeeder` (in DatabaseSeeder, safe to run again); `AnswerChecker` = one place that checks an answer, now used by lesson quizzes (`QuizGrader`, `SubmitQuizRequest`) and the placement test; `PlacementTest` service grades on the server — a level is known from 60% (`learning.placement.pass_percent`), suggested level = first level not known (all known → next level, e.g. B2), saved in `users.level_id`; API `GET/POST student/placement` (throttled), dashboard sends `placement_taken`; placement never counts as a quiz attempt; WEB: page `/student/placement` (intro with Skip → QuizPlayer → result with level, bars per level, Start learning / Take the test again), new students go there after sign-up, dashboard card "Find your level" until taken, menu item "Placement test"; QuizPlayer hides "Pass with %" when there is no pass score — tests: pass (258), build: pass

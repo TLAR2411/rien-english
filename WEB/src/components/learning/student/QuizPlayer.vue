@@ -116,7 +116,7 @@ watch(
             <VIcon icon="tabler-list-numbers" size="18" />
             {{ $t("{count} questions", { count: total }) }}
           </span>
-          <span class="d-inline-flex align-center gap-1">
+          <span v-if="quiz.pass_score" class="d-inline-flex align-center gap-1">
             <VIcon
               icon="tabler-target"
               size="18"
