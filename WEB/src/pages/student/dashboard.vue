@@ -4,7 +4,7 @@ import DoneLessonRow from "@/components/learning/student/DoneLessonRow.vue";
 import { getStudentDashboard } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
 import { useStudentLevelStore } from "@/stores/studentLevelStore";
-import { myLessonsRoute, placementRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
+import { achievementsRoute, myLessonsRoute, placementRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
 
 /** Student home page: what to learn next, numbers, recently finished lessons. */
 definePage({
@@ -36,6 +36,7 @@ watch(() => useStudentLevelStore().levelId, load);
 const name = computed(() => auth.user?.name_en || auth.user?.name_kh || "");
 const next = computed(() => data.value?.next_lesson);
 const stats = computed(() => data.value?.stats ?? {});
+const streak = computed(() => data.value?.streak ?? {});
 const recent = computed(() => data.value?.recent ?? []);
 const percentDone = computed(() =>
   stats.value.lessons_total ? Math.round((stats.value.lessons_done / stats.value.lessons_total) * 100) : 0,
@@ -102,6 +103,18 @@ const percentDone = computed(() =>
       <!-- Numbers -->
       <VCol cols="12" md="6">
         <VRow>
+          <VCol cols="12">
+            <AppStatTile
+              title="Day streak"
+              icon="tabler-flame"
+              color="warning"
+              :value="$t('{count} days', { count: streak.current ?? 0 })"
+              :caption="streak.today_done ? $t('You learned today. Well done!') : $t('Learn something today to keep it going.')"
+              :to="achievementsRoute()"
+              :loading="isLoading"
+              dense
+            />
+          </VCol>
           <VCol cols="6" md="12">
             <AppStatTile
               title="Lessons done"

@@ -1,3 +1,4 @@
+import { useDialog } from "@/composables/useDialog";
 import { completeLesson, getSiteLesson } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
 import { formatLearningDate } from "@/utils/learningDate";
@@ -9,7 +10,7 @@ import { formatLearningDate } from "@/utils/learningDate";
  */
 export function useLessonReader(slug) {
   const auth = useAuthStore();
-  const { locale } = useI18n({ useScope: "global" });
+  const { locale, t } = useI18n({ useScope: "global" });
 
   const lesson = ref(null);
   const notFound = ref(false);
@@ -38,11 +39,23 @@ export function useLessonReader(slug) {
   const markCompleted = async () => {
     isSaving.value = true;
     try {
-      lesson.value.completed_at = (await completeLesson(lesson.value.id)).completed_at;
+      const done = await completeLesson(lesson.value.id);
+      lesson.value.completed_at = done.completed_at;
+      celebrate(done);
     } finally {
       isSaving.value = false;
     }
   };
+  // A badge or a level certificate earned with this lesson: say so
+  const celebrate = ({ new_badge: badge, new_certificates: certificates = [] }) => {
+    const { showDialog } = useDialog();
+    const messages = [
+      ...(badge ? [t("New badge: {count} lessons done!", { count: badge })] : []),
+      ...certificates.map((item) => t("You finished level {code}! Your certificate is ready.", { code: item.level.code })),
+    ];
+    messages.forEach((title) => showDialog({ title, icon: "success", timer: 5000 }));
+  };
+
   const completedDate = computed(() => formatLearningDate(lesson.value?.completed_at, locale.value));
 
   return { lesson, notFound, language, hasKhmer, isLoggedIn, isStudent, isSaving, markCompleted, completedDate };

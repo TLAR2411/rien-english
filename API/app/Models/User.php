@@ -262,6 +262,12 @@ class User extends Authenticatable implements LaratrustUser
         return $this->hasMany(QuizAttempt::class);
     }
 
+    /** Level certificates the student earned (one per level). */
+    public function certificates()
+    {
+        return $this->hasMany(\App\Models\Learning\Certificate::class);
+    }
+
     /** Placement tests the student took (newest = latest()). */
     public function placementResults()
     {

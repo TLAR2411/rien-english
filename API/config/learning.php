@@ -78,6 +78,13 @@ return [
         'chart_attempts' => 30,
     ],
 
+    'motivation' => [
+        // A badge when the student has finished this many lessons
+        'lesson_badges' => [1, 5, 10, 25, 50, 100],
+        // Days the streak looks back (the longest streak counts inside this window)
+        'streak_window_days' => 400,
+    ],
+
     'dashboard' => [
         // "New sign-ups", "active students" and "quizzes taken" count the last N days
         'recent_days' => 7,

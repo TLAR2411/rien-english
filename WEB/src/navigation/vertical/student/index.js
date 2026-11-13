@@ -1,5 +1,6 @@
 import { computed } from "vue";
 import {
+  achievementsRoute,
   myLessonsRoute,
   myProgressRoute,
   myQuizzesRoute,
@@ -36,6 +37,11 @@ export const useStudentNavigation = () =>
       title: "My Progress",
       to: myProgressRoute(),
       icon: { icon: "tabler-chart-line" },
+    },
+    {
+      title: "Achievements",
+      to: achievementsRoute(),
+      icon: { icon: "tabler-award" },
     },
     {
       title: "Placement test",

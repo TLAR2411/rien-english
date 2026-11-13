@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Learning\Site\LessonCardResource;
 use App\Http\Resources\Learning\Student\DoneLessonResource;
+use App\Services\Learning\Motivation;
 use App\Services\Learning\StudentProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class DashboardController extends Controller
 
     private const RECENT = 5;
 
-    public function __invoke(Request $request, StudentProgress $progress): JsonResponse
+    public function __invoke(Request $request, StudentProgress $progress, Motivation $motivation): JsonResponse
     {
         $student = $request->user();
         $next = $progress->nextLesson($student);
@@ -28,6 +29,7 @@ class DashboardController extends Controller
             'placement_taken' => $student->placementResults()->exists(),
             'next_lesson' => $next ? new LessonCardResource($next) : null,
             'stats' => $progress->stats($student),
+            'streak' => $motivation->streak($student),
             'recent' => DoneLessonResource::collection($progress->doneLessons($student, self::RECENT)),
         ]);
     }

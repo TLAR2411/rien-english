@@ -47,10 +47,10 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 5 | Student system: dashboard & quizzes | T23–T27 | 5/5 |
 | 6 | Student progress & scores | T28–T30 | 3/3 |
 | 7 | Reading, Listening, Writing, Vocabulary | T31–T35c | 7/7 |
-| 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 2/7 (T37 skipped) |
+| 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 3/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 
-**Current task:** T39
+**Current task:** T40
 
 ---
 
@@ -299,7 +299,7 @@ Lessons stay public. Quizzes and writing submissions need login (same as Phase 4
   - 20 mixed questions A1→B1, result suggests a starting level saved to user profile.
   - ✅ Done when: new student can take it after signup.
 
-- [ ] **T39 — Motivation**
+- [x] **T39 — Motivation**
   - Daily streak, lesson completion badges, simple certificate page per level completed.
   - ✅ Done when: streak updates after a lesson/quiz.
 
@@ -492,3 +492,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-12 — T36 — interface language: new column `users.locale` (km/en, list in `config/learning.php → interface_locales`); `PUT /api/web/locale` (any logged-in user, `LocaleRequest`, `LocaleController`); WEB: language switcher saves the choice on the account (`authStore.saveLocale`), after login the saved language is used (`applySavedLocale`; not saved yet → the choice made before login is saved), guests keep it in the browser cookie; table headers and filter options are now `computed` so they switch language without reload; `AppCardTable` no longer keeps old header titles in saved table state; translated the last fixed texts (activity log, image viewer, permission dialogs, 404/401 pages, menu buttons, pagination "of", gender, API error fallbacks) and added Khmer for them; Khmer font Kantumruy already in place — tests: pass (251), build: pass
 - 2026-11-13 — T37 — skipped `[~]`: owner chose to do Google sign-in later (needs Google keys first)
 - 2026-11-13 — T38 — placement test: new tables `placement_questions` (level, type, prompt) / `placement_options` (is_correct hidden) / `placement_results` (score, total, score per level, suggested level); 20 questions in `database/seeders/Learning/placement-test.php` (7 A1, 7 A2, 6 B1, same format as sample lessons) loaded by `PlacementTestSeeder` (in DatabaseSeeder, safe to run again); `AnswerChecker` = one place that checks an answer, now used by lesson quizzes (`QuizGrader`, `SubmitQuizRequest`) and the placement test; `PlacementTest` service grades on the server — a level is known from 60% (`learning.placement.pass_percent`), suggested level = first level not known (all known → next level, e.g. B2), saved in `users.level_id`; API `GET/POST student/placement` (throttled), dashboard sends `placement_taken`; placement never counts as a quiz attempt; WEB: page `/student/placement` (intro with Skip → QuizPlayer → result with level, bars per level, Start learning / Take the test again), new students go there after sign-up, dashboard card "Find your level" until taken, menu item "Placement test"; QuizPlayer hides "Pass with %" when there is no pass score — tests: pass (258), build: pass
+- 2026-11-13 — T39 — motivation: `Motivation` service — daily streak worked out from learning days (finished lesson, quiz, writing sent, matching game; Cambodia time), current (counts until yesterday if today not done yet) / best / today_done / last 7 days, no new table; lesson badges at 1, 5, 10, 25, 50, 100 lessons (`learning.motivation.lesson_badges`); new table `certificates` (one per student and level, code like RIEN-A1-XXXXXX) given by `CertificateIssuer` when every published lesson of a level is done — kept even if lessons are added later; API `GET student/achievements`, `GET student/certificates/{code}` (own only), dashboard sends `streak`, "Mark as completed" returns streak + new badge + new certificates; WEB: dashboard "Day streak" tile, page `/student/achievements` (streak + week, badges, level progress / certificates), printable certificate page `/student/certificates/{code}` (A4 landscape, no menu), pop-up when a badge or certificate is earned, menu item "Achievements" — tests: pass (264), build: pass

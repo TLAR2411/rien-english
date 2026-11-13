@@ -26,7 +26,14 @@ export const getPlacementTest = async () => (await api.get("student/placement", 
 /** Send the placement answers → result { level (suggested, saved as my level), score, total, levels } */
 export const submitPlacementTest = async (payload) => (await api.post("student/placement", payload)).data.data;
 
-/** Student dashboard → { next_lesson, stats, recent } */
+/** My achievements → { streak, lessons_done, badges, levels: [{ level, done, total, certificate }] } */
+export const getAchievements = async () => (await api.get("student/achievements")).data.data;
+
+/** One of my certificates, by its code → { code, issued_at, level, student } */
+export const getCertificate = async (code) =>
+  (await api.get(`student/certificates/${encodeURIComponent(code)}`, { silent: true })).data.data;
+
+/** Student dashboard → { next_lesson, stats, streak, recent } */
 export const getStudentDashboard = async () => (await api.get("student/dashboard")).data.data;
 
 /** Finished lessons grouped by course → [{ course, level, lessons }] */

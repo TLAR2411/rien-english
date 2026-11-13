@@ -5,6 +5,7 @@
 | Already behind auth:api + role student (see routes/api.php).
 */
 
+use App\Http\Controllers\Api\Learning\Student\AchievementController;
 use App\Http\Controllers\Api\Learning\Student\DashboardController;
 use App\Http\Controllers\Api\Learning\Student\LessonProgressController;
 use App\Http\Controllers\Api\Learning\Student\LevelController;
@@ -23,6 +24,10 @@ Route::put('level', [LevelController::class, 'update'])->middleware('throttle:30
 Route::get('placement', [PlacementController::class, 'show']);
 Route::post('placement', [PlacementController::class, 'submit'])
     ->middleware('throttle:'.config('learning.placement.submit_per_minute').',1');
+
+// My achievements: daily streak, lesson badges, level certificates
+Route::get('achievements', [AchievementController::class, 'index']);
+Route::get('certificates/{code}', [AchievementController::class, 'certificate']);
 
 Route::get('my-lessons', [MyLessonController::class, 'index']);
 Route::get('progress', ProgressController::class);

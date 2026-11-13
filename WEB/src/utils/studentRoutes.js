@@ -23,6 +23,12 @@ export const myQuizzesRoute = () => ({ name: "student-my-quizzes" });
 
 export const myProgressRoute = () => ({ name: "student-my-progress" });
 
+/** My achievements: streak, badges, certificates */
+export const achievementsRoute = () => ({ name: "student-achievements" });
+
+/** One certificate to show / print: /student/certificates/RIEN-A1-7KQ2MX */
+export const certificateRoute = (code) => ({ name: "student-certificates-code", params: { code } });
+
 /** Placement test: find the starting level (new students go here after sign-up) */
 export const placementRoute = () => ({ name: "student-placement" });
 
