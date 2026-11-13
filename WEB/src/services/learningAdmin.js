@@ -27,3 +27,11 @@ export const saveWritingReview = async (id, payload) => (await api.put(`admin/wr
 
 /** Run the AI check (again) → the writing with ai_status "checking" (T35c) */
 export const runWritingAiCheck = async (id) => (await api.post(`admin/writings/${id}/ai-check`)).data.data;
+
+/* Reports inbox (T40) — API/app/Http/Controllers/Api/Learning/Admin/ReportController.php */
+
+/** API address of the mistake reports list (paginated, for AppCardTable; filter[status], filter[search]) */
+export const REPORTS_URL = "admin/reports";
+
+/** Mark a report "fixed" / "ignored", or "open" again → the report ("Saved." pop-up) */
+export const setReportStatus = async (id, status) => (await api.patch(`admin/reports/${id}/status`, { status })).data.data;

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Learning\Admin\LevelController;
 use App\Http\Controllers\Api\Learning\Admin\PreviewController;
 use App\Http\Controllers\Api\Learning\Admin\QuestionController;
 use App\Http\Controllers\Api\Learning\Admin\QuizController;
+use App\Http\Controllers\Api\Learning\Admin\ReportController;
 use App\Http\Controllers\Api\Learning\Admin\UploadController;
 use App\Http\Controllers\Api\Learning\Admin\WritingReviewController;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,10 @@ Route::get('writings', [WritingReviewController::class, 'index']);
 Route::get('writings/{writing}', [WritingReviewController::class, 'show']);
 Route::put('writings/{writing}/review', [WritingReviewController::class, 'review']);
 Route::post('writings/{writing}/ai-check', [WritingReviewController::class, 'aiCheck'])->middleware('throttle:10,1');
+
+// Reports inbox: mistakes students and visitors found (mark fixed / ignored)
+Route::get('reports', [ReportController::class, 'index']);
+Route::patch('reports/{report}/status', [ReportController::class, 'status']);
 
 // Audio / image files (limits: config/learning.php → uploads)
 Route::post('uploads', UploadController::class)->middleware('permission:add-lessons|edit-lessons');

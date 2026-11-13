@@ -77,6 +77,7 @@ const submit = async () => {
         :started-at="startedAt"
         :close-to="studentLessonRoute(slug)"
         :submitting="isSubmitting"
+        reportable
         @submit="submit"
       />
     </template>

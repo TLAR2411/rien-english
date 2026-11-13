@@ -15,6 +15,22 @@ export const WRITING_STATUSES = [
   { value: "reviewed", title: "Reviewed", short: "Reviewed", color: "success", icon: "tabler-circle-check-filled" },
 ];
 
+// API/app/Enums/ReportReason.php — "Report a mistake". `question`: only for a quiz question.
+export const REPORT_REASONS = [
+  { value: "wrong_answer", title: "The correct answer is wrong", question: true },
+  { value: "spelling", title: "Spelling or grammar mistake" },
+  { value: "translation", title: "The Khmer translation is wrong" },
+  { value: "media", title: "Sound, picture or video does not work" },
+  { value: "other", title: "Something else" },
+];
+
+// API/app/Enums/ReportStatus.php — a mistake report in the admin Reports inbox
+export const REPORT_STATUSES = [
+  { value: "open", title: "To check", color: "warning", icon: "tabler-flag" },
+  { value: "fixed", title: "Fixed", color: "success", icon: "tabler-circle-check-filled" },
+  { value: "ignored", title: "Ignored", color: "secondary", icon: "tabler-circle-minus" },
+];
+
 // API/app/Enums/LessonSkill.php
 export const SKILLS = [
   { value: "grammar", title: "Grammar", icon: "tabler-abc" },

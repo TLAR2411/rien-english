@@ -77,6 +77,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
         :language="language"
         :fit-screen="false"
         :show-transcript="lesson.quiz_taken"
+        reportable
       >
         <template v-if="lesson.quiz || isStudent || isWriting || hasMatching" #default>
           <div v-if="hasMatching" class="lesson-quiz lesson-write">

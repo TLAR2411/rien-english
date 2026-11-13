@@ -15,6 +15,9 @@ export const getSiteLessons = async (params) => (await api.get("site/lessons", {
 /** One lesson to read (no quiz questions). A missing or draft lesson → 404, no error pop-up. */
 export const getSiteLesson = async (slug) => (await api.get(`site/lessons/${encodeURIComponent(slug)}`, { silent: true })).data.data;
 
+/** "Report a mistake" (visitors too): { lesson_id } or { question_id }, reason, message. No pop-up: the form shows its own thank-you. */
+export const sendMistakeReport = async (payload) => (await api.post("site/reports", payload, { silent: true })).data;
+
 /* Students only: API/routes/modules/learning-student.route.php */
 
 /** Mark a lesson as completed → { completed_at } */

@@ -66,6 +66,7 @@ const {
       :language="language"
       :fit-screen="false"
       :show-transcript="lesson.quiz_taken"
+      reportable
     >
       <template v-if="lesson.quiz || isStudent" #default>
         <!-- Writing lesson: write and send to the teacher -->

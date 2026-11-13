@@ -1,6 +1,7 @@
 <script setup>
 import AppDialog from "@/components/AppDialog.vue";
 import QuizQuestion from "@/components/learning/student/questions/QuizQuestion.vue";
+import ReportMistake from "@/components/learning/student/ReportMistake.vue";
 import { useQuizClock } from "@/composables/useQuizClock";
 import { SKILLS } from "@/constants/learning";
 import { isAnswered } from "@/utils/quiz";
@@ -14,12 +15,14 @@ import { isAnswered } from "@/utils/quiz";
  *
  * `quiz` is the API's StudentQuizResource + lesson (no correct answers — grading is on the server).
  * v-model:answers = { [questionId]: answer } (the page keeps it, so it can save a draft).
+ * `reportable`: a flag button to report a mistake in the current question (lesson quizzes only).
  */
 const props = defineProps({
   quiz: { type: Object, required: true },
   startedAt: { type: String, default: null },
   closeTo: { type: [String, Object], default: null },
   submitting: { type: Boolean, default: false },
+  reportable: { type: Boolean, default: false },
 });
 
 const answers = defineModel("answers", { type: Object, default: () => ({}) });
@@ -141,9 +144,10 @@ watch(
     <!-- Progress: one part per question -->
     <div class="quiz-progress">
       <div class="quiz-progress__text">
-        <span>{{
-          $t("Question {number} of {total}", { number: index + 1, total })
-        }}</span>
+        <span class="d-inline-flex align-center gap-1">
+          {{ $t("Question {number} of {total}", { number: index + 1, total }) }}
+          <ReportMistake v-if="reportable" :key="question.id" :question-id="question.id" icon-only class="my-n2" />
+        </span>
         <span>{{
           $t("{answered} of {total} answered", {
             answered: answeredCount,

@@ -46,6 +46,7 @@ return [
             'lessons',
             'quizzes',
             'writing',
+            'reports',
         ],
     ],
 

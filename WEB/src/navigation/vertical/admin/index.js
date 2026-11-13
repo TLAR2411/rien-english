@@ -13,7 +13,7 @@ export const useAdminNavigation = () => {
     },
 
     // ---- Learning content (admin + teacher) ----
-    { heading: "Learning", permission: ["view-levels", "view-courses", "view-lessons", "view-quizzes", "view-writing"] },
+    { heading: "Learning", permission: ["view-levels", "view-courses", "view-lessons", "view-quizzes", "view-writing", "view-reports"] },
     {
       title: "Levels",
       to: { name: "admin-levels" },
@@ -39,6 +39,13 @@ export const useAdminNavigation = () => {
       to: { name: "admin-writing" },
       icon: { icon: "tabler-writing" },
       permission: "view-writing",
+    },
+    {
+      // Mistakes students and visitors found in lessons / questions
+      title: "Reports",
+      to: { name: "admin-reports" },
+      icon: { icon: "tabler-flag" },
+      permission: "view-reports",
     },
 
     // ---- People (admin) ----

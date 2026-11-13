@@ -77,5 +77,8 @@ class PermissionSeeder extends Seeder
 
         // Writing Review: read students' writing, give a score + feedback (T34)
         $this->insert('writing', ['view', 'review'], false);
+
+        // Reports inbox: mistakes found in lessons / questions, mark fixed or ignored (T40)
+        $this->insert('reports', ['view', 'handle'], false);
     }
 }

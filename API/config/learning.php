@@ -73,6 +73,13 @@ return [
         'submit_per_minute' => (int) env('MATCHING_SUBMIT_PER_MINUTE', 10),
     ],
 
+    'reports' => [
+        // "Report a mistake": reports one person (or one internet address) may send per minute,
+        // and the longest message (characters)
+        'per_minute' => (int) env('REPORT_PER_MINUTE', 5),
+        'message_max_length' => 1000,
+    ],
+
     'progress' => [
         // Quiz tries shown in the "Scores over time" chart (the newest ones)
         'chart_attempts' => 30,

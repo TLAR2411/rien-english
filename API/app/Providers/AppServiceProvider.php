@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use Carbon\Carbon;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Passport\Passport;
@@ -39,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
         Passport::tokensExpireIn(Carbon::now()->addMinutes($life['access_minutes'] ?? 60));
         Passport::refreshTokensExpireIn(Carbon::now()->addDays($life['refresh_days'] ?? 30));
         Passport::personalAccessTokensExpireIn(Carbon::now()->addHours($life['personal_hours'] ?? 12));
+
+        // "Report a mistake": per logged-in user, or per internet address for visitors.
+        // Named, so it does not share a counter with the site's 120-per-minute limit.
+        RateLimiter::for('mistake-reports', fn (Request $request) => Limit::perMinute(config('learning.reports.per_minute'))
+            ->by($request->user('api')?->id ?: $request->ip()));
 
         // Password rule for sign-up and "set a new password"
         Password::defaults(fn () => Password::min(8)->letters()->numbers());

@@ -1083,6 +1083,8 @@ defineExpose({ reload, exportToExcel });
                     >
                       <div class="d-flex justify-end align-center gap-2">
                         <slot name="item.actions" :item="item" :index="index">
+                          <!-- Same page buttons as on the desktop table -->
+                          <slot name="actions-prepend" :item="item" />
                           <template
                             v-for="(button, btnIndex) in actionButtons"
                             :key="btnIndex"

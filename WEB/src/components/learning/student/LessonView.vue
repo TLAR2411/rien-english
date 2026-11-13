@@ -5,6 +5,7 @@ import { SKILLS, findOption } from "@/constants/learning";
 import { youtubeEmbedUrl } from "@/utils/youtube";
 import ListeningPlayer from "@/components/learning/student/ListeningPlayer.vue";
 import Flashcards from "@/components/learning/student/Flashcards.vue";
+import ReportMistake from "@/components/learning/student/ReportMistake.vue";
 import { wordTargetText } from "@/utils/wordCount";
 
 /**
@@ -22,6 +23,8 @@ import { wordTargetText } from "@/utils/wordCount";
  * the transcript stays closed until "Show transcript" — or `showTranscript`
  * (the page sets it once the student has done the quiz).
  *
+ * `reportable`: a "Report a mistake" button at the end (the website; not the admin preview).
+ *
  * The lesson HTML is shown with v-html: that is safe because the API cleans it
  * when it is saved (API/config/purify.php → lesson).
  */
@@ -30,6 +33,7 @@ const props = defineProps({
   language: { type: String, default: null },
   fitScreen: { type: Boolean, default: true },
   showTranscript: { type: Boolean, default: false },
+  reportable: { type: Boolean, default: false },
 });
 
 const slots = useSlots();
@@ -331,6 +335,11 @@ onBeforeUnmount(() => {
         <section v-if="slots.default" id="lesson-quiz" class="lesson-sheet__section lesson-sheet__quiz">
           <slot />
         </section>
+
+        <footer v-if="reportable" class="lesson-sheet__report">
+          <span>{{ $t("Did you find a mistake?") }}</span>
+          <ReportMistake :lesson-id="lesson.id" />
+        </footer>
       </div>
     </article>
   </div>
@@ -338,6 +347,19 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 $muted: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+
+.lesson-sheet__report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  margin-block-start: 2rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  color: $muted;
+  font-size: 0.875rem;
+}
 $line: rgba(var(--v-border-color), var(--v-border-opacity));
 
 .lesson-view {
