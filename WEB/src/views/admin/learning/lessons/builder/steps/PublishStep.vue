@@ -4,6 +4,7 @@ import { builderSteps } from "@/constants/lessonBuilder";
 import { useDialog } from "@/composables/useDialog";
 import { api } from "@/utils/api";
 import { lessonPreviewRoute } from "@/utils/lessonRoutes";
+import { quizChecks } from "../quizChecks";
 import { stepState } from "../stepState";
 
 /**
@@ -11,6 +12,7 @@ import { stepState } from "../stepState";
  * that step), then Publish — the only place a lesson is published.
  * Publishing with parts not finished asks first. A listening lesson without
  * its audio, or a writing lesson without its topic, cannot be published (the API checks it too).
+ * Quiz checks (builder/quizChecks.js) only warn, with "Fix" opening the Quiz step.
  * Emits "go" (a step key) and "published" (the new status).
  */
 const lesson = defineModel("lesson", { type: Object, required: true });
@@ -30,9 +32,25 @@ const items = computed(() =>
     .filter((step) => step.key !== "publish")
     .map((step) => ({ ...step, state: stepState(step.key, withCounts.value) })),
 );
+// Quiz checks (warnings, never block): too few questions, all one type, no explanations
+const checks = ref([]);
+onMounted(async () => {
+  if (!items.value.some((item) => item.key === "quiz")) return;
+  try {
+    const quiz = (await api.get(`admin/lessons/${lesson.value.id}/quiz`, { silent: true })).data.data;
+    checks.value = quizChecks(quiz?.questions ?? []);
+  } catch {
+    checks.value = []; // the checks are only tips
+  }
+});
+const checkText = (check) => t(check.text, { ...check.params, type: t(check.params.type ?? "") });
+
+// A started quiz with too few questions shows in the quiz checks (with how many), not twice
+const shownInChecks = (item) => item.key === "quiz" && checks.value.some((check) => check.key === "few");
+
 const ready = computed(() => items.value.filter((item) => item.state === "done"));
-const needsWork = computed(() => items.value.filter((item) => item.state !== "done" && !item.optional));
-const optionalEmpty = computed(() => items.value.filter((item) => item.state !== "done" && item.optional));
+const needsWork = computed(() => items.value.filter((item) => item.state !== "done" && !item.optional && !shownInChecks(item)));
+const optionalEmpty = computed(() => items.value.filter((item) => item.state !== "done" && item.optional && !shownInChecks(item)));
 
 // What the API will not publish without
 const blockers = computed(() => [
@@ -62,9 +80,10 @@ const setStatus = async (status) => {
 };
 
 const publish = async () => {
-  if (needsWork.value.length) {
+  const toFix = needsWork.value.length + checks.value.length;
+  if (toFix) {
     const ok = await showDialog({
-      title: t("{count} parts still need work. Publish anyway?", { count: needsWork.value.length }),
+      title: t("{count} parts still need work. Publish anyway?", { count: toFix }),
       heading: t("Students will see a shorter lesson. You can finish it later; it updates at once."),
       icon: "warning",
       confirmText: t("Publish anyway"),
@@ -124,6 +143,21 @@ const publish = async () => {
           <VListItemSubtitle>{{ t(NOTE[item.state]) }} — {{ t(item.hint) }}</VListItemSubtitle>
           <template #append>
             <VBtn size="small" variant="tonal" color="primary" @click="emit('go', item.key)">{{ t("Fix") }}</VBtn>
+          </template>
+        </VListItem>
+      </VList>
+    </template>
+
+    <template v-if="checks.length">
+      <AppLabel :title="t('Quiz checks · {count}', { count: checks.length })" />
+      <VList density="compact" class="py-0 mb-4">
+        <VListItem v-for="check in checks" :key="check.key" class="px-0">
+          <template #prepend>
+            <VIcon icon="tabler-bulb" color="warning" class="me-3" />
+          </template>
+          <VListItemTitle class="font-weight-medium text-wrap">{{ checkText(check) }}</VListItemTitle>
+          <template #append>
+            <VBtn size="small" variant="tonal" color="primary" @click="emit('go', 'quiz')">{{ t("Fix") }}</VBtn>
           </template>
         </VListItem>
       </VList>

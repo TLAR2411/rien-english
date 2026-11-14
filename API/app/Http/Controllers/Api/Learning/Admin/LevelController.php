@@ -46,7 +46,7 @@ class LevelController extends AdminController
 
     public function move(MoveRequest $request, Level $level): JsonResponse
     {
-        $level->move($request->validated('direction'));
+        $request->applyTo($level);
 
         return $this->ok();
     }

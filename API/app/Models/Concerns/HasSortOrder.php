@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
  * Rows with a `sort_order` column.
  * - A new row without a sort_order goes to the end of its group.
  * - Model::ordered() lists rows in that order.
- * - $row->move('up' | 'down') swaps it with its neighbour.
+ * - $row->move('up' | 'down') swaps it with its neighbour; $row->moveTo(3) puts it in place 3.
  * Override sortGroupColumn() to number rows inside a parent (e.g. lessons per course).
  */
 trait HasSortOrder
@@ -45,18 +45,39 @@ trait HasSortOrder
     /** Swap this row with the one before ('up') or after ('down') it. Renumbers the group 1, 2, 3 … */
     public function move(string $direction): void
     {
-        DB::transaction(function () use ($direction) {
+        $this->reorder(function (array $ids, int $from) use ($direction) {
+            $to = $direction === 'up' ? $from - 1 : $from + 1;
+            if (isset($ids[$to])) {
+                [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
+            }
+
+            return $ids;
+        });
+    }
+
+    /** Put this row at a place in its group (1 = first; past the end = last), e.g. after a drag. */
+    public function moveTo(int $position): void
+    {
+        $this->reorder(function (array $ids, int $from) use ($position) {
+            array_splice($ids, $from, 1);
+            array_splice($ids, max(0, min($position - 1, count($ids))), 0, [$this->getKey()]);
+
+            return $ids;
+        });
+    }
+
+    /** Runs $change(ids in order, this row's index) → new ids order, then renumbers the group 1, 2, 3 … */
+    private function reorder(callable $change): void
+    {
+        DB::transaction(function () use ($change) {
             $ids = $this->sortSiblings()->ordered()->lockForUpdate()->pluck('id')->all();
             $from = array_search($this->getKey(), $ids);
-            $to = $direction === 'up' ? $from - 1 : $from + 1;
 
-            if ($from === false || ! isset($ids[$to])) {
+            if ($from === false) {
                 return;
             }
 
-            [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
-
-            foreach ($ids as $position => $id) {
+            foreach ($change($ids, $from) as $position => $id) {
                 static::whereKey($id)->update(['sort_order' => $position + 1]);
             }
         });

@@ -42,7 +42,7 @@ class LessonWordController extends AdminController
 
     public function move(MoveRequest $request, LessonWord $word): JsonResponse
     {
-        $word->move($request->validated('direction'));
+        $request->applyTo($word);
 
         return $this->ok();
     }

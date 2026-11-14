@@ -211,6 +211,42 @@ const move = async (question, direction) => {
   }
 };
 
+// ---- Drag to reorder (mouse; touch screens keep the up / down arrows) ----
+const dragging = ref(null); // { id, from }
+
+const dragStart = (question, index, event) => {
+  dragging.value = { id: question.id, from: index };
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", String(question.id)); // Firefox drags only with data
+  const card = event.target.closest(".quiz-step__card");
+  if (card) event.dataTransfer.setDragImage(card, 24, 24);
+};
+
+// The list changes while dragging, so the teacher sees the new place before letting go
+const dragOver = (index) => {
+  if (!dragging.value) return;
+  const from = questions.value.findIndex((item) => item.id === dragging.value.id);
+  if (from === index) return;
+  const [item] = questions.value.splice(from, 1);
+  questions.value.splice(index, 0, item);
+};
+
+const dragEnd = async () => {
+  const drag = dragging.value;
+  dragging.value = null;
+  const to = drag ? questions.value.findIndex((item) => item.id === drag.id) : -1;
+  if (to === -1 || to === drag.from) return;
+  busyId.value = drag.id;
+  try {
+    await api.patch(`admin/questions/${drag.id}/move`, { position: to + 1 }, { silent: true });
+  } catch (e) {
+    error.value = firstError(e);
+    await loadQuestions();
+  } finally {
+    busyId.value = null;
+  }
+};
+
 const remove = async (question) => {
   const ok = await showDialog({ title: t("Delete this question?"), icon: "delete", confirmColor: "error", confirmText: t("Delete") });
   if (!ok) return;
@@ -362,7 +398,16 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
     </VCard>
 
     <!-- The questions -->
-    <VCard v-for="(question, index) in questions" :key="question.id" variant="outlined" class="mb-3" :loading="busyId === question.id">
+    <VCard
+      v-for="(question, index) in questions"
+      :key="question.id"
+      variant="outlined"
+      class="quiz-step__card mb-3"
+      :class="{ 'quiz-step__card--dragging': dragging?.id === question.id }"
+      :loading="busyId === question.id"
+      @dragover.prevent="dragOver(index)"
+      @drop.prevent
+    >
       <!-- Editing in place -->
       <VCardText
         v-if="editing?.id === question.id"
@@ -382,6 +427,16 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
       <VCardText v-else>
         <div class="d-flex align-start justify-space-between gap-3">
           <div class="d-flex align-baseline gap-3 min-w-0">
+            <span
+              v-if="canEdit"
+              class="quiz-step__handle"
+              draggable="true"
+              :title="t('Drag to move')"
+              @dragstart="dragStart(question, index, $event)"
+              @dragend="dragEnd"
+            >
+              <VIcon icon="tabler-grip-vertical" size="18" />
+            </span>
             <span class="text-body-1 font-weight-bold text-medium-emphasis">{{ index + 1 }}</span>
             <div class="min-w-0">
               <p class="text-body-1 font-weight-medium mb-1 text-wrap">{{ question.prompt }}</p>
@@ -391,8 +446,8 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
           <div v-if="canEdit" class="d-flex flex-shrink-0">
             <VBtn icon variant="text" size="small" :aria-label="t('Edit')" @click="startEdit(question)"><VIcon icon="tabler-pencil" size="18" /></VBtn>
             <VBtn icon variant="text" size="small" :aria-label="t('Duplicate')" @click="duplicate(question)"><VIcon icon="tabler-copy" size="18" /></VBtn>
-            <VBtn icon variant="text" size="small" :aria-label="t('Move up')" :disabled="index === 0" @click="move(question, 'up')"><VIcon icon="tabler-arrow-up" size="18" /></VBtn>
-            <VBtn icon variant="text" size="small" :aria-label="t('Move down')" :disabled="index === questions.length - 1" @click="move(question, 'down')"><VIcon icon="tabler-arrow-down" size="18" /></VBtn>
+            <VBtn icon variant="text" size="small" class="quiz-step__arrow" :aria-label="t('Move up')" :disabled="index === 0" @click="move(question, 'up')"><VIcon icon="tabler-arrow-up" size="18" /></VBtn>
+            <VBtn icon variant="text" size="small" class="quiz-step__arrow" :aria-label="t('Move down')" :disabled="index === questions.length - 1" @click="move(question, 'down')"><VIcon icon="tabler-arrow-down" size="18" /></VBtn>
             <VBtn icon variant="text" size="small" color="error" :aria-label="t('Delete')" @click="remove(question)"><VIcon icon="tabler-trash" size="18" /></VBtn>
           </div>
         </div>
@@ -478,6 +533,34 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
 .quiz-step__paste :deep(textarea) {
   font-family: ui-monospace, Menlo, monospace;
   font-size: 14px;
+}
+
+.quiz-step__handle {
+  align-self: center;
+  color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+  cursor: grab;
+  margin-inline-end: -8px;
+
+  &:hover {
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  }
+}
+
+.quiz-step__card--dragging {
+  opacity: 0.5;
+}
+
+// Mouse: drag the handle. Touch screens (no drag): the up / down arrows.
+@media (pointer: fine) {
+  .quiz-step__arrow {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .quiz-step__handle {
+    display: none;
+  }
 }
 
 .quiz-step__new {

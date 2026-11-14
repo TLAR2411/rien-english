@@ -64,7 +64,7 @@ class LessonController extends AdminController
 
     public function move(MoveRequest $request, Lesson $lesson): JsonResponse
     {
-        $lesson->move($request->validated('direction'));
+        $request->applyTo($lesson);
 
         return $this->ok();
     }

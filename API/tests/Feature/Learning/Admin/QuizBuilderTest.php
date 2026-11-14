@@ -224,6 +224,29 @@ class QuizBuilderTest extends TestCase
         $this->assertSame(0, $a->options()->count());
     }
 
+    /** Drag to reorder in the builder (T68): the question goes to a place, the others move along. */
+    public function test_question_can_be_dragged_to_a_place(): void
+    {
+        $quiz = $this->makeQuiz();
+        [$a, $b, $c, $d] = Question::factory()->for($quiz)->withOptions()->count(4)->create()->all();
+
+        $this->patchJson("/api/web/admin/questions/{$d->id}/move", ['position' => 2])->assertOk();
+        $this->assertSame([$a->id, $d->id, $b->id, $c->id], $quiz->questions()->pluck('id')->all());
+
+        $this->patchJson("/api/web/admin/questions/{$a->id}/move", ['position' => 99])->assertOk();
+        $this->assertSame([$d->id, $b->id, $c->id, $a->id], $quiz->questions()->pluck('id')->all());
+        $this->assertSame([1, 2, 3, 4], $quiz->questions()->pluck('sort_order')->all());
+    }
+
+    public function test_move_needs_a_direction_or_a_place(): void
+    {
+        $question = Question::factory()->for($this->makeQuiz())->create();
+
+        $this->patchJson("/api/web/admin/questions/{$question->id}/move", [])->assertUnprocessable();
+        $this->patchJson("/api/web/admin/questions/{$question->id}/move", ['position' => 0])->assertUnprocessable();
+        $this->patchJson("/api/web/admin/questions/{$question->id}/move", ['direction' => 'left'])->assertUnprocessable();
+    }
+
     public function test_questions_table_lists_questions_with_answers(): void
     {
         $quiz = $this->makeQuiz();

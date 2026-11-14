@@ -52,7 +52,7 @@ class CourseController extends AdminController
 
     public function move(MoveRequest $request, Course $course): JsonResponse
     {
-        $course->move($request->validated('direction'));
+        $request->applyTo($course);
 
         return $this->ok();
     }

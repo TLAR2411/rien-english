@@ -41,9 +41,10 @@ class QuestionController extends AdminController
         return $this->ok(new QuestionResource($save->handle($request, $question->quiz, $question)), 'Saved.');
     }
 
+    /** Up / down (arrows) or to a place (drag in the builder). */
     public function move(MoveRequest $request, Question $question): JsonResponse
     {
-        $question->move($request->validated('direction'));
+        $request->applyTo($question);
 
         return $this->ok();
     }
