@@ -5,9 +5,11 @@ import { SKILLS, findOption } from "@/constants/learning";
 import { builderParts } from "@/constants/lessonBuilder";
 import { LESSON_FIELDS, useLessonAutosave } from "@/composables/useLessonAutosave";
 import { useFitToScreen } from "@/composables/useFitToScreen";
+import { useDisplay } from "vuetify";
 import { api } from "@/utils/api";
 import BuilderStepList from "./BuilderStepList.vue";
 import DetailsDialog from "./DetailsDialog.vue";
+import LivePreview from "./LivePreview.vue";
 import { stepState } from "./stepState";
 import AudioStep from "./steps/AudioStep.vue";
 import ExamplesStep from "./steps/ExamplesStep.vue";
@@ -22,6 +24,7 @@ import WritingStep from "./steps/WritingStep.vue";
  * The lesson builder: one lesson, step by step.
  * Left: "Title & level" and the steps in 3 parts (Teach → Practice → Publish),
  * each with ✓ when done. Middle: the open step (?step=…), "Back" / "Next step".
+ * Right: the live student view (big screens; smaller screens open it as a panel).
  * Everything saves by itself (useLessonAutosave): no Save button.
  */
 const props = defineProps({
@@ -120,6 +123,13 @@ const saveState = computed(() => SAVE_STATES[autosave.state.value]);
 
 // Big screens: the step list and the step's frame stay still, only the step's inside scrolls
 const { box: frameBox, isFit, height: frameHeight } = useFitToScreen({ minHeight: 480 });
+
+// ---- Live student view ----
+const { lgAndUp } = useDisplay();
+const isPreviewOpen = ref(lgAndUp.value);
+const previewBeside = computed(() => isPreviewOpen.value && lgAndUp.value);
+// Load examples, words and questions again after they change
+const previewKey = computed(() => JSON.stringify(counts.value));
 </script>
 
 <template>
@@ -138,10 +148,21 @@ const { box: frameBox, isFit, height: frameHeight } = useFitToScreen({ minHeight
           {{ lesson.course?.level?.code }} · {{ t(findOption(SKILLS, lesson.skill)?.title ?? lesson.skill) }}
         </span>
       </div>
+      <div class="d-flex align-center gap-3">
+      <VBtn
+        :variant="isPreviewOpen ? 'tonal' : 'outlined'"
+        size="small"
+        prepend-icon="tabler-device-mobile"
+        :aria-pressed="isPreviewOpen"
+        @click="isPreviewOpen = !isPreviewOpen"
+      >
+        {{ t("Student view") }}
+      </VBtn>
       <span class="builder__save" :class="`text-${saveState.color}`" role="status">
         <VIcon :icon="saveState.icon" size="18" :class="{ 'builder__spin': autosave.state.value === 'saving' }" />
         {{ t(saveState.text) }}<template v-if="autosave.state.value === 'error'">: {{ autosave.error.value }}</template>
       </span>
+      </div>
     </div>
 
     <VRow>
@@ -151,7 +172,7 @@ const { box: frameBox, isFit, height: frameHeight } = useFitToScreen({ minHeight
       </VCol>
 
       <!-- The open step -->
-      <VCol cols="12" md="9">
+      <VCol cols="12" md="9" :lg="previewBeside ? 5 : 9">
         <div ref="frameBox" :style="{ height: isFit ? frameHeight : null }" class="builder__frame-box">
           <VCard flat border class="builder__frame">
             <div class="builder__head">
@@ -183,7 +204,26 @@ const { box: frameBox, isFit, height: frameHeight } = useFitToScreen({ minHeight
           </VCard>
         </div>
       </VCol>
+
+      <!-- Live student view, beside the step (big screens) -->
+      <VCol v-if="previewBeside" cols="12" lg="4">
+        <div :style="{ height: isFit ? frameHeight : null }">
+          <LivePreview :lesson="lesson" :reload-key="previewKey" />
+        </div>
+      </VCol>
     </VRow>
+
+    <!-- Smaller screens: the student view opens as a panel -->
+    <VNavigationDrawer
+      v-if="!lgAndUp"
+      v-model="isPreviewOpen"
+      location="end"
+      temporary
+      width="420"
+      class="pa-4"
+    >
+      <LivePreview v-if="isPreviewOpen" :lesson="lesson" :reload-key="previewKey" />
+    </VNavigationDrawer>
 
     <DetailsDialog v-model:lesson="lesson" v-model:is-dialog-visible="isDetailsOpen" />
   </div>

@@ -25,6 +25,8 @@ import { wordTargetText } from "@/utils/wordCount";
  *
  * `reportable`: a "Report a mistake" button at the end (the website; not the admin preview).
  *
+ * `compact` (the lesson builder's phone preview): one column, no side outline, whatever the screen size.
+ *
  * The lesson HTML is shown with v-html: that is safe because the API cleans it
  * when it is saved (API/config/purify.php → lesson).
  */
@@ -34,6 +36,7 @@ const props = defineProps({
   fitScreen: { type: Boolean, default: true },
   showTranscript: { type: Boolean, default: false },
   reportable: { type: Boolean, default: false },
+  compact: { type: Boolean, default: false },
 });
 
 const slots = useSlots();
@@ -169,11 +172,15 @@ onBeforeUnmount(() => {
   <div
     ref="viewEl"
     class="lesson-view"
-    :class="{ 'lesson-view--no-outline': outline.length < 2, 'lesson-view--flow': !fitScreen }"
+    :class="{
+      'lesson-view--no-outline': outline.length < 2 || compact,
+      'lesson-view--flow': !fitScreen,
+      'lesson-view--compact': compact,
+    }"
     :style="{ '--lesson-view-height': height }"
   >
     <!-- Side outline (big screens only) -->
-    <aside v-if="outline.length >= 2" class="lesson-outline">
+    <aside v-if="outline.length >= 2 && !compact" class="lesson-outline">
       <p class="lesson-outline__label">{{ $t("In this lesson") }}</p>
       <nav>
         <a
@@ -462,6 +469,18 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   border: 1px solid $line;
   border-radius: 4px;
   background: rgb(var(--v-theme-surface));
+}
+
+// Phone preview (lesson builder): phone-size padding on any screen
+.lesson-view--compact {
+  .lesson-sheet {
+    border: 0;
+  }
+
+  .lesson-sheet__header,
+  .lesson-sheet__body {
+    padding-inline: 1rem;
+  }
 }
 
 .lesson-sheet__header {
