@@ -188,7 +188,14 @@ const previewKey = computed(() => JSON.stringify(counts.value));
             <VDivider />
 
             <div class="builder__body">
-              <component :is="STEP_COMPONENTS[step.key]" v-model:lesson="lesson" :counts="counts" @counts="loadCounts" />
+              <component
+                :is="STEP_COMPONENTS[step.key]"
+                v-model:lesson="lesson"
+                :counts="counts"
+                @counts="loadCounts"
+                @go="goTo"
+                @published="autosave.reset()"
+              />
             </div>
 
             <VDivider />

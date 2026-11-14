@@ -2732,5 +2732,22 @@
   "New row: {name}": "ជួរថ្មី៖ {name}",
   "Tip: press Enter to add the row. Changes to a row save when you leave the box.": "គន្លឹះ៖ ចុច Enter ដើម្បីបន្ថែមជួរ។ ការកែប្រែក្នុងជួរនឹងរក្សាទុក ពេលអ្នកចេញពីប្រអប់។",
   "Meaning (English)": "អត្ថន័យ (អង់គ្លេស)",
-  "Meaning (Khmer)": "អត្ថន័យ (ខ្មែរ)"
+  "Meaning (Khmer)": "អត្ថន័យ (ខ្មែរ)",
+  "Published!": "បានផ្សាយហើយ!",
+  "Make another lesson": "បង្កើតមេរៀនមួយទៀត",
+  "See it as a student": "មើលដូចសិស្ស",
+  "Move back to draft": "ប្តូរទៅជាសេចក្តីព្រាងវិញ",
+  "Fix": "កែ",
+  "Ready · {count}": "រួចរាល់ · {count}",
+  "Nothing is finished yet.": "មិនទាន់មានអ្វីរួចរាល់នៅឡើយ។",
+  "Needs work · {count}": "ត្រូវធ្វើបន្ថែម · {count}",
+  "Empty": "ទទេ",
+  "Started — not finished": "បានចាប់ផ្តើម — មិនទាន់រួច",
+  "you can leave these empty.": "អ្នកអាចទុកវាទទេបាន។",
+  "It is saved as a draft until you publish it.": "វារក្សាទុកជាសេចក្តីព្រាង រហូតដល់អ្នកផ្សាយ។",
+  "{count} parts still need work. Publish anyway?": "នៅមាន {count} ផ្នែកដែលត្រូវធ្វើបន្ថែម។ ផ្សាយដដែលឬ?",
+  "Students will see a shorter lesson. You can finish it later; it updates at once.": "សិស្សនឹងឃើញមេរៀនខ្លីជាងមុន។ អ្នកអាចបញ្ចប់វានៅពេលក្រោយ ហើយវានឹងធ្វើបច្ចុប្បន្នភាពភ្លាមៗ។",
+  "Publish anyway": "ផ្សាយដដែល",
+  "Go back and fix": "ត្រឡប់ទៅកែ",
+  "Add the audio before you publish a listening lesson.": "សូមបន្ថែមសំឡេង មុនពេលផ្សាយមេរៀនស្តាប់។"
 }

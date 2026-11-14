@@ -1,7 +1,7 @@
 /*
  * Lesson templates: Grammar (PLAN.md → Appendix A), Reading (T31), Listening (T32),
  * Writing (T33), Vocabulary (T35).
- * The editor shows the sections as a guide and can insert the starting text.
+ * The lesson builder offers these sections (with their starting text) as section boxes.
  * Change the wording here; it is used for every new lesson of that skill.
  *
  * `heading` — the section's heading in the lesson text (used to tick it off
@@ -196,9 +196,3 @@ export const LESSON_GUIDES = {
     km: LISTENING_TEMPLATE_KM,
   },
 };
-
-/** Section headings found in the HTML, to tick them off in the guide. */
-export const headingsIn = (html) =>
-  [...String(html || "").matchAll(/<h[23][^>]*>(.*?)<\/h[23]>/gi)].map((match) =>
-    match[1].replace(/<[^>]+>/g, "").trim().toLowerCase(),
-  );

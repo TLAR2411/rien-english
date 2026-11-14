@@ -2718,5 +2718,22 @@
   "New row: {name}": "New row: {name}",
   "Tip: press Enter to add the row. Changes to a row save when you leave the box.": "Tip: press Enter to add the row. Changes to a row save when you leave the box.",
   "Meaning (English)": "Meaning (English)",
-  "Meaning (Khmer)": "Meaning (Khmer)"
+  "Meaning (Khmer)": "Meaning (Khmer)",
+  "Published!": "Published!",
+  "Make another lesson": "Make another lesson",
+  "See it as a student": "See it as a student",
+  "Move back to draft": "Move back to draft",
+  "Fix": "Fix",
+  "Ready · {count}": "Ready · {count}",
+  "Nothing is finished yet.": "Nothing is finished yet.",
+  "Needs work · {count}": "Needs work · {count}",
+  "Empty": "Empty",
+  "Started — not finished": "Started — not finished",
+  "you can leave these empty.": "you can leave these empty.",
+  "It is saved as a draft until you publish it.": "It is saved as a draft until you publish it.",
+  "{count} parts still need work. Publish anyway?": "{count} parts still need work. Publish anyway?",
+  "Students will see a shorter lesson. You can finish it later; it updates at once.": "Students will see a shorter lesson. You can finish it later; it updates at once.",
+  "Publish anyway": "Publish anyway",
+  "Go back and fix": "Go back and fix",
+  "Add the audio before you publish a listening lesson.": "Add the audio before you publish a listening lesson."
 }

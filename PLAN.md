@@ -50,9 +50,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
-| 11 | Easy lesson builder (admin) | T55–T62 | 7/8 |
+| 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
 
-**Current task:** T62 (T42 waits for the real server)
+**Current task:** T42 — waiting for the real server (Phase 10 and 11 done)
 
 ---
 
@@ -352,7 +352,7 @@ Added 2026-11-14 by owner: creating a lesson must be easy, with a clear flow. To
 - [x] **T59 — Live preview** phone-size student view beside the editor, updates while typing.
 - [x] **T60 — Fast quiz editor** questions as cards on the page (no popups), duplicate, "paste many".
 - [x] **T61 — Fast examples & words** rows like a small sheet; Enter adds a row; paste from Excel.
-- [ ] **T62 — Check & Publish** last step lists what is ready and what is missing; Publish button only here. Remove the old long form; all tests pass.
+- [x] **T62 — Check & Publish** last step lists what is ready and what is missing; Publish button only here. Remove the old long form; all tests pass.
 
 ---
 
@@ -542,3 +542,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T59 — live student view in the lesson builder (`builder/LivePreview.vue`): the lesson in a phone-size frame (390 px, scrolls inside), EN / ខ្មែរ switch, text fields follow the builder while typing (title, summary, text, transcript, audio, video, writing task, sample answer), examples / words / questions loaded from the preview API and loaded again when their counts change; beside the step on big screens (step list 3 · step 5 · preview 4), a slide-in panel on smaller screens, "Student view" button to show / hide; `LessonView` got a `compact` mode (one column, no side outline, phone padding) — tests: pass, build: pass
 - 2026-11-14 — T60 — fast quiz editor in the builder (`builder/steps/QuizStep.vue`): questions as cards on the page (prompt, type, right answers in green, reason EN/KM), Edit in place, Duplicate, move up / down, Delete (asks first); a "New question" card always ready at the bottom (keeps the last type); "Paste many": one multiple-choice question per line `question | answer | *right | answer || reason` with per-line errors (`utils/pasteQuestions.js`, checked with good and bad lines); pass score and time limit save by themselves; the quiz is made with the first question; question fields moved to `QuestionFields.vue` (shared with the old pop-up, which the Quizzes page still uses); | in messages written as {'|'} for vue-i18n — tests: pass, build: pass
 - 2026-11-14 — T61 — fast examples and words in the builder: one sheet component `builder/RowSheet.vue` (fields per column in a row, a change saves when the field is left, the last row is new — Enter adds it and the next is ready, move up / down, delete asks first, "x of y recommended" chip, "Paste from Excel": tab-separated rows in column order); Examples = English · Khmer, Words = word · meaning (EN) · meaning (KM) · example; rows keep fields not shown (e.g. audio) when saved; uses the existing APIs — tests: pass, build: pass
+- 2026-11-14 — T62 — Check & publish step (`builder/steps/PublishStep.vue`): Ready list (✓), Needs work list with what is wrong and a Fix button that opens that step, optional steps listed apart; Publish only here — with parts not finished it asks "N parts still need work. Publish anyway?"; a listening lesson without audio or a writing lesson without topic cannot be published (red box + Fix; the API checks it too); after publishing: "Published!", Make another lesson, See it as a student, Move back to draft; removed the old long form (`LessonEditor.vue`), the old examples / words tables and pop-ups, `LESSON_TABS`, `headingsIn` — tests: pass, build: pass. Phase 11 done.
