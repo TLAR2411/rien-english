@@ -2708,5 +2708,15 @@
   "No questions yet. Add the first one below, or paste many at once.": "No questions yet. Add the first one below, or paste many at once.",
   "New question": "New question",
   "Delete this question?": "Delete this question?",
-  "Write the question first.": "Write the question first."
+  "Write the question first.": "Write the question first.",
+  "Row {n}: fill in {name}.": "Row {n}: fill in {name}.",
+  "Delete this row?": "Delete this row?",
+  "Fill in {name} first.": "Fill in {name} first.",
+  "Paste from Excel": "Paste from Excel",
+  "Copy the rows in Excel or Google Sheets and paste them here. Columns:": "Copy the rows in Excel or Google Sheets and paste them here. Columns:",
+  "Add {count} rows": "Add {count} rows",
+  "New row: {name}": "New row: {name}",
+  "Tip: press Enter to add the row. Changes to a row save when you leave the box.": "Tip: press Enter to add the row. Changes to a row save when you leave the box.",
+  "Meaning (English)": "Meaning (English)",
+  "Meaning (Khmer)": "Meaning (Khmer)"
 }

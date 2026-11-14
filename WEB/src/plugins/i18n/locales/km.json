@@ -2722,5 +2722,15 @@
   "No questions yet. Add the first one below, or paste many at once.": "មិនទាន់មានសំណួរ។ បន្ថែមសំណួរដំបូងខាងក្រោម ឬបិទភ្ជាប់ច្រើនក្នុងពេលតែមួយ។",
   "New question": "សំណួរថ្មី",
   "Delete this question?": "លុបសំណួរនេះ?",
-  "Write the question first.": "សូមសរសេរសំណួរជាមុនសិន។"
+  "Write the question first.": "សូមសរសេរសំណួរជាមុនសិន។",
+  "Row {n}: fill in {name}.": "ជួរទី {n}៖ សូមបំពេញ {name}។",
+  "Delete this row?": "លុបជួរនេះ?",
+  "Fill in {name} first.": "សូមបំពេញ {name} ជាមុនសិន។",
+  "Paste from Excel": "បិទភ្ជាប់ពី Excel",
+  "Copy the rows in Excel or Google Sheets and paste them here. Columns:": "ចម្លងជួរនៅក្នុង Excel ឬ Google Sheets ហើយបិទភ្ជាប់នៅទីនេះ។ ជួរឈរ៖",
+  "Add {count} rows": "បន្ថែម {count} ជួរ",
+  "New row: {name}": "ជួរថ្មី៖ {name}",
+  "Tip: press Enter to add the row. Changes to a row save when you leave the box.": "គន្លឹះ៖ ចុច Enter ដើម្បីបន្ថែមជួរ។ ការកែប្រែក្នុងជួរនឹងរក្សាទុក ពេលអ្នកចេញពីប្រអប់។",
+  "Meaning (English)": "អត្ថន័យ (អង់គ្លេស)",
+  "Meaning (Khmer)": "អត្ថន័យ (ខ្មែរ)"
 }
