@@ -32,7 +32,8 @@ const sample = ref(props.sampleAnswer);
 const writingAgain = ref(false);
 
 // "written": the student has sent this writing at least once (the lesson page then lets them go on)
-const emit = defineEmits(["written"]);
+// "sent": a writing was just sent — the API's reply (with `completion`: the lesson is done)
+const emit = defineEmits(["written", "sent"]);
 
 const latest = computed(() => submissions.value[0] ?? null);
 watch(latest, (value) => value && emit("written", value));
@@ -114,6 +115,7 @@ const send = async () => {
   error.value = "";
   try {
     const data = await submitWriting(props.lesson.slug, text.value);
+    emit("sent", data);
     submissions.value = [data.submission, ...submissions.value];
     sample.value = data.sample_answer;
     text.value = "";

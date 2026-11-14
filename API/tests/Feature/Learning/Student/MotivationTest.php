@@ -54,7 +54,8 @@ class MotivationTest extends TestCase
             ->assertJsonPath('data.streak.current', 2) // today not done yet: the streak still counts
             ->assertJsonPath('data.streak.today_done', false);
 
-        $this->complete($this->lessons[1])->assertJsonPath('data.streak', 3);
+        // Passing the quiz already finished lesson 1 (T50): finish another lesson today
+        $this->complete($this->lessons[2])->assertJsonPath('data.streak', 3);
         $this->getJson('/api/web/student/dashboard')
             ->assertJsonPath('data.streak.current', 3)
             ->assertJsonPath('data.streak.best', 3)

@@ -20,8 +20,12 @@ export const sendMistakeReport = async (payload) => (await api.post("site/report
 
 /* Students only: API/routes/modules/learning-student.route.php */
 
-/** Mark a lesson as completed → { completed_at } */
+/** "Finish lesson" (a lesson with nothing to practise) → { completed_at, is_new, streak, new_badge, new_certificates } */
 export const completeLesson = async (lessonId) => (await api.post(`student/lessons/${lessonId}/complete`)).data.data;
+
+/** The lesson to do after this one ("Next lesson" on the Done step) → { next_lesson } (null when all are done) */
+export const getNextLesson = async (slug) =>
+  (await api.get(`student/lessons/${encodeURIComponent(slug)}/next`, { silent: true })).data.data;
 
 /** Placement test → { questions (no answers), result (last one, or null) } */
 export const getPlacementTest = async () => (await api.get("student/placement", { silent: true })).data.data;

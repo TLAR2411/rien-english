@@ -32,6 +32,8 @@ Route::get('certificates/{code}', [AchievementController::class, 'certificate'])
 Route::get('my-lessons', [MyLessonController::class, 'index']);
 Route::get('progress', ProgressController::class);
 Route::post('lessons/{lesson}/complete', [LessonProgressController::class, 'complete'])->middleware('throttle:30,1');
+// The lesson to do after this one ("Next lesson" on the lesson's Done step)
+Route::get('lessons/{lesson:slug}/next', [LessonProgressController::class, 'next']);
 
 // Quizzes: questions without answers; answers graded on the server
 Route::get('lessons/{lesson:slug}/quiz', [QuizController::class, 'show']);

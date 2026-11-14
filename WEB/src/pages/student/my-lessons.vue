@@ -46,7 +46,7 @@ const total = computed(() => courses.value.reduce((sum, group) => sum + group.le
     <VCard v-else-if="!courses.length">
       <VCardText class="text-center py-10">
         <VIcon icon="tabler-book" size="40" class="text-disabled mb-3" />
-        <p class="text-body-1 mb-4">{{ $t("No lessons done yet. Read a lesson, then press “Mark as completed”.") }}</p>
+        <p class="text-body-1 mb-4">{{ $t("No lessons done yet. Finish a lesson and it shows here.") }}</p>
         <VBtn :to="studentLessonsRoute()">{{ $t("All lessons") }}</VBtn>
       </VCardText>
     </VCard>

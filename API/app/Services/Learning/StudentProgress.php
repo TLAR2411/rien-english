@@ -62,6 +62,29 @@ class StudentProgress
             ->first();
     }
 
+    /**
+     * "Next lesson" after finishing this one: the first lesson the student has not
+     * finished, after this one in learning order, in the same level; if none is left
+     * after it, the first unfinished one before it. Never this lesson itself.
+     */
+    public function nextAfter(User $student, Lesson $lesson): ?Lesson
+    {
+        $lesson->loadMissing('course:id,level_id');
+        $ids = Lesson::visible()
+            ->whereHas('course', fn (Builder $q) => $q->where('level_id', $lesson->course?->level_id))
+            ->learningOrder()
+            ->pluck('id');
+        $done = $this->completedAt($student, $ids)->keys();
+
+        $position = $ids->search($lesson->id);
+        $ordered = $position === false ? $ids : $ids->slice($position + 1)->concat($ids->take($position));
+        $nextId = $ordered->first(fn (int $id) => $id !== $lesson->id && ! $done->contains($id));
+
+        return $nextId
+            ? Lesson::select(LessonCardResource::COLUMNS)->with('course.level')->withExists('quiz')->find($nextId)
+            : null;
+    }
+
     /** The lesson after this one in learning order, with the same skill (e.g. the next grammar lesson). */
     public function lessonAfter(Lesson $lesson): ?Lesson
     {

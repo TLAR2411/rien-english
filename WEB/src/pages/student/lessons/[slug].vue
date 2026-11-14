@@ -7,15 +7,17 @@ import WordMatch from "@/components/learning/student/WordMatch.vue";
 import WritingTask from "@/components/learning/student/WritingTask.vue";
 import { useLessonQuiz } from "@/composables/useLessonQuiz";
 import { useLessonReader } from "@/composables/useLessonReader";
-import { getQuizResult } from "@/services/site";
-import { studentLessonsRoute } from "@/utils/studentRoutes";
+import { getNextLesson, getQuizResult } from "@/services/site";
+import { studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
 
 /**
  * One lesson in the student system, in 3 steps on one page (no tabs: meta.focus):
  *   1 Learn    — the lesson (Khmer / English switch, examples with sound)
  *   2 Practice — what the lesson has, in this order: matching game (vocabulary),
  *                writing (writing lessons), quiz
- *   3 Done     — the result
+ *   3 Done     — the result and "Next lesson". The lesson is marked done by the API
+ *                itself (quiz passed, writing sent, matching game without a quiz);
+ *                a lesson with nothing to practise has "Finish lesson".
  * The step is in the address (?step=practice&part=quiz, ?step=done&result=12),
  * so the Back button and a page reload keep the student where they were.
  */
@@ -33,7 +35,7 @@ const router = useRouter();
 const { t } = useI18n({ useScope: "global" });
 
 const slug = computed(() => route.params.slug);
-const { lesson, notFound, language, hasKhmer, isSaving, markCompleted, completedDate } = useLessonReader(slug);
+const { lesson, notFound, language, hasKhmer, isSaving, markCompleted, applyCompletion } = useLessonReader(slug);
 
 // ---- Practice: what this lesson has ----
 const activities = computed(() => {
@@ -90,7 +92,9 @@ watch(
 );
 const submitQuiz = async () => {
   const result = await lessonQuiz.submit();
-  if (result) router.replace(stepTo("done", { result: result.id }));
+  if (!result) return;
+  applyCompletion(result.completion);
+  router.replace(stepTo("done", { result: result.id }));
 };
 
 // ---- Practice: matching game / writing — the student can go on once done ----
@@ -113,6 +117,28 @@ watch(
   { immediate: true },
 );
 const doneActivity = computed(() => (route.query.result ? "quiz" : route.query.from ?? null));
+// A quiz not passed yet: the main button is "Try again", not "Next lesson"
+const needsRetry = computed(() => Boolean(result.value && !result.value.passed));
+
+// ---- Done: the lesson to do next ----
+const next = ref(null);
+const isNextLoaded = ref(false);
+watch(
+  () => (step.value === "done" && lesson.value ? slug.value : null),
+  async (current) => {
+    next.value = null;
+    isNextLoaded.value = false;
+    if (!current) return;
+    try {
+      next.value = (await getNextLesson(current)).next_lesson;
+    } catch {
+      next.value = null;
+    } finally {
+      isNextLoaded.value = true;
+    }
+  },
+  { immediate: true },
+);
 
 // A lesson with nothing to practise: "Finish lesson" marks it done and shows Done
 const finishLesson = async () => {
@@ -180,9 +206,14 @@ const finishLesson = async () => {
             v-if="part.key === 'match'"
             :lesson="lesson"
             :khmer="language === 'km'"
-            @checked="partDone = true"
+            @checked="(checked) => { partDone = true; applyCompletion(checked?.completion); }"
           />
-          <WritingTask v-else-if="part.key === 'write'" :lesson="lesson" @written="partDone = true" />
+          <WritingTask
+            v-else-if="part.key === 'write'"
+            :lesson="lesson"
+            @written="partDone = true"
+            @sent="(sent) => applyCompletion(sent?.completion)"
+          />
 
           <div v-if="partDone" class="lesson-next">
             <RouterLink :to="afterPart(part.key)" class="site-btn lesson-next__btn">
@@ -199,26 +230,28 @@ const finishLesson = async () => {
         :lesson="lesson"
         :result="result"
         :activity="doneActivity"
-        :retry-to="stepTo('practice', { part: 'quiz' })"
+        :retry-to="needsRetry ? null : stepTo('practice', { part: 'quiz' })"
       >
         <p v-if="lesson.completed_at" class="lesson-completed">
           <VIcon icon="tabler-circle-check-filled" size="20" />
-          {{ $t("Completed on {date}", { date: completedDate }) }}
+          {{ $t("Saved to your progress.") }}
         </p>
         <template #actions>
-          <button
-            v-if="!lesson.completed_at"
-            type="button"
-            class="site-btn"
-            :disabled="isSaving"
-            @click="markCompleted"
-          >
-            <VIcon icon="tabler-check" size="20" />
-            {{ $t("Mark as completed") }}
-          </button>
-          <RouterLink :to="studentLessonsRoute()" class="site-btn" :class="{ 'site-btn--ghost': !lesson.completed_at }">
+          <RouterLink v-if="needsRetry" :to="stepTo('practice', { part: 'quiz' })" class="site-btn lesson-next__btn">
+            <VIcon icon="tabler-refresh" size="20" />
+            {{ $t("Try again") }}
+          </RouterLink>
+          <RouterLink v-else-if="next" :to="studentLessonRoute(next.slug)" class="site-btn lesson-next__btn lesson-next__btn--two-lines">
+            <span class="lesson-next__main">
+              {{ $t("Next lesson") }}
+              <VIcon icon="tabler-arrow-right" size="20" />
+            </span>
+            <span class="lesson-next__sub">{{ next.title_en }}</span>
+          </RouterLink>
+          <RouterLink v-else-if="isNextLoaded" :to="studentLessonsRoute()" class="site-btn lesson-next__btn">
             {{ $t("Back to all lessons") }}
           </RouterLink>
+          <RouterLink v-if="needsRetry" :to="stepTo('learn')" class="site-link">{{ $t("Read the lesson again") }}</RouterLink>
         </template>
       </LessonDone>
     </template>
@@ -264,22 +297,35 @@ const finishLesson = async () => {
   text-align: center;
 }
 
+.lesson-next__btn--two-lines {
+  flex-direction: column;
+  gap: 0;
+  min-height: 60px;
+  border-radius: 16px;
+}
+
+.lesson-next__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lesson-next__sub {
+  max-width: 100%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .lesson-completed {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: #15803d;
   font-weight: 500;
-}
-
-.site-btn--ghost {
-  border: 1.5px solid var(--rien-line);
-  background: #fff;
-  color: var(--rien-ink) !important;
-
-  &:hover {
-    background: var(--rien-bg-alt);
-  }
 }
 
 .lesson-missing {

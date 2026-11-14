@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Learning\Student\MatchWordsRequest;
 use App\Models\Learning\Lesson;
+use App\Services\Learning\LessonCompletion;
 use App\Services\Learning\WordMatchGame;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,8 +30,12 @@ class WordMatchController extends Controller
     }
 
     /** Check the pairs, save the game, return each pair's right meaning. */
-    public function check(MatchWordsRequest $request, Lesson $lesson): JsonResponse
+    /** Grade the pairs. A vocabulary lesson without a quiz is finished by the game (T50). */
+    public function check(MatchWordsRequest $request, Lesson $lesson, LessonCompletion $completion): JsonResponse
     {
-        return $this->ok($this->game->grade($request->user(), $lesson, $request->pairs()), code: 201);
+        $result = $this->game->grade($request->user(), $lesson, $request->pairs());
+        $done = $completion->finishesWithMatching($lesson) ? $completion->complete($request->user(), $lesson) : null;
+
+        return $this->ok([...$result, 'completion' => $done], code: 201);
     }
 }
