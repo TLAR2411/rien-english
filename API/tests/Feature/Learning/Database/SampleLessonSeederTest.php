@@ -3,6 +3,7 @@
 namespace Tests\Feature\Learning\Database;
 
 use App\Enums\LessonSkill;
+use App\Enums\PublishStatus;
 use App\Enums\QuestionType;
 use App\Models\Learning\Lesson;
 use App\Support\WordCount;
@@ -24,24 +25,29 @@ class SampleLessonSeederTest extends TestCase
         $this->seed([LevelSeeder::class, SampleLessonSeeder::class]);
     }
 
-    public function test_three_a1_grammar_lessons_follow_the_grammar_template(): void
+    public function test_every_grammar_lesson_follows_the_grammar_template(): void
     {
         $lessons = Lesson::with(['course.level', 'examples', 'quiz.questions.options'])
             ->where('skill', LessonSkill::Grammar)->ordered()->get();
 
-        $this->assertSame(['to-be-am-is-are', 'present-simple', 'a-an-the'], $lessons->pluck('slug')->all());
+        $this->assertSame(['to-be-am-is-are', 'present-simple', 'a-an-the'], $lessons->where('course.level.code', 'A1')->take(3)->pluck('slug')->all());
+        $this->assertSame(['A1', 'A2', 'B1'], $lessons->pluck('course.level.code')->unique()->sort()->values()->all());
 
         foreach ($lessons as $lesson) {
             foreach (['<h2>Explanation</h2>', '<h2>Form</h2>', '<table>', '<h2>When to use</h2>', '<h2>Common mistakes</h2>'] as $part) {
                 $this->assertStringContainsString($part, $lesson->content, "{$lesson->slug} is missing {$part}");
             }
 
-            $this->assertCount(10, $lesson->examples);
+            $this->assertNotEmpty($lesson->title_km);
+            $this->assertNotEmpty($lesson->content_km);
+            $this->assertFalse($lesson->isPublished(), 'Sample lessons stay drafts until a teacher checks them.');
+
+            $this->assertTrue($lesson->examples->count() >= 8 && $lesson->examples->count() <= 10, "{$lesson->slug} needs 8–10 examples");
             $this->assertTrue($lesson->examples->every(fn ($example) => filled($example->translation_km)));
 
             $questions = $lesson->quiz->questions;
-            $this->assertCount(10, $questions);
-            $this->assertCount(5, $questions->pluck('type')->unique());
+            $this->assertTrue($questions->count() >= 10 && $questions->count() <= 15, "{$lesson->slug} needs 10–15 questions");
+            $this->assertCount(5, $questions->pluck('type')->unique(), "{$lesson->slug} needs all 5 question types");
 
             foreach ($questions as $question) {
                 $this->assertNotEmpty($question->explanation);
@@ -156,11 +162,30 @@ class SampleLessonSeederTest extends TestCase
 
     public function test_seeder_can_run_again_without_duplicates(): void
     {
+        $examples = Lesson::withCount('examples')->get()->sum('examples_count');
+        $words = Lesson::withCount('words')->get()->sum('words_count');
+
         $this->seed(SampleLessonSeeder::class);
 
-        $this->assertSame(9, Lesson::count());
-        $this->assertSame(53, Lesson::withCount('examples')->get()->sum('examples_count'));
-        $this->assertSame(26, Lesson::withCount('words')->get()->sum('words_count'));
+        $this->assertSame(self::lessonFileCount(), Lesson::count());
+        $this->assertSame($examples, Lesson::withCount('examples')->get()->sum('examples_count'));
+        $this->assertSame($words, Lesson::withCount('words')->get()->sum('words_count'));
+        $this->assertSame(26, $words);
+    }
+
+    public function test_seeder_leaves_a_published_lesson_alone(): void
+    {
+        $lesson = Lesson::where('slug', 'present-simple')->sole();
+        $lesson->update(['status' => PublishStatus::Published, 'title_en' => 'Present Simple (checked)']);
+        $lesson->examples()->first()->delete();
+        $examples = $lesson->examples()->count();
+
+        $this->seed(SampleLessonSeeder::class);
+
+        $lesson->refresh();
+        $this->assertTrue($lesson->isPublished());
+        $this->assertSame('Present Simple (checked)', $lesson->title_en);
+        $this->assertSame($examples, $lesson->examples()->count());
     }
 
     public function test_seeded_lessons_appear_in_admin(): void
@@ -170,7 +195,7 @@ class SampleLessonSeederTest extends TestCase
 
         $this->getJson('/api/web/admin/lessons?filter[status]=draft')
             ->assertOk()
-            ->assertJsonPath('data.meta.total', 9);
+            ->assertJsonPath('data.meta.total', self::lessonFileCount());
     }
 
     public function test_word_order_questions_have_words_to_mix(): void
@@ -178,5 +203,10 @@ class SampleLessonSeederTest extends TestCase
         $question = Lesson::with('quiz.questions.options')->first()->quiz->questions->firstWhere('type', QuestionType::WordOrder);
 
         $this->assertGreaterThan(2, str_word_count($question->options->first()->text));
+    }
+
+    private static function lessonFileCount(): int
+    {
+        return count(glob(database_path('seeders/Learning/sample-lessons/*.php')));
     }
 }

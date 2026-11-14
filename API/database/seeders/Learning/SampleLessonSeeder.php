@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Learning;
 
+use App\Enums\PublishStatus;
 use App\Enums\QuestionType;
 use App\Models\Learning\Course;
 use App\Models\Learning\Lesson;
@@ -20,7 +21,8 @@ use RuntimeException;
  * teacher has checked them and set them to Published.
  *
  * Safe to run again: lessons are matched by slug and their examples / quiz
- * are replaced — except a quiz students already took, which is left alone.
+ * are replaced — except a published lesson or a quiz students already took,
+ * which are left alone.
  *
  * File format (see a1-1-to-be.php; a reading lesson: a1-5-my-family.php):
  *   course       course slug, e.g. "english-for-beginners" (from LevelSeeder)
@@ -48,6 +50,10 @@ class SampleLessonSeeder extends Seeder
     {
         $course = Course::where('slug', $data['course'])->first()
             ?? throw new RuntimeException("Course [{$data['course']}] not found. Run LevelSeeder first.");
+
+        if (Lesson::where('slug', $data['lesson']['slug'])->where('status', PublishStatus::Published)->exists()) {
+            return; // a published lesson belongs to the teachers now — keep their changes
+        }
 
         $lesson = Lesson::updateOrCreate(
             ['slug' => $data['lesson']['slug']],
