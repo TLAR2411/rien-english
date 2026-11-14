@@ -50,9 +50,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
-| 11 | Easy lesson builder (admin) | T55–T62 | 0/8 |
+| 11 | Easy lesson builder (admin) | T55–T62 | 1/8 |
 
-**Current task:** T55 (T42 waits for the real server)
+**Current task:** T56 (T42 waits for the real server)
 
 ---
 
@@ -344,7 +344,7 @@ Added 2026-11-14 by owner: the student flow is hard to understand. Goal: one web
 
 Added 2026-11-14 by owner: creating a lesson must be easy, with a clear flow. Today it is one long form, tabs are locked until "Create", Publish is at the top, and every question opens a popup. Goal: a step-by-step builder. Lesson text is still saved the same way (sections are joined into the lesson text), so old lessons and student pages keep working.
 
-- [ ] **T55 — Mockup first** clickable screens: Start (skill cards, level, title), a builder step with English | Khmer side by side and live preview, Examples as rows, Quiz as cards, Check & Publish. Owner approves before any code.
+- [x] **T55 — Mockup first** clickable screens: Start (skill cards, level, title), a builder step with English | Khmer side by side and live preview, Examples as rows, Quiz as cards, Check & Publish. Owner approves before any code.
   - ✅ Done when: owner approves the mockup.
 - [ ] **T56 — Start screen** pick skill (big cards), level/course, title → the lesson is saved as a draft at once (slug made automatically, hidden). No locked tabs.
 - [ ] **T57 — Steps per skill + auto-save** steps grouped in 3 parts that never change: ① Teach ② Practice ③ Publish (more steps go inside a part; optional steps marked "optional"); the list on the left changes with the skill; ✅ on each finished step; saves by itself ("Saved ✓").
@@ -535,3 +535,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T52 — one Progress page `/student/my-progress` (Progress tab) instead of 4 menu pages: level card (lessons done, bar, certificate link when earned), this week (7 days, streak, best), quiz scores (best % per lesson, passed / not passed yet, link to the last result, "See all" → My Quizzes), "Read these again" (lessons not passed), writing (last 3 with the teacher's status / score, "See all" → My Writing), badges and certificates; data from the existing APIs (achievements, progress, writings) — no API change; Me page was built in T48 — tests: pass, build: pass
 - 2026-11-14 — T53 — new Home tab `/student/dashboard`: hello + name, "Find your level" link until the placement test is taken, one big Continue card (the lesson to do now from the Learn path: title, Khmer title, skill, level), streak tile, today's goal tile ("1 / 2 lessons" with a bar), "Up next" (the next 2 lessons); API: dashboard sends `today` = { done: lessons finished today (Cambodia time), goal: config `learning.motivation.daily_goal` = 2 } (`Motivation::todayGoal`); new test in MotivationTest — tests: pass, build: pass
 - 2026-11-14 — T54 — clean up: removed the student sidebar menu (`navigation/vertical/student`), the top-bar level picker (`NavbarStudentLevel.vue`) and unused parts (`StudentLessonCard`, `DoneLessonRow`, `ScoreHistoryChart`, `myLessonsRoute`, `achievementsRoute`); old `/student/my-lessons` and `/student/achievements` now open Progress, `/student/quiz/<slug>` opens the lesson's Practice step, public `/lessons/<slug>` opens the student lesson for students; certificate page goes back to Progress; dead "Mark as completed" code removed from the public lesson page; checked every old address in Chrome — tests: pass, build: pass. Phase 10 done.
+- 2026-11-14 — T55 — lesson builder mockup (5 screens, 3 parts Teach → Practice → Publish) https://claude.ai/artifact/U1mPFR9xVbW42Zwoy2h7pA approved by the owner ("help me do all the UI plan") — no code changed
