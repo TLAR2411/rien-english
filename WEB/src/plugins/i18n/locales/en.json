@@ -2694,5 +2694,19 @@
   "Write in simple English…": "Write in simple English…",
   "ពន្យល់ជាភាសាខ្មែរ…": "ពន្យល់ជាភាសាខ្មែរ…",
   "Student view": "Student view",
-  "Student view · live": "Student view · live"
+  "Student view · live": "Student view · live",
+  "Paste many": "Paste many",
+  "Paste many questions": "Paste many questions",
+  "One question per line. Split the answers with {'|'} and put * before the right one. After {'|'}{'|'} you can write the reason.": "One question per line. Split the answers with {'|'} and put * before the right one. After {'|'}{'|'} you can write the reason.",
+  "Line {n}": "Line {n}",
+  "Write the question and at least {min} answers, split with {'|'}.": "Write the question and at least {min} answers, split with {'|'}.",
+  "Use {max} answers or fewer.": "Use {max} answers or fewer.",
+  "Put * before exactly one right answer.": "Put * before exactly one right answer.",
+  "Add {count} questions": "Add {count} questions",
+  "Duplicate": "Duplicate",
+  "Why": "Why",
+  "No questions yet. Add the first one below, or paste many at once.": "No questions yet. Add the first one below, or paste many at once.",
+  "New question": "New question",
+  "Delete this question?": "Delete this question?",
+  "Write the question first.": "Write the question first."
 }

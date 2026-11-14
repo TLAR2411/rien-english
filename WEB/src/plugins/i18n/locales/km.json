@@ -2708,5 +2708,19 @@
   "Write in simple English…": "សរសេរជាភាសាអង់គ្លេសងាយៗ…",
   "ពន្យល់ជាភាសាខ្មែរ…": "ពន្យល់ជាភាសាខ្មែរ…",
   "Student view": "ទិដ្ឋភាពសិស្ស",
-  "Student view · live": "ទិដ្ឋភាពសិស្ស · ផ្ទាល់"
+  "Student view · live": "ទិដ្ឋភាពសិស្ស · ផ្ទាល់",
+  "Paste many": "បិទភ្ជាប់ច្រើន",
+  "Paste many questions": "បិទភ្ជាប់សំណួរច្រើន",
+  "One question per line. Split the answers with {'|'} and put * before the right one. After {'|'}{'|'} you can write the reason.": "សំណួរមួយក្នុងមួយបន្ទាត់។ បំបែកចម្លើយដោយ {'|'} ហើយដាក់ * មុខចម្លើយត្រឹមត្រូវ។ បន្ទាប់ពី {'|'}{'|'} អ្នកអាចសរសេរមូលហេតុ។",
+  "Line {n}": "បន្ទាត់ទី {n}",
+  "Write the question and at least {min} answers, split with {'|'}.": "សរសេរសំណួរ និងចម្លើយយ៉ាងតិច {min} ដោយបំបែកដោយ {'|'}។",
+  "Use {max} answers or fewer.": "ប្រើចម្លើយ {max} ឬតិចជាងនេះ។",
+  "Put * before exactly one right answer.": "ដាក់ * មុខចម្លើយត្រឹមត្រូវតែមួយប៉ុណ្ណោះ។",
+  "Add {count} questions": "បន្ថែមសំណួរ {count}",
+  "Duplicate": "ចម្លង",
+  "Why": "មូលហេតុ",
+  "No questions yet. Add the first one below, or paste many at once.": "មិនទាន់មានសំណួរ។ បន្ថែមសំណួរដំបូងខាងក្រោម ឬបិទភ្ជាប់ច្រើនក្នុងពេលតែមួយ។",
+  "New question": "សំណួរថ្មី",
+  "Delete this question?": "លុបសំណួរនេះ?",
+  "Write the question first.": "សូមសរសេរសំណួរជាមុនសិន។"
 }

@@ -1,10 +1,352 @@
 <script setup>
-import LessonQuiz from "@/views/admin/learning/lessons/quiz/LessonQuiz.vue";
+import { useI18n } from "vue-i18n";
+import { QUESTION_TYPES, RECOMMENDED_QUESTIONS, findOption } from "@/constants/learning";
+import { useDialog } from "@/composables/useDialog";
+import hasPermission from "@/utils/hasPermission";
+import { api } from "@/utils/api";
+import { PASTE_EXAMPLE, PASTE_LIMITS, parseQuestionLines } from "@/utils/pasteQuestions";
+import QuestionFields from "@/views/admin/learning/lessons/quiz/QuestionFields.vue";
+import { emptyQuestion } from "@/views/admin/learning/lessons/quiz/emptyQuestion";
 
-/** The lesson's quiz: settings and questions. */
+/**
+ * The lesson builder's quiz: questions as cards on the page (no pop-ups).
+ * - The "New question" card is always at the bottom: fill it in, "Add question",
+ *   and the next empty one is ready (same type as the last).
+ * - A card: Edit (opens in place), Duplicate, move up / down, Delete.
+ * - "Paste many": one question per line (utils/pasteQuestions.js).
+ * The quiz itself is made with the first question. Pass score and time limit save by themselves.
+ * Emits "counts" after questions change (the builder ticks the step off).
+ */
 const lesson = defineModel("lesson", { type: Object, required: true });
+const emit = defineEmits(["counts"]);
+
+const { t } = useI18n();
+const { showDialog } = useDialog();
+const canEdit = hasPermission("edit-quizzes");
+
+const quiz = ref(null);
+const questions = ref([]);
+const isLoading = ref(true);
+const busyId = ref(null); // the card being saved / moved / deleted
+const error = ref("");
+
+const quizUrl = computed(() => `admin/lessons/${lesson.value.id}/quiz`);
+const firstError = (e) => {
+  const data = e?.response?.data;
+  return t((data?.errors ? Object.values(data.errors)[0]?.[0] : null) ?? data?.message ?? "Something went wrong. Please try again.");
+};
+
+// ---- Load ----
+const loadQuestions = async () => {
+  questions.value = quiz.value
+    ? (await api.get(`admin/quizzes/${quiz.value.id}/questions`, { params: { limit: 100 } })).data.data.data
+    : [];
+};
+onMounted(async () => {
+  try {
+    quiz.value = (await api.get(quizUrl.value)).data.data ?? null;
+    settings.value = { pass_score: quiz.value?.pass_score ?? 70, time_limit_minutes: quiz.value?.time_limit_minutes ?? null };
+    await loadQuestions();
+  } finally {
+    isLoading.value = false;
+  }
+});
+
+// ---- Settings (save by themselves) ----
+const settings = ref({ pass_score: 70, time_limit_minutes: null });
+const saveQuiz = async () => {
+  const res = await api.put(
+    quizUrl.value,
+    {
+      title: quiz.value?.title ?? `${lesson.value.title_en} — Quiz`,
+      pass_score: Number(settings.value.pass_score) || 70,
+      time_limit_minutes: Number(settings.value.time_limit_minutes) || null,
+    },
+    { silent: true },
+  );
+  quiz.value = res.data.data;
+  return quiz.value;
+};
+let settingsTimer = null;
+watch(
+  settings,
+  () => {
+    if (!quiz.value) return;
+    clearTimeout(settingsTimer);
+    settingsTimer = setTimeout(() => saveQuiz().catch((e) => (error.value = firstError(e))), 800);
+  },
+  { deep: true },
+);
+
+const changed = () => emit("counts");
+
+// ---- New question ----
+const newForm = ref(emptyQuestion());
+const newFields = ref(null);
+const isAdding = ref(false);
+
+const create = async (question) => {
+  if (!quiz.value) await saveQuiz();
+  const res = await api.post(`admin/quizzes/${quiz.value.id}/questions`, question, { silent: true });
+  questions.value.push(res.data.data);
+};
+
+const addQuestion = async () => {
+  error.value = "";
+  if (!newForm.value.prompt.trim()) return (error.value = t("Write the question first."));
+  if (!newFields.value.check()) return;
+  isAdding.value = true;
+  try {
+    await create({ ...newForm.value, points: Number(newForm.value.points) || 1 });
+    newForm.value = emptyQuestion(newForm.value.type);
+    changed();
+  } catch (e) {
+    error.value = firstError(e);
+  } finally {
+    isAdding.value = false;
+  }
+};
+
+// ---- A card: edit in place, duplicate, move, delete ----
+const editing = ref(null); // { id, form }
+const editFields = ref([]); // a ref inside v-for is a list (only one card is edited at a time)
+
+const startEdit = (question) => (editing.value = { id: question.id, form: structuredClone(toRaw(question)) });
+const saveEdit = async () => {
+  if (!editFields.value[0]?.check()) return;
+  busyId.value = editing.value.id;
+  try {
+    const res = await api.put(`admin/questions/${editing.value.id}`, editing.value.form, { silent: true });
+    const index = questions.value.findIndex((item) => item.id === editing.value.id);
+    questions.value.splice(index, 1, res.data.data);
+    editing.value = null;
+  } catch (e) {
+    error.value = firstError(e);
+  } finally {
+    busyId.value = null;
+  }
+};
+
+const duplicate = async (question) => {
+  busyId.value = question.id;
+  try {
+    const { id, sort_order, ...copy } = structuredClone(toRaw(question));
+    await create({ ...copy, options: copy.options.map(({ text, is_correct }) => ({ text, is_correct })) });
+    changed();
+  } catch (e) {
+    error.value = firstError(e);
+  } finally {
+    busyId.value = null;
+  }
+};
+
+const move = async (question, direction) => {
+  busyId.value = question.id;
+  try {
+    await api.patch(`admin/questions/${question.id}/move`, { direction }, { silent: true });
+    await loadQuestions();
+  } finally {
+    busyId.value = null;
+  }
+};
+
+const remove = async (question) => {
+  const ok = await showDialog({ title: t("Delete this question?"), icon: "delete", confirmColor: "error", confirmText: t("Delete") });
+  if (!ok) return;
+  busyId.value = question.id;
+  try {
+    await api.delete(`admin/questions/${question.id}`, { silent: true });
+    questions.value = questions.value.filter((item) => item.id !== question.id);
+    changed();
+  } catch (e) {
+    error.value = firstError(e);
+  } finally {
+    busyId.value = null;
+  }
+};
+
+// ---- Paste many ----
+const isPasteOpen = ref(false);
+const pasteText = ref("");
+const parsed = computed(() => parseQuestionLines(pasteText.value));
+const pasteErrors = computed(() => parsed.value.filter((row) => row.error));
+const pasteReady = computed(() => parsed.value.filter((row) => row.question));
+const isPasting = ref(false);
+
+const addPasted = async () => {
+  isPasting.value = true;
+  error.value = "";
+  try {
+    for (const row of pasteReady.value) await create(row.question);
+    pasteText.value = "";
+    isPasteOpen.value = false;
+    changed();
+  } catch (e) {
+    error.value = firstError(e);
+  } finally {
+    isPasting.value = false;
+  }
+};
+
+// ---- Showing a card ----
+const typeOf = (question) => findOption(QUESTION_TYPES, question.type);
+const isTyped = (question) => typeOf(question)?.answer === "typed";
+const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.min);
 </script>
 
 <template>
-  <LessonQuiz :lesson="lesson" />
+  <VProgressLinear v-if="isLoading" indeterminate color="primary" />
+
+  <div v-else class="quiz-step">
+    <!-- Count, settings, paste many -->
+    <div class="quiz-step__bar">
+      <VChip :color="enough ? 'success' : 'warning'" variant="tonal" label>
+        {{ t("{count} of {min}–{max} recommended", { count: questions.length, ...RECOMMENDED_QUESTIONS }) }}
+      </VChip>
+      <div class="d-flex align-center flex-wrap gap-3">
+        <AppTextField
+          v-if="quiz"
+          v-model="settings.pass_score"
+          label="Pass score"
+          type="number"
+          min="1"
+          max="100"
+          suffix="%"
+          density="compact"
+          class="quiz-step__setting"
+          :disabled="!canEdit"
+        />
+        <AppTextField
+          v-if="quiz"
+          v-model="settings.time_limit_minutes"
+          label="Time limit"
+          type="number"
+          min="1"
+          :suffix="t('min')"
+          :placeholder="t('No limit')"
+          density="compact"
+          class="quiz-step__setting"
+          :disabled="!canEdit"
+        />
+        <VBtn v-if="canEdit" variant="outlined" prepend-icon="tabler-clipboard-text" @click="isPasteOpen = !isPasteOpen">
+          {{ t("Paste many") }}
+        </VBtn>
+      </div>
+    </div>
+
+    <VAlert v-if="error" type="error" variant="tonal" density="compact" closable class="mb-4" @click:close="error = ''">
+      {{ error }}
+    </VAlert>
+
+    <!-- Paste many -->
+    <VCard v-if="isPasteOpen" variant="outlined" class="mb-4">
+      <VCardText>
+        <p class="text-body-1 font-weight-bold mb-1">{{ t("Paste many questions") }}</p>
+        <p class="text-body-2 text-medium-emphasis mb-3">
+          {{ t("One question per line. Split the answers with {'|'} and put * before the right one. After {'|'}{'|'} you can write the reason.") }}
+        </p>
+        <AppTextarea v-model="pasteText" rows="5" auto-grow :placeholder="PASTE_EXAMPLE" class="quiz-step__paste" />
+        <ul v-if="pasteErrors.length" class="text-error text-body-2 mt-2 mb-0 ps-4">
+          <li v-for="row in pasteErrors" :key="row.line">
+            {{ t("Line {n}", { n: row.line }) }}: {{ t(row.error, PASTE_LIMITS) }}
+          </li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <VBtn color="primary" :disabled="!pasteReady.length || pasteErrors.length > 0" :loading="isPasting" @click="addPasted">
+            {{ t("Add {count} questions", { count: pasteReady.length }) }}
+          </VBtn>
+          <VBtn variant="text" @click="isPasteOpen = false">{{ t("Cancel") }}</VBtn>
+        </div>
+      </VCardText>
+    </VCard>
+
+    <!-- The questions -->
+    <VCard v-for="(question, index) in questions" :key="question.id" variant="outlined" class="mb-3" :loading="busyId === question.id">
+      <!-- Editing in place -->
+      <VCardText v-if="editing?.id === question.id">
+        <QuestionFields ref="editFields" v-model="editing.form" />
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <VBtn color="primary" prepend-icon="tabler-device-floppy" :loading="busyId === question.id" @click="saveEdit">{{ t("Save") }}</VBtn>
+          <VBtn variant="text" @click="editing = null">{{ t("Cancel") }}</VBtn>
+        </div>
+      </VCardText>
+
+      <VCardText v-else>
+        <div class="d-flex align-start justify-space-between gap-3">
+          <div class="d-flex align-baseline gap-3 min-w-0">
+            <span class="text-body-1 font-weight-bold text-medium-emphasis">{{ index + 1 }}</span>
+            <div class="min-w-0">
+              <p class="text-body-1 font-weight-medium mb-1 text-wrap">{{ question.prompt }}</p>
+              <VChip size="x-small" label :prepend-icon="typeOf(question)?.icon">{{ t(typeOf(question)?.title ?? question.type) }}</VChip>
+            </div>
+          </div>
+          <div v-if="canEdit" class="d-flex flex-shrink-0">
+            <VBtn icon variant="text" size="small" :aria-label="t('Edit')" @click="startEdit(question)"><VIcon icon="tabler-pencil" size="18" /></VBtn>
+            <VBtn icon variant="text" size="small" :aria-label="t('Duplicate')" @click="duplicate(question)"><VIcon icon="tabler-copy" size="18" /></VBtn>
+            <VBtn icon variant="text" size="small" :aria-label="t('Move up')" :disabled="index === 0" @click="move(question, 'up')"><VIcon icon="tabler-arrow-up" size="18" /></VBtn>
+            <VBtn icon variant="text" size="small" :aria-label="t('Move down')" :disabled="index === questions.length - 1" @click="move(question, 'down')"><VIcon icon="tabler-arrow-down" size="18" /></VBtn>
+            <VBtn icon variant="text" size="small" color="error" :aria-label="t('Delete')" @click="remove(question)"><VIcon icon="tabler-trash" size="18" /></VBtn>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3 ps-7">
+          <template v-for="option in question.options" :key="option.id">
+            <VChip
+              v-if="isTyped(question) || option.is_correct"
+              size="small"
+              color="success"
+              variant="tonal"
+              prepend-icon="tabler-check"
+            >
+              {{ option.text }}
+            </VChip>
+            <VChip v-else size="small" variant="outlined">{{ option.text }}</VChip>
+          </template>
+        </div>
+        <p v-if="question.explanation || question.explanation_km" class="text-body-2 text-medium-emphasis mt-2 mb-0 ps-7">
+          {{ t("Why") }}: {{ question.explanation }}<template v-if="question.explanation_km"> · {{ question.explanation_km }}</template>
+        </p>
+      </VCardText>
+    </VCard>
+
+    <p v-if="!questions.length" class="text-body-2 text-medium-emphasis mb-4">
+      {{ t("No questions yet. Add the first one below, or paste many at once.") }}
+    </p>
+
+    <!-- New question: always ready at the bottom -->
+    <VCard v-if="canEdit" variant="outlined" class="quiz-step__new">
+      <VCardText>
+        <p class="text-body-1 font-weight-bold mb-2">{{ t("New question") }}</p>
+        <QuestionFields ref="newFields" v-model="newForm" />
+        <VBtn color="primary" prepend-icon="tabler-plus" class="mt-2" :loading="isAdding" @click="addQuestion">
+          {{ t("Add question") }}
+        </VBtn>
+      </VCardText>
+    </VCard>
+  </div>
 </template>
+
+<style lang="scss" scoped>
+.quiz-step__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+
+.quiz-step__setting {
+  width: 130px;
+}
+
+.quiz-step__paste :deep(textarea) {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 14px;
+}
+
+.quiz-step__new {
+  border-width: 2px;
+  border-color: rgba(var(--v-theme-primary), 0.35);
+}
+</style>

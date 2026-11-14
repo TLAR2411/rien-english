@@ -50,9 +50,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
-| 11 | Easy lesson builder (admin) | T55–T62 | 5/8 |
+| 11 | Easy lesson builder (admin) | T55–T62 | 6/8 |
 
-**Current task:** T60 (T42 waits for the real server)
+**Current task:** T61 (T42 waits for the real server)
 
 ---
 
@@ -350,7 +350,7 @@ Added 2026-11-14 by owner: creating a lesson must be easy, with a clear flow. To
 - [x] **T57 — Steps per skill + auto-save** steps grouped in 3 parts that never change: ① Teach ② Practice ③ Publish (more steps go inside a part; optional steps marked "optional"); the list on the left changes with the skill; ✅ on each finished step; saves by itself ("Saved ✓").
 - [x] **T58 — Section boxes** ready-made boxes per section (Explanation, Form table, When to use, Mistakes…), English | Khmer side by side; joined into the lesson text on save.
 - [x] **T59 — Live preview** phone-size student view beside the editor, updates while typing.
-- [ ] **T60 — Fast quiz editor** questions as cards on the page (no popups), duplicate, "paste many".
+- [x] **T60 — Fast quiz editor** questions as cards on the page (no popups), duplicate, "paste many".
 - [ ] **T61 — Fast examples & words** rows like a small sheet; Enter adds a row; paste from Excel.
 - [ ] **T62 — Check & Publish** last step lists what is ready and what is missing; Publish button only here. Remove the old long form; all tests pass.
 
@@ -540,3 +540,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T57 — the lesson builder `/admin/lessons/<id>` (`builder/LessonBuilder.vue`): left = "Title & level" (dialog: course, titles, summary, slug, video, lesson audio) + steps grouped Teach / Practice / Publish with ✓ done, ! started, numbers, "x / y" per part, counts beside examples / words / quiz; middle = the open step (?step=…) with its part, title, hint, Back / Next step; steps per skill from `constants/lessonBuilder.js`, done-rules in `builder/stepState.js` (uses the existing recommended counts); saves by itself `composables/useLessonAutosave.js` (1.2 s after typing, no pop-up; "All changes saved / Saving… / Not saved: reason"; saves before leaving; warns before closing the tab); steps: Lesson text (EN | KM side by side), Examples, Words, Audio & transcript, Sample answer, Quiz, Writing task, Publish; API: admin lesson show sends examples_count, words_count, questions_count (+ test); old `?tab=quiz` links now `?step=quiz`; View → preview page — tests: pass, build: pass (admin screens not checked in a browser: no admin test login)
 - 2026-11-14 — T58 — Lesson text step = section boxes, English | Khmer side by side (`builder/SectionEditor.vue`): each box = heading + rich text, move up / down, remove; "Add a section" chips offer the skill template's missing sections with their starting text (plus an empty one), template hints under known headings; `utils/lessonSections.js` splits the text at each <h2> and joins it back (text before the first heading kept as a section without heading); still saved as one text per language, so old lessons and student pages work as before; checked in Chrome: all 7 lessons × 2 languages come back the same (only line breaks between paragraphs differ), and opening a lesson never rewrites its text — tests: pass, build: pass
 - 2026-11-14 — T59 — live student view in the lesson builder (`builder/LivePreview.vue`): the lesson in a phone-size frame (390 px, scrolls inside), EN / ខ្មែរ switch, text fields follow the builder while typing (title, summary, text, transcript, audio, video, writing task, sample answer), examples / words / questions loaded from the preview API and loaded again when their counts change; beside the step on big screens (step list 3 · step 5 · preview 4), a slide-in panel on smaller screens, "Student view" button to show / hide; `LessonView` got a `compact` mode (one column, no side outline, phone padding) — tests: pass, build: pass
+- 2026-11-14 — T60 — fast quiz editor in the builder (`builder/steps/QuizStep.vue`): questions as cards on the page (prompt, type, right answers in green, reason EN/KM), Edit in place, Duplicate, move up / down, Delete (asks first); a "New question" card always ready at the bottom (keeps the last type); "Paste many": one multiple-choice question per line `question | answer | *right | answer || reason` with per-line errors (`utils/pasteQuestions.js`, checked with good and bad lines); pass score and time limit save by themselves; the quiz is made with the first question; question fields moved to `QuestionFields.vue` (shared with the old pop-up, which the Quizzes page still uses); | in messages written as {'|'} for vue-i18n — tests: pass, build: pass
