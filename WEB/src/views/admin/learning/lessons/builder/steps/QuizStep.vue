@@ -7,6 +7,7 @@ import { api } from "@/utils/api";
 import { PASTE_EXAMPLE, PASTE_LIMITS, parseQuestionLines } from "@/utils/pasteQuestions";
 import QuestionFields from "@/views/admin/learning/lessons/quiz/QuestionFields.vue";
 import { emptyQuestion } from "@/views/admin/learning/lessons/quiz/emptyQuestion";
+import ExampleQuestions from "@/views/admin/learning/lessons/builder/steps/ExampleQuestions.vue";
 
 /**
  * The lesson builder's quiz: questions as cards on the page (no pop-ups).
@@ -14,6 +15,7 @@ import { emptyQuestion } from "@/views/admin/learning/lessons/quiz/emptyQuestion
  *   and the next empty one is ready (same type as the last).
  * - A card: Edit (opens in place), Duplicate, move up / down, Delete.
  * - "Paste many": one question per line (utils/pasteQuestions.js).
+ * - "From examples": draft questions from the lesson's example sentences (ExampleQuestions.vue).
  * The quiz itself is made with the first question. Pass score and time limit save by themselves.
  * Emits "counts" after questions change (the builder ticks the step off).
  */
@@ -173,19 +175,36 @@ const pasteErrors = computed(() => parsed.value.filter((row) => row.error));
 const pasteReady = computed(() => parsed.value.filter((row) => row.question));
 const isPasting = ref(false);
 
-const addPasted = async () => {
+/** Saves several questions one after the other (paste many, from examples). True when all were saved. */
+const addMany = async (list) => {
   isPasting.value = true;
   error.value = "";
   try {
-    for (const row of pasteReady.value) await create(row.question);
-    pasteText.value = "";
-    isPasteOpen.value = false;
-    changed();
+    for (const question of list) await create(question);
+    return true;
   } catch (e) {
     error.value = firstError(e);
+    return false;
   } finally {
     isPasting.value = false;
+    changed();
   }
+};
+
+const addPasted = async () => {
+  if (!(await addMany(pasteReady.value.map((row) => row.question)))) return;
+  pasteText.value = "";
+  isPasteOpen.value = false;
+};
+
+// ---- From examples ----
+const isFromExamplesOpen = ref(false);
+const addFromExamples = async (list) => {
+  if (await addMany(list)) isFromExamplesOpen.value = false;
+};
+const togglePanel = (panel) => {
+  isPasteOpen.value = panel === "paste" && !isPasteOpen.value;
+  isFromExamplesOpen.value = panel === "examples" && !isFromExamplesOpen.value;
 };
 
 // ---- Showing a card ----
@@ -228,7 +247,10 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
           class="quiz-step__setting"
           :disabled="!canEdit"
         />
-        <VBtn v-if="canEdit" variant="outlined" prepend-icon="tabler-clipboard-text" @click="isPasteOpen = !isPasteOpen">
+        <VBtn v-if="canEdit" variant="outlined" prepend-icon="tabler-wand" @click="togglePanel('examples')">
+          {{ t("From examples") }}
+        </VBtn>
+        <VBtn v-if="canEdit" variant="outlined" prepend-icon="tabler-clipboard-text" @click="togglePanel('paste')">
           {{ t("Paste many") }}
         </VBtn>
       </div>
@@ -237,6 +259,16 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
     <VAlert v-if="error" type="error" variant="tonal" density="compact" closable class="mb-4" @click:close="error = ''">
       {{ error }}
     </VAlert>
+
+    <!-- From examples -->
+    <ExampleQuestions
+      v-if="isFromExamplesOpen"
+      :lesson-id="lesson.id"
+      :questions="questions"
+      :is-adding="isPasting"
+      @add="addFromExamples"
+      @close="isFromExamplesOpen = false"
+    />
 
     <!-- Paste many -->
     <VCard v-if="isPasteOpen" variant="outlined" class="mb-4">

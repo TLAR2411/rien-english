@@ -51,8 +51,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
+| 12 | Faster quiz making (admin) | T63–T68 | 1/6 |
 
-**Current task:** T42 — waiting for the real server (Phase 10 and 11 done)
+**Current task:** T64 — Paste many: all types (T42 still waits for the real server)
 
 ---
 
@@ -354,6 +355,28 @@ Added 2026-11-14 by owner: creating a lesson must be easy, with a clear flow. To
 - [x] **T61 — Fast examples & words** rows like a small sheet; Enter adds a row; paste from Excel.
 - [x] **T62 — Check & Publish** last step lists what is ready and what is missing; Publish button only here. Remove the old long form; all tests pass.
 
+## Phase 12 — Faster quiz making (admin)
+
+Added 2026-11-14 by owner: the quiz editor works, but a full quiz of 10–15 questions takes too many steps. Goal: a teacher can make a good mixed quiz in a few minutes. Grading does not change (still only in Laravel, answers never sent to the browser before submit).
+
+- [x] **T63 — Questions from examples** a "Make questions from examples" button in the Quiz step: turns the lesson's example sentences into draft questions (fill in the blank, word order). The teacher picks which ones to keep, checks them, then adds them.
+  - ✅ Done when: a lesson with 8 examples can make draft questions in one click; nothing is saved until the teacher adds them; Feature test for saving them.
+- [ ] **T64 — Paste many: all types** "Paste many" works for every type with a short tag at the start of the line (no tag = multiple choice, so old pastes still work), and a Khmer reason after the English one:
+  - `TF: She is a teacher. | *True | False`
+  - `FILL: She ___ in a bank. | works | is working`
+  - `ORDER: She works in a bank.`
+  - `ERROR: She *go to school every day. | goes` (the * marks the wrong word)
+  - `... || reason in English || reason in Khmer`
+  - ✅ Done when: one paste can add mixed types; each wrong line shows a clear error; parser checked with good and bad lines.
+- [ ] **T65 — Shorter question box** the new / edit card shows only type, question and answers; explanations (EN / KM) and points go under a small "More" link (opens by itself when they already have text).
+  - ✅ Done when: a simple question needs no scrolling on a laptop screen.
+- [ ] **T66 — Smart types** Find the error: the sentence is split into parts by itself (no "Make parts" button). Word order: the question sentence is the answer by itself (the teacher can still add other accepted answers).
+  - ✅ Done when: both types need only the sentence and one click on the right part (Find the error).
+- [ ] **T67 — Auto-save + keyboard** editing a card saves by itself ("Saved ✓"), like the rest of the builder; Ctrl+Enter adds the new question and jumps to the next empty one.
+  - ✅ Done when: no change is lost when the teacher leaves a card without clicking Save.
+- [ ] **T68 — Quiz checks before publish** Check & Publish also warns (does not block) when: all questions are the same type, questions have no explanation, or fewer than 10 questions. Drag to reorder questions instead of up/down arrows.
+  - ✅ Done when: the warnings show with a Fix button that opens the Quiz step.
+
 ---
 
 ## Appendix A — Grammar Lesson Template
@@ -544,3 +567,5 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T61 — fast examples and words in the builder: one sheet component `builder/RowSheet.vue` (fields per column in a row, a change saves when the field is left, the last row is new — Enter adds it and the next is ready, move up / down, delete asks first, "x of y recommended" chip, "Paste from Excel": tab-separated rows in column order); Examples = English · Khmer, Words = word · meaning (EN) · meaning (KM) · example; rows keep fields not shown (e.g. audio) when saved; uses the existing APIs — tests: pass, build: pass
 - 2026-11-14 — T62 — Check & publish step (`builder/steps/PublishStep.vue`): Ready list (✓), Needs work list with what is wrong and a Fix button that opens that step, optional steps listed apart; Publish only here — with parts not finished it asks "N parts still need work. Publish anyway?"; a listening lesson without audio or a writing lesson without topic cannot be published (red box + Fix; the API checks it too); after publishing: "Published!", Make another lesson, See it as a student, Move back to draft; removed the old long form (`LessonEditor.vue`), the old examples / words tables and pop-ups, `LESSON_TABS`, `headingsIn` — tests: pass, build: pass. Phase 11 done.
 - 2026-11-14 — fix T58/T59 — lesson builder cleaner (owner's screenshot): student view beside the step only on very wide screens (≥1920 px), else a side panel from "Student view" — the editor keeps its room so English | Khmer fit side by side; section boxes without a frame, heading looks like a heading, move / remove buttons quiet until used; section editors start small (140 px) and grow (`RichTextEditor` `minHeight`); shorter step header (title + "Part 1 · Teach" chip + hint); counts in the step list as "have / recommended" (e.g. 0 / 8); new lessons start with the template sections in English and Khmer; "Lesson text" is ticked only after the starting text is replaced — tests: pass, build: pass
+- 2026-11-14 — PLAN — owner asked for an easier quiz editor: added Phase 12 "Faster quiz making" (T63 questions from examples, T64 paste many for all types + Khmer reason, T65 shorter question box, T66 smart Find the error / Word order, T67 auto-save + Ctrl+Enter, T68 quiz checks before publish + drag to reorder) — no code changed — tests: n/a (plan only)
+- 2026-11-14 — T63 — "From examples" in the builder's Quiz step (`builder/steps/ExampleQuestions.vue`, `utils/examplesToQuestions.js`): loads the lesson's example sentences, one draft per sentence, types take turns (fill in the blank, word order) and can be changed per row; fill in the blank: a word is picked for the blank (first word that is not a pronoun or a / the), tap another word to change it, punctuation stays in the sentence; word order: the sentence is the answer, the Khmer translation is the hint; Khmer translation is the Khmer explanation; examples already in the quiz are not picked ("Already in the quiz"); nothing is saved until "Add N questions" (same save as Paste many, now shared as `addMany`); uses the existing question API; Feature test for the draft shapes — tests: pass (294), build: pass

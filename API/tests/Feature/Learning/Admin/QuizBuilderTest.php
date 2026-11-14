@@ -97,6 +97,28 @@ class QuizBuilderTest extends TestCase
         $this->assertSame(range(1, 10), array_column($saved, 'sort_order'));
     }
 
+    /** "Make questions from examples" (WEB utils/examplesToQuestions.js) sends these shapes. */
+    public function test_questions_made_from_examples_can_be_saved(): void
+    {
+        $quiz = $this->makeQuiz();
+        $drafts = [
+            ['type' => 'fill_blank', 'prompt' => 'She ___ in a bank.', 'explanation' => '', 'explanation_km' => 'នាងធ្វើការនៅធនាគារ។',
+                'points' => 1, 'options' => [['text' => 'works', 'is_correct' => true]]],
+            ['type' => 'word_order', 'prompt' => 'Put the words in order: ពួកគេផឹកកាហ្វេរាល់ថ្ងៃ។', 'explanation' => '', 'explanation_km' => 'ពួកគេផឹកកាហ្វេរាល់ថ្ងៃ។',
+                'points' => 1, 'options' => [['text' => 'They drink coffee every day.', 'is_correct' => true]]],
+        ];
+
+        foreach ($drafts as $draft) {
+            $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", $draft)->assertCreated();
+        }
+
+        $saved = Question::with('options')->orderBy('sort_order')->get();
+        $this->assertSame(['fill_blank', 'word_order'], $saved->pluck('type')->map->value->all());
+        $this->assertSame('works', $saved[0]->options->first()->text);
+        $this->assertSame('នាងធ្វើការនៅធនាគារ។', $saved[0]->explanation_km);
+        $this->assertSame('They drink coffee every day.', $saved[1]->options->first()->text);
+    }
+
     public function test_choice_question_needs_exactly_one_correct_answer(): void
     {
         $quiz = $this->makeQuiz();
