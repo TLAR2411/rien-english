@@ -42,7 +42,7 @@ const onSubmit = async (validation) => {
   const { valid } = (await validation) || { valid: true };
   if (!valid) return;
   emit("update:isDialogVisible", false);
-  router.push({ name: "admin-lessons-id", params: { id: lessonId.value }, query: { tab: "quiz" } });
+  router.push({ name: "admin-lessons-id", params: { id: lessonId.value }, query: { step: "quiz" } });
 };
 </script>
 

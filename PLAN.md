@@ -50,9 +50,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
-| 11 | Easy lesson builder (admin) | T55–T62 | 2/8 |
+| 11 | Easy lesson builder (admin) | T55–T62 | 3/8 |
 
-**Current task:** T57 (T42 waits for the real server)
+**Current task:** T58 (T42 waits for the real server)
 
 ---
 
@@ -347,7 +347,7 @@ Added 2026-11-14 by owner: creating a lesson must be easy, with a clear flow. To
 - [x] **T55 — Mockup first** clickable screens: Start (skill cards, level, title), a builder step with English | Khmer side by side and live preview, Examples as rows, Quiz as cards, Check & Publish. Owner approves before any code.
   - ✅ Done when: owner approves the mockup.
 - [x] **T56 — Start screen** pick skill (big cards), level/course, title → the lesson is saved as a draft at once (slug made automatically, hidden). No locked tabs.
-- [ ] **T57 — Steps per skill + auto-save** steps grouped in 3 parts that never change: ① Teach ② Practice ③ Publish (more steps go inside a part; optional steps marked "optional"); the list on the left changes with the skill; ✅ on each finished step; saves by itself ("Saved ✓").
+- [x] **T57 — Steps per skill + auto-save** steps grouped in 3 parts that never change: ① Teach ② Practice ③ Publish (more steps go inside a part; optional steps marked "optional"); the list on the left changes with the skill; ✅ on each finished step; saves by itself ("Saved ✓").
 - [ ] **T58 — Section boxes** ready-made boxes per section (Explanation, Form table, When to use, Mistakes…), English | Khmer side by side; joined into the lesson text on save.
 - [ ] **T59 — Live preview** phone-size student view beside the editor, updates while typing.
 - [ ] **T60 — Fast quiz editor** questions as cards on the page (no popups), duplicate, "paste many".
@@ -537,3 +537,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T54 — clean up: removed the student sidebar menu (`navigation/vertical/student`), the top-bar level picker (`NavbarStudentLevel.vue`) and unused parts (`StudentLessonCard`, `DoneLessonRow`, `ScoreHistoryChart`, `myLessonsRoute`, `achievementsRoute`); old `/student/my-lessons` and `/student/achievements` now open Progress, `/student/quiz/<slug>` opens the lesson's Practice step, public `/lessons/<slug>` opens the student lesson for students; certificate page goes back to Progress; dead "Mark as completed" code removed from the public lesson page; checked every old address in Chrome — tests: pass, build: pass. Phase 10 done.
 - 2026-11-14 — T55 — lesson builder mockup (5 screens, 3 parts Teach → Practice → Publish) https://claude.ai/artifact/U1mPFR9xVbW42Zwoy2h7pA approved by the owner ("help me do all the UI plan") — no code changed
 - 2026-11-14 — T56 — Start screen for a new lesson (`/admin/lessons/create` → `builder/LessonStart.vue`): 1. kind of lesson (icon cards with a short hint), its 3 parts and steps shown below and changing with the kind, 2. level (course), 3. title EN + KM → "Start building" saves a draft at once and opens the lesson; slug made by the API; steps per skill in one place `constants/lessonBuilder.js` (parts Teach / Practice / Publish, optional steps, targets) — uses the existing create API — tests: pass, build: pass
+- 2026-11-14 — T57 — the lesson builder `/admin/lessons/<id>` (`builder/LessonBuilder.vue`): left = "Title & level" (dialog: course, titles, summary, slug, video, lesson audio) + steps grouped Teach / Practice / Publish with ✓ done, ! started, numbers, "x / y" per part, counts beside examples / words / quiz; middle = the open step (?step=…) with its part, title, hint, Back / Next step; steps per skill from `constants/lessonBuilder.js`, done-rules in `builder/stepState.js` (uses the existing recommended counts); saves by itself `composables/useLessonAutosave.js` (1.2 s after typing, no pop-up; "All changes saved / Saving… / Not saved: reason"; saves before leaving; warns before closing the tab); steps: Lesson text (EN | KM side by side), Examples, Words, Audio & transcript, Sample answer, Quiz, Writing task, Publish; API: admin lesson show sends examples_count, words_count, questions_count (+ test); old `?tab=quiz` links now `?step=quiz`; View → preview page — tests: pass, build: pass (admin screens not checked in a browser: no admin test login)

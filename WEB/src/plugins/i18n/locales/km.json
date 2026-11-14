@@ -2686,5 +2686,17 @@
   "A model answer. Students see it after they send their own writing.": "ចម្លើយគំរូ។ សិស្សឃើញវា បន្ទាប់ពីពួកគេផ្ញើការសរសេររបស់ខ្លួន។",
   "Questions about the lesson. Each one needs a short reason.": "សំណួរអំពីមេរៀន។ សំណួរនីមួយៗត្រូវការមូលហេតុខ្លីមួយ។",
   "The topic, the word target and a checklist for students.": "ប្រធានបទ ចំនួនពាក្យ និងបញ្ជីត្រួតពិនិត្យសម្រាប់សិស្ស។",
-  "What is ready, what is missing — then publish.": "អ្វីដែលរួចរាល់ អ្វីដែលនៅខ្វះ — រួចផ្សាយ។"
+  "What is ready, what is missing — then publish.": "អ្វីដែលរួចរាល់ អ្វីដែលនៅខ្វះ — រួចផ្សាយ។",
+  "Title & level": "ចំណងជើង និងកម្រិត",
+  "All changes saved": "បានរក្សាទុករួចរាល់",
+  "Editing…": "កំពុងកែ…",
+  "Saving…": "កំពុងរក្សាទុក…",
+  "Not saved": "មិនទាន់បានរក្សាទុក",
+  "Part {n} · {name}": "ផ្នែកទី {n} · {name}",
+  "Next step": "ជំហានបន្ទាប់",
+  "Next: Check & publish": "បន្ទាប់៖ ពិនិត្យ និងផ្សាយ",
+  "mp3, clear voices, 30 seconds – 3 minutes.": "mp3 សំឡេងច្បាស់ ពី 30 វិនាទី ដល់ 3 នាទី។",
+  "Students can see this lesson now.": "ឥឡូវនេះសិស្សអាចមើលមេរៀននេះបាន។",
+  "This lesson is a draft. Students can't see it yet.": "មេរៀននេះជាសេចក្តីព្រាង។ សិស្សមិនទាន់មើលឃើញនៅឡើយទេ។",
+  "Publish lesson": "ផ្សាយមេរៀន"
 }

@@ -33,7 +33,7 @@ const headers = computed(() => [
 
 const viewQuiz = (quiz) => router.push({ name: "admin-quizzes-view-id", params: { id: quiz.lesson_id } });
 const openQuiz = (quiz) =>
-  router.push({ name: "admin-lessons-id", params: { id: quiz.lesson_id }, query: { tab: "quiz" } });
+  router.push({ name: "admin-lessons-id", params: { id: quiz.lesson_id }, query: { step: "quiz" } });
 </script>
 
 <template>

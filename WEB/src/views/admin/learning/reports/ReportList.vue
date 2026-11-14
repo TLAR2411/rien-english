@@ -39,12 +39,12 @@ const statusOf = (value) => findOption(REPORT_STATUSES, value);
 const date = (value) => formatLearningDate(value, locale.value);
 const personName = (person) => person?.name_en || person?.name_kh;
 
-// A question report opens the lesson's Quiz tab, a lesson report the lesson itself
+// A question report opens the lesson's Quiz step, a lesson report its Lesson text step
 const openLesson = (report) =>
   router.push({
     name: "admin-lessons-id",
     params: { id: report.lesson.id },
-    query: report.question ? { tab: "quiz" } : undefined,
+    query: report.question ? { step: "quiz" } : { step: "text" },
   });
 
 const changeStatus = async (report, status) => {

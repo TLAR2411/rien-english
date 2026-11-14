@@ -54,13 +54,6 @@ export const builderParts = (skill) => {
 /** The same steps in one list, in order. */
 export const builderSteps = (skill) => builderParts(skill).flatMap((part) => part.steps);
 
-/** How many examples / words / questions make a step "done" (fewer = started). */
-export const BUILDER_TARGETS = {
-  examples: 8,
-  words: 5,
-  questions: 10,
-};
-
 /** The Start screen's lesson kinds: what each one is, in a few words. */
 export const SKILL_HINTS = {
   grammar: "A rule, examples and a quiz",

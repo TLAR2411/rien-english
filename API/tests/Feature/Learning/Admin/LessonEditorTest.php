@@ -4,6 +4,10 @@ namespace Tests\Feature\Learning\Admin;
 
 use App\Models\Learning\Course;
 use App\Models\Learning\Lesson;
+use App\Models\Learning\LessonExample;
+use App\Models\Learning\LessonWord;
+use App\Models\Learning\Question;
+use App\Models\Learning\Quiz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
@@ -70,6 +74,25 @@ class LessonEditorTest extends TestCase
 
         $this->assertSame('Changed', $lesson->fresh()->title_en);
         $this->assertTrue($lesson->fresh()->isPublished());
+    }
+
+    /** T57 — the lesson builder ticks its steps off with these counts. */
+    public function test_opening_a_lesson_gives_the_counts_for_the_builder_steps(): void
+    {
+        $lesson = Lesson::factory()->create();
+        LessonExample::factory()->count(3)->for($lesson)->create();
+        LessonWord::factory()->count(2)->for($lesson)->create();
+
+        $this->getJson("/api/web/admin/lessons/{$lesson->id}")
+            ->assertOk()
+            ->assertJsonPath('data.examples_count', 3)
+            ->assertJsonPath('data.words_count', 2)
+            ->assertJsonPath('data.questions_count', 0); // no quiz yet
+
+        $quiz = Quiz::factory()->for($lesson)->create();
+        Question::factory()->count(4)->for($quiz)->create();
+
+        $this->getJson("/api/web/admin/lessons/{$lesson->id}")->assertJsonPath('data.questions_count', 4);
     }
 
     public function test_lesson_needs_a_course_a_known_skill_and_a_title(): void

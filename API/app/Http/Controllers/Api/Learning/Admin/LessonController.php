@@ -41,10 +41,13 @@ class LessonController extends AdminController
         return $this->paginated(LessonResource::collection($lessons));
     }
 
-    /** Everything the editor needs. */
+    /** Everything the lesson builder needs, with the counts that tick its steps off. */
     public function show(Lesson $lesson): JsonResponse
     {
-        return $this->ok(new LessonResource($lesson->load('course.level')));
+        $lesson->load(['course.level', 'quiz' => fn ($q) => $q->withCount('questions')])
+            ->loadCount(['examples', 'words']);
+
+        return $this->ok(new LessonResource($lesson));
     }
 
     public function store(LessonRequest $request): JsonResponse
