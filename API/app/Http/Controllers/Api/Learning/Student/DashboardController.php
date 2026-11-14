@@ -11,7 +11,7 @@ use App\Services\Learning\StudentProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** The student's home page: what to learn next, numbers, recent lessons. */
+/** The student's home page: what to learn next, numbers, streak, today's goal, recent lessons. */
 class DashboardController extends Controller
 {
     use ApiResponses;
@@ -30,6 +30,8 @@ class DashboardController extends Controller
             'next_lesson' => $next ? new LessonCardResource($next) : null,
             'stats' => $progress->stats($student),
             'streak' => $motivation->streak($student),
+            // Today's goal: lessons finished today / lessons to finish each day
+            'today' => $motivation->todayGoal($student),
             'recent' => DoneLessonResource::collection($progress->doneLessons($student, self::RECENT)),
         ]);
     }

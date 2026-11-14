@@ -49,10 +49,10 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 7 | Reading, Listening, Writing, Vocabulary | T31–T35c | 7/7 |
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
-| 10 | Easier student flow (redesign) | T47–T54 | 6/8 |
+| 10 | Easier student flow (redesign) | T47–T54 | 7/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 0/8 |
 
-**Current task:** T53 (T42 waits for the real server)
+**Current task:** T54 (T42 waits for the real server)
 
 ---
 
@@ -337,7 +337,7 @@ Added 2026-11-14 by owner: the student flow is hard to understand. Goal: one web
 - [x] **T50 — Auto "done" + Next lesson** a lesson is done automatically (quiz passed / practice finished); big "Next lesson" button. Remove "Mark as completed".
 - [x] **T51 — Learning path (Learn tab)** lessons as a path per level: done ✅, current ▶, next. Levels without lessons are hidden.
 - [x] **T52 — Progress + Me pages** one Progress page (lessons, quiz scores, writing, badges) replaces 4 old pages; Me page (name, level, language, placement test, log out).
-- [ ] **T53 — New Home** one big "Continue" button, streak, today's goal.
+- [x] **T53 — New Home** one big "Continue" button, streak, today's goal.
 - [ ] **T54 — Clean up** remove old pages, sidebar menu and top-bar level picker; redirects from old URLs; all tests pass.
 
 ## Phase 11 — Easy lesson builder (admin)
@@ -533,3 +533,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T50 — lessons are done by themselves: `LessonCompletion` service (one place) — a passed quiz, a sent writing, or the matching game of a vocabulary lesson without a quiz marks the lesson done (`completion` in the reply: date, is_new, streak, new badge / certificates → pop-up); "Finish lesson" only for lessons with nothing to practise; new API `GET student/lessons/{slug}/next` = first unfinished lesson after this one in the same level (then before it, never itself, null when all done) → Done step: big "Next lesson" button with its title, "Try again" + "Read the lesson again" when the quiz is not passed, "Saved to your progress"; "Mark as completed" removed from the lesson page; MotivationTest updated (passing a quiz now finishes the lesson); new `LessonCompletionTest` (6 tests) — tests: pass (287), build: pass
 - 2026-11-14 — T51 — Learn tab is now a path: new API `GET student/path?level=` (`PathController`, `PathRequest`, `StudentProgress::path`) — one level's published lessons in learning order with state done / current (first not done) / todo, best quiz %, levels that have lessons only; shown level = asked for, else the student's level, else the first level with lessons; page `/student/lessons`: level card (progress bar, "x of y lessons done", Change → Me), level chips when more than one level has lessons, the path (green ✓ done with best %, big blue "Now" card with Start lesson, numbered next lessons — any lesson can be opened); new `LearningPathTest` (4 tests) — tests: pass, build: pass
 - 2026-11-14 — T52 — one Progress page `/student/my-progress` (Progress tab) instead of 4 menu pages: level card (lessons done, bar, certificate link when earned), this week (7 days, streak, best), quiz scores (best % per lesson, passed / not passed yet, link to the last result, "See all" → My Quizzes), "Read these again" (lessons not passed), writing (last 3 with the teacher's status / score, "See all" → My Writing), badges and certificates; data from the existing APIs (achievements, progress, writings) — no API change; Me page was built in T48 — tests: pass, build: pass
+- 2026-11-14 — T53 — new Home tab `/student/dashboard`: hello + name, "Find your level" link until the placement test is taken, one big Continue card (the lesson to do now from the Learn path: title, Khmer title, skill, level), streak tile, today's goal tile ("1 / 2 lessons" with a bar), "Up next" (the next 2 lessons); API: dashboard sends `today` = { done: lessons finished today (Cambodia time), goal: config `learning.motivation.daily_goal` = 2 } (`Motivation::todayGoal`); new test in MotivationTest — tests: pass, build: pass

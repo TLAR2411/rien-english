@@ -2656,5 +2656,13 @@
   "Read these again": "អានមេរៀនទាំងនេះម្តងទៀត",
   "No writing yet. In a writing lesson, a teacher reads your work and replies here.": "មិនទាន់មានការសរសេរនៅឡើយ។ នៅក្នុងមេរៀនសរសេរ គ្រូនឹងអានការងាររបស់អ្នក ហើយឆ្លើយតបនៅទីនេះ។",
   "Badges": "មេដាយ",
-  "Level {code} certificate": "វិញ្ញាបនបត្រកម្រិត {code}"
+  "Level {code} certificate": "វិញ្ញាបនបត្រកម្រិត {code}",
+  "Let's keep learning.": "តោះរៀនបន្តទៀត។",
+  "A short test, so your lessons start at the right level.": "តេស្តខ្លីមួយ ដើម្បីឱ្យមេរៀនរបស់អ្នកចាប់ផ្តើមនៅកម្រិតត្រឹមត្រូវ។",
+  "Continue · Lesson {n}": "បន្ត · មេរៀនទី {n}",
+  "Continue": "បន្ត",
+  "Streak · you learned today": "រៀនជាប់គ្នា · ថ្ងៃនេះអ្នកបានរៀនហើយ",
+  "Streak · learn today to keep it": "រៀនជាប់គ្នា · រៀនថ្ងៃនេះដើម្បីរក្សាវា",
+  "Today's goal · lessons": "គោលដៅថ្ងៃនេះ · មេរៀន",
+  "Up next": "បន្ទាប់ទៀត"
 }

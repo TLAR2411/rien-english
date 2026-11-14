@@ -46,6 +46,24 @@ class Motivation
     }
 
     /**
+     * Today's goal on the Home tab (T53): lessons finished today (app timezone)
+     * out of config learning.motivation.daily_goal.
+     *
+     * @return array{done: int, goal: int}
+     */
+    public function todayGoal(User $student): array
+    {
+        $today = CarbonImmutable::today();
+
+        return [
+            'done' => $student->lessonProgress()
+                ->whereBetween('completed_at', [$today, $today->endOfDay()])
+                ->count(),
+            'goal' => (int) config('learning.motivation.daily_goal'),
+        ];
+    }
+
+    /**
      * Lesson badges (config learning.motivation.lesson_badges): [{ lessons, earned, earned_at }].
      * Every finished lesson counts, so a badge never disappears.
      */

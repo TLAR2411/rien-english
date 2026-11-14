@@ -2642,5 +2642,13 @@
   "Read these again": "Read these again",
   "No writing yet. In a writing lesson, a teacher reads your work and replies here.": "No writing yet. In a writing lesson, a teacher reads your work and replies here.",
   "Badges": "Badges",
-  "Level {code} certificate": "Level {code} certificate"
+  "Level {code} certificate": "Level {code} certificate",
+  "Let's keep learning.": "Let's keep learning.",
+  "A short test, so your lessons start at the right level.": "A short test, so your lessons start at the right level.",
+  "Continue · Lesson {n}": "Continue · Lesson {n}",
+  "Continue": "Continue",
+  "Streak · you learned today": "Streak · you learned today",
+  "Streak · learn today to keep it": "Streak · learn today to keep it",
+  "Today's goal · lessons": "Today's goal · lessons",
+  "Up next": "Up next"
 }

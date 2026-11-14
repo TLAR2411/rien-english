@@ -133,6 +133,22 @@ class MotivationTest extends TestCase
         $this->getJson("/api/web/student/certificates/{$code}")->assertNotFound();
     }
 
+    public function test_todays_goal_counts_only_lessons_finished_today(): void
+    {
+        config(['learning.motivation.daily_goal' => 2]);
+
+        $this->travelTo(now()->subDay());
+        $this->complete($this->lessons[0]); // yesterday: does not count today
+        $this->travelBack();
+
+        $this->getJson('/api/web/student/dashboard')
+            ->assertJsonPath('data.today.done', 0)
+            ->assertJsonPath('data.today.goal', 2);
+
+        $this->complete($this->lessons[1]);
+        $this->getJson('/api/web/student/dashboard')->assertJsonPath('data.today.done', 1);
+    }
+
     public function test_needs_login(): void
     {
         $this->app['auth']->forgetGuards();

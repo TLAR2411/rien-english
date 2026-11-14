@@ -90,6 +90,8 @@ return [
         'lesson_badges' => [1, 5, 10, 25, 50, 100],
         // Days the streak looks back (the longest streak counts inside this window)
         'streak_window_days' => 400,
+        // Today's goal on the student's Home tab: lessons to finish each day
+        'daily_goal' => 2,
     ],
 
     'dashboard' => [
