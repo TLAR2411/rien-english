@@ -2029,8 +2029,8 @@
   "Check again with AI": "ពិនិត្យម្តងទៀតដោយ AI",
   "Check with AI": "ពិនិត្យដោយ AI",
   "AI score": "ពិន្ទុ AI",
-  "Move up": "ផ្លាស់ទីឡើង",
-  "Move down": "ផ្លាស់ទីចុះ",
+  "Move up": "ផ្លាស់ឡើងលើ",
+  "Move down": "ផ្លាស់ចុះក្រោម",
   "New Level": "កម្រិតថ្មី",
   "Edit Level": "កែកម្រិត",
   "New Course": "វគ្គសិក្សាថ្មី",
@@ -2698,5 +2698,13 @@
   "mp3, clear voices, 30 seconds – 3 minutes.": "mp3 សំឡេងច្បាស់ ពី 30 វិនាទី ដល់ 3 នាទី។",
   "Students can see this lesson now.": "ឥឡូវនេះសិស្សអាចមើលមេរៀននេះបាន។",
   "This lesson is a draft. Students can't see it yet.": "មេរៀននេះជាសេចក្តីព្រាង។ សិស្សមិនទាន់មើលឃើញនៅឡើយទេ។",
-  "Publish lesson": "ផ្សាយមេរៀន"
+  "Publish lesson": "ផ្សាយមេរៀន",
+  "Khmer · ខ្មែរ": "ខ្មែរ",
+  "Heading (empty = text at the top)": "ចំណងជើង (ទទេ = អត្ថបទនៅខាងលើ)",
+  "Remove section": "លុបផ្នែកនេះ",
+  "No text yet. Add the first section.": "មិនទាន់មានអត្ថបទ។ បន្ថែមផ្នែកដំបូង។",
+  "Add a section": "បន្ថែមផ្នែក",
+  "Empty section": "ផ្នែកទទេ",
+  "Write in simple English…": "សរសេរជាភាសាអង់គ្លេសងាយៗ…",
+  "ពន្យល់ជាភាសាខ្មែរ…": "ពន្យល់ជាភាសាខ្មែរ…"
 }
