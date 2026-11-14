@@ -23,9 +23,14 @@ const byCount = (count, min) => (count >= min ? "done" : count > 0 ? "part" : "t
 const both = (a, b) => (a && b ? "done" : a || b ? "part" : "todo");
 
 export const STEP_STATE = {
+  // Khmer is optional ("Khmer explanation" switch): with no Khmer text, English alone is enough
   text: (lesson) => {
     const guide = LESSON_GUIDES[lesson.skill];
-    return both(written(lesson.content, guide?.en), written(lesson.content_km, guide?.km));
+    const english = written(lesson.content, guide?.en);
+    const hasKhmer = hasText(lesson.content_km);
+    const khmer = written(lesson.content_km, guide?.km);
+    if (!english) return hasKhmer && khmer ? "part" : "todo";
+    return !hasKhmer || khmer ? "done" : "part";
   },
   examples: (lesson) => byCount(lesson.examples_count ?? 0, RECOMMENDED_EXAMPLES.min),
   words: (lesson) =>
