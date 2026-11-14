@@ -2633,5 +2633,14 @@
   "Now · Lesson {n}": "Now · Lesson {n}",
   "Start lesson": "Start lesson",
   "You finished every lesson in this level. Well done!": "You finished every lesson in this level. Well done!",
-  "More lessons are coming soon.": "More lessons are coming soon."
+  "More lessons are coming soon.": "More lessons are coming soon.",
+  "Finish them all to get your {code} certificate.": "Finish them all to get your {code} certificate.",
+  "See your certificate": "See your certificate",
+  "This week": "This week",
+  "{count}-day streak": "{count}-day streak",
+  "No quizzes yet. Finish a lesson's practice and your score shows here.": "No quizzes yet. Finish a lesson's practice and your score shows here.",
+  "Read these again": "Read these again",
+  "No writing yet. In a writing lesson, a teacher reads your work and replies here.": "No writing yet. In a writing lesson, a teacher reads your work and replies here.",
+  "Badges": "Badges",
+  "Level {code} certificate": "Level {code} certificate"
 }

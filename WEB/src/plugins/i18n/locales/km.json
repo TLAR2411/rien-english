@@ -2647,5 +2647,14 @@
   "Now · Lesson {n}": "ឥឡូវនេះ · មេរៀនទី {n}",
   "Start lesson": "ចាប់ផ្តើមមេរៀន",
   "You finished every lesson in this level. Well done!": "អ្នកបានរៀនចប់គ្រប់មេរៀនក្នុងកម្រិតនេះ។ ល្អណាស់!",
-  "More lessons are coming soon.": "មេរៀនបន្ថែមនឹងមកដល់ឆាប់ៗនេះ។"
+  "More lessons are coming soon.": "មេរៀនបន្ថែមនឹងមកដល់ឆាប់ៗនេះ។",
+  "Finish them all to get your {code} certificate.": "បញ្ចប់ទាំងអស់ ដើម្បីទទួលបានវិញ្ញាបនបត្រ {code} របស់អ្នក។",
+  "See your certificate": "មើលវិញ្ញាបនបត្ររបស់អ្នក",
+  "This week": "សប្តាហ៍នេះ",
+  "{count}-day streak": "រៀនជាប់គ្នា {count} ថ្ងៃ",
+  "No quizzes yet. Finish a lesson's practice and your score shows here.": "មិនទាន់មានតេស្តនៅឡើយ។ ធ្វើលំហាត់នៃមេរៀនមួយ ហើយពិន្ទុរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។",
+  "Read these again": "អានមេរៀនទាំងនេះម្តងទៀត",
+  "No writing yet. In a writing lesson, a teacher reads your work and replies here.": "មិនទាន់មានការសរសេរនៅឡើយ។ នៅក្នុងមេរៀនសរសេរ គ្រូនឹងអានការងាររបស់អ្នក ហើយឆ្លើយតបនៅទីនេះ។",
+  "Badges": "មេដាយ",
+  "Level {code} certificate": "វិញ្ញាបនបត្រកម្រិត {code}"
 }
