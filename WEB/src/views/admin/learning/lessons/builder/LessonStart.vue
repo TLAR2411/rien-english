@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import { requiredValidator } from "@/@core/utils/validators";
 import { SKILLS } from "@/constants/learning";
 import { SKILL_HINTS, builderParts } from "@/constants/lessonBuilder";
+import { LESSON_GUIDES } from "@/constants/lessonTemplates";
 import { useCrud } from "@/composables/useCrud";
 import { getCourses } from "@/services/dataService";
 
@@ -10,7 +11,9 @@ import { getCourses } from "@/services/dataService";
  * Start a new lesson (step 0 of the lesson builder): 3 quick choices —
  * the kind of lesson, the level (course) and the title. "Start building"
  * saves it as a draft at once and opens the builder, so nothing is locked.
- * The web address (slug) is made from the title by the API.
+ * The web address (slug) is made from the title by the API. The lesson text starts
+ * with the skill's template sections in English and Khmer, so the teacher only
+ * replaces the starting text.
  */
 const { t } = useI18n();
 const router = useRouter();
@@ -33,7 +36,8 @@ const onSubmit = async (validation) => {
   const { valid } = (await validation) || { valid: true };
   if (!valid) return;
 
-  const lesson = await save({ ...form.value, status: "draft" });
+  const guide = LESSON_GUIDES[form.value.skill];
+  const lesson = await save({ ...form.value, content: guide?.en ?? null, content_km: guide?.km ?? null, status: "draft" });
   if (lesson) router.replace({ name: "admin-lessons-id", params: { id: lesson.id } });
 };
 </script>

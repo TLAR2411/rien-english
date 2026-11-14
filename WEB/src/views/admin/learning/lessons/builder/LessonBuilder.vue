@@ -1,7 +1,7 @@
 <script setup>
 import { useI18n } from "vue-i18n";
 import StatusChip from "@/components/learning/StatusChip.vue";
-import { SKILLS, findOption } from "@/constants/learning";
+import { RECOMMENDED_EXAMPLES, RECOMMENDED_QUESTIONS, RECOMMENDED_VOCABULARY_WORDS, RECOMMENDED_WORDS, SKILLS, findOption } from "@/constants/learning";
 import { builderParts } from "@/constants/lessonBuilder";
 import { LESSON_FIELDS, useLessonAutosave } from "@/composables/useLessonAutosave";
 import { useFitToScreen } from "@/composables/useFitToScreen";
@@ -24,7 +24,8 @@ import WritingStep from "./steps/WritingStep.vue";
  * The lesson builder: one lesson, step by step.
  * Left: "Title & level" and the steps in 3 parts (Teach → Practice → Publish),
  * each with ✓ when done. Middle: the open step (?step=…), "Back" / "Next step".
- * Right: the live student view (big screens; smaller screens open it as a panel).
+ * Right: the live student view — beside the step on very wide screens (so the editor
+ * keeps its room), else a panel that opens with "Student view".
  * Everything saves by itself (useLessonAutosave): no Save button.
  */
 const props = defineProps({
@@ -86,13 +87,17 @@ const parts = computed(() =>
 );
 const steps = computed(() => parts.value.flatMap((part) => part.steps));
 
-// A small "6 / 8"-style note beside the steps that count things
-const noteFor = (key) =>
-  ({
-    examples: `${counts.value.examples_count}`,
-    words: `${counts.value.words_count}`,
-    quiz: `${counts.value.questions_count}`,
-  })[key] ?? null;
+// "have / recommended" beside the steps that count things (e.g. examples 3 / 8)
+const noteFor = (key) => {
+  const words = lesson.value?.skill === "vocabulary" ? RECOMMENDED_VOCABULARY_WORDS : RECOMMENDED_WORDS;
+  return (
+    {
+      examples: `${counts.value.examples_count} / ${RECOMMENDED_EXAMPLES.min}`,
+      words: `${counts.value.words_count} / ${words.min}`,
+      quiz: `${counts.value.questions_count} / ${RECOMMENDED_QUESTIONS.min}`,
+    }[key] ?? null
+  );
+};
 
 const stepKey = computed(() => {
   const asked = steps.value.find((step) => step.key === route.query.step);
@@ -125,9 +130,9 @@ const saveState = computed(() => SAVE_STATES[autosave.state.value]);
 const { box: frameBox, isFit, height: frameHeight } = useFitToScreen({ minHeight: 480 });
 
 // ---- Live student view ----
-const { lgAndUp } = useDisplay();
-const isPreviewOpen = ref(lgAndUp.value);
-const previewBeside = computed(() => isPreviewOpen.value && lgAndUp.value);
+const { xlAndUp } = useDisplay();
+const isPreviewOpen = ref(xlAndUp.value);
+const previewBeside = computed(() => isPreviewOpen.value && xlAndUp.value);
 // Load examples, words and questions again after they change
 const previewKey = computed(() => JSON.stringify(counts.value));
 </script>
@@ -172,18 +177,18 @@ const previewKey = computed(() => JSON.stringify(counts.value));
       </VCol>
 
       <!-- The open step -->
-      <VCol cols="12" md="9" :lg="previewBeside ? 5 : 9">
+      <VCol cols="12" md="9" :xl="previewBeside ? 6 : 9">
         <div ref="frameBox" :style="{ height: isFit ? frameHeight : null }" class="builder__frame-box">
           <VCard flat border class="builder__frame">
             <div class="builder__head">
-              <p class="text-body-2 font-weight-medium text-primary mb-1">
-                {{ t("Part {n} · {name}", { n: parts.indexOf(partOf) + 1, name: t(partOf?.title ?? "") }) }}
-              </p>
-              <h2 class="text-h5 font-weight-bold mb-1">
-                {{ t(step.title) }}
-                <span v-if="step.optional" class="text-body-2 text-medium-emphasis">({{ t("optional") }})</span>
-              </h2>
-              <p class="text-body-2 text-medium-emphasis mb-0">{{ t(step.hint) }}</p>
+              <div class="d-flex align-center flex-wrap gap-2">
+                <h2 class="text-h5 font-weight-bold mb-0">{{ t(step.title) }}</h2>
+                <VChip size="x-small" color="primary" variant="tonal" label>
+                  {{ t("Part {n} · {name}", { n: parts.indexOf(partOf) + 1, name: t(partOf?.title ?? "") }) }}
+                </VChip>
+                <VChip v-if="step.optional" size="x-small" variant="outlined" label>{{ t("optional") }}</VChip>
+              </div>
+              <p class="text-body-2 text-medium-emphasis mt-1 mb-0">{{ t(step.hint) }}</p>
             </div>
             <VDivider />
 
@@ -213,16 +218,16 @@ const previewKey = computed(() => JSON.stringify(counts.value));
       </VCol>
 
       <!-- Live student view, beside the step (big screens) -->
-      <VCol v-if="previewBeside" cols="12" lg="4">
+      <VCol v-if="previewBeside" cols="12" xl="3">
         <div :style="{ height: isFit ? frameHeight : null }">
           <LivePreview :lesson="lesson" :reload-key="previewKey" />
         </div>
       </VCol>
     </VRow>
 
-    <!-- Smaller screens: the student view opens as a panel -->
+    <!-- Other screens: the student view opens as a panel over the right side -->
     <VNavigationDrawer
-      v-if="!lgAndUp"
+      v-if="!xlAndUp"
       v-model="isPreviewOpen"
       location="end"
       temporary
@@ -270,7 +275,7 @@ const previewKey = computed(() => JSON.stringify(counts.value));
 }
 
 .builder__head {
-  padding: 20px 24px 16px;
+  padding: 14px 24px 12px;
 }
 
 // Only the step's inside scrolls (big screens); phones scroll the page

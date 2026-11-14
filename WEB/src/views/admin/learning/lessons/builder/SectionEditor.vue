@@ -59,11 +59,10 @@ const hintFor = (heading) => props.hints[heading.trim().toLowerCase()] ?? null;
 
     <div v-for="(section, index) in sections" :key="section.key" class="section-box">
       <div class="section-box__head">
-        <AppTextField
+        <input
           v-model="section.heading"
           :placeholder="index === 0 ? t('Heading (empty = text at the top)') : t('Heading')"
-          density="compact"
-          class="flex-grow-1 section-box__heading"
+          class="section-box__heading"
           :aria-label="t('Heading')"
         />
         <div class="section-box__tools">
@@ -86,7 +85,7 @@ const hintFor = (heading) => props.hints[heading.trim().toLowerCase()] ?? null;
         </div>
       </div>
       <p v-if="hintFor(section.heading)" class="text-caption text-medium-emphasis mb-2">{{ t(hintFor(section.heading)) }}</p>
-      <RichTextEditor v-model="section.body" :upload-image="uploadImage" :placeholder="t(placeholder)" />
+      <RichTextEditor v-model="section.body" :upload-image="uploadImage" :placeholder="t(placeholder)" min-height="140px" />
     </div>
 
     <p v-if="!sections.length" class="text-body-2 text-medium-emphasis mb-3">{{ t("No text yet. Add the first section.") }}</p>
@@ -111,26 +110,55 @@ const hintFor = (heading) => props.hints[heading.trim().toLowerCase()] ?? null;
 
 <style lang="scss" scoped>
 .section-box {
-  margin-block-end: 16px;
-  padding: 12px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 8px;
+  margin-block-end: 24px;
 }
 
 .section-box__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-block-end: 8px;
+  gap: 4px;
+  margin-block-end: 4px;
 }
 
-.section-box__heading :deep(input) {
+// The heading reads like the lesson's heading; a line shows under it when typing
+.section-box__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 2px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  font: inherit;
+  font-size: 18px;
   font-weight: 600;
+  outline: none;
+
+  &::placeholder {
+    color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+    font-weight: 500;
+  }
+
+  &:hover {
+    border-block-end-color: rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+
+  &:focus {
+    border-block-end-color: rgb(var(--v-theme-primary));
+  }
 }
 
+// Move / remove: quiet until the section is pointed at or used
 .section-box__tools {
   display: flex;
   flex: 0 0 auto;
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+.section-box:hover .section-box__tools,
+.section-box:focus-within .section-box__tools {
+  opacity: 1;
 }
 
 .sections__add {

@@ -4,6 +4,7 @@ import {
   RECOMMENDED_VOCABULARY_WORDS,
   RECOMMENDED_WORDS,
 } from "@/constants/learning";
+import { LESSON_GUIDES } from "@/constants/lessonTemplates";
 
 /*
  * How far each step of the lesson builder is: "done" (✓), "part" (started)
@@ -11,7 +12,10 @@ import {
  * (examples_count, words_count, questions_count).
  */
 
-const hasText = (html) => Boolean(String(html ?? "").replace(/<[^>]+>/g, "").trim());
+const plain = (html) => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const hasText = (html) => Boolean(plain(html));
+// Written = has text that is not just the template's starting text (new lessons start with it)
+const written = (html, template) => hasText(html) && plain(html) !== plain(template);
 
 const byCount = (count, min) => (count >= min ? "done" : count > 0 ? "part" : "todo");
 
@@ -19,7 +23,10 @@ const byCount = (count, min) => (count >= min ? "done" : count > 0 ? "part" : "t
 const both = (a, b) => (a && b ? "done" : a || b ? "part" : "todo");
 
 export const STEP_STATE = {
-  text: (lesson) => both(hasText(lesson.content), hasText(lesson.content_km)),
+  text: (lesson) => {
+    const guide = LESSON_GUIDES[lesson.skill];
+    return both(written(lesson.content, guide?.en), written(lesson.content_km, guide?.km));
+  },
   examples: (lesson) => byCount(lesson.examples_count ?? 0, RECOMMENDED_EXAMPLES.min),
   words: (lesson) =>
     byCount(
