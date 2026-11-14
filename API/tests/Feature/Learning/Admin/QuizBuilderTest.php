@@ -146,6 +146,27 @@ class QuizBuilderTest extends TestCase
         $this->assertSame('he, she, it + កិរិយាស័ព្ទ + s', $saved[4]->explanation_km);
     }
 
+    /** Smart types (WEB quiz/smartTypes.js): word order = sentence + hint prompt, find the error = one part per word. */
+    public function test_smart_type_questions_can_be_saved(): void
+    {
+        $quiz = $this->makeQuiz();
+
+        $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", [
+            'type' => 'word_order', 'prompt' => 'Put the words in order.', 'points' => 1,
+            'options' => [['text' => 'Every day I walk to school.', 'is_correct' => true], ['text' => 'I walk to school every day.', 'is_correct' => true]],
+        ])->assertCreated()->assertJsonCount(2, 'data.options');
+
+        $words = ['He', 'are', 'my', 'older', 'brother.'];
+        $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", [
+            'type' => 'find_error', 'prompt' => implode(' ', $words), 'points' => 1,
+            'options' => array_map(fn ($word) => ['text' => $word, 'is_correct' => $word === 'are'], $words),
+        ])->assertCreated();
+
+        $parts = Question::where('type', 'find_error')->first()->options;
+        $this->assertSame($words, $parts->pluck('text')->all());
+        $this->assertSame('are', $parts->firstWhere('is_correct', true)->text);
+    }
+
     public function test_choice_question_needs_exactly_one_correct_answer(): void
     {
         $quiz = $this->makeQuiz();

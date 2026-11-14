@@ -51,9 +51,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
-| 12 | Faster quiz making (admin) | T63–T68 | 3/6 |
+| 12 | Faster quiz making (admin) | T63–T68 | 4/6 |
 
-**Current task:** T66 — Smart types (T42 still waits for the real server)
+**Current task:** T67 — Auto-save + keyboard (T42 still waits for the real server)
 
 ---
 
@@ -370,7 +370,7 @@ Added 2026-11-14 by owner: the quiz editor works, but a full quiz of 10–15 que
   - ✅ Done when: one paste can add mixed types; each wrong line shows a clear error; parser checked with good and bad lines.
 - [x] **T65 — Shorter question box** the new / edit card shows only type, question and answers; explanations (EN / KM) and points go under a small "More" link (opens by itself when they already have text).
   - ✅ Done when: a simple question needs no scrolling on a laptop screen.
-- [ ] **T66 — Smart types** Find the error: the sentence is split into parts by itself (no "Make parts" button). Word order: the question sentence is the answer by itself (the teacher can still add other accepted answers).
+- [x] **T66 — Smart types** Find the error: the sentence is split into parts by itself (no "Make parts" button). Word order: the question sentence is the answer by itself (the teacher can still add other accepted answers).
   - ✅ Done when: both types need only the sentence and one click on the right part (Find the error).
 - [ ] **T67 — Auto-save + keyboard** editing a card saves by itself ("Saved ✓"), like the rest of the builder; Ctrl+Enter adds the new question and jumps to the next empty one.
   - ✅ Done when: no change is lost when the teacher leaves a card without clicking Save.
@@ -571,3 +571,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T63 — "From examples" in the builder's Quiz step (`builder/steps/ExampleQuestions.vue`, `utils/examplesToQuestions.js`): loads the lesson's example sentences, one draft per sentence, types take turns (fill in the blank, word order) and can be changed per row; fill in the blank: a word is picked for the blank (first word that is not a pronoun or a / the), tap another word to change it, punctuation stays in the sentence; word order: the sentence is the answer, the Khmer translation is the hint; Khmer translation is the Khmer explanation; examples already in the quiz are not picked ("Already in the quiz"); nothing is saved until "Add N questions" (same save as Paste many, now shared as `addMany`); uses the existing question API; Feature test for the draft shapes — tests: pass (294), build: pass
 - 2026-11-14 — T64 — "Paste many" works for every type (`utils/pasteQuestions.js`): a tag at the start of the line picks the type — `TF:`, `FILL:` (needs ___, every answer is accepted), `ORDER:` (the sentence is the answer, more accepted answers after |), `ERROR:` (* marks the wrong word, each word is a part, the fix after | goes into the reason as "go → goes"); no tag or `MC:` = multiple choice as before; `|| English reason || Khmer reason`; a clear error per wrong line (unknown tag, no ___, not True / False, no * …); the paste box lists one sample per type; parser checked with 15 good and 14 bad lines; Feature test saves one pasted question of each type — tests: pass (295), build: pass
 - 2026-11-15 — T65 — shorter question box (`quiz/QuestionFields.vue`, used by the builder cards and the old pop-up): the new / edit card shows type, question and answers; explanations (EN / KM) and points are under a small "More: explanation, points" link that opens by itself when they have text (or points are not 1) and closes for the next new question; the type picker is a short row (icon + name side by side, not tall cards); changing the type keeps the same question object; UI only, no API change (existing quiz Feature tests cover saving) — tests: pass (295), build: pass
+- 2026-11-15 — T66 — smart types (`quiz/smartTypes.js`, `quiz/QuestionFields.vue`): Find the error — the words of the sentence show as parts while typing, one tap marks the wrong word (the mark stays when words are added before / after it), no "Make parts" button; Word order — the teacher writes only the Sentence (it is the answer) plus optional other right orders; changed from the plan: students see the prompt above the mixed-up words, so the sentence cannot be the prompt — the prompt is "Put the words in order." by itself, or an optional hint (e.g. Khmer meaning) under More; changing type moves the text along (question ↔ sentence); paste ORDER uses the same prompt; Feature test for the smart-type shapes — tests: pass (296), build: pass

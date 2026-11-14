@@ -92,7 +92,7 @@ export const QUESTION_TYPES = [
     answer: "choice",
     limits: [2, 10],
     promptHint: "He are my brother.",
-    help: "Split the sentence into parts and mark the wrong part.",
+    help: "Write the sentence, then tap the wrong word.",
     newOptions: () => [],
   },
 ];

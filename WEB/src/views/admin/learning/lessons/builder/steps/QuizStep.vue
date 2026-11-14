@@ -95,8 +95,8 @@ const create = async (question) => {
 
 const addQuestion = async () => {
   error.value = "";
+  if (!newFields.value.check()) return; // also fills in the word order prompt
   if (!newForm.value.prompt.trim()) return (error.value = t("Write the question first."));
-  if (!newFields.value.check()) return;
   isAdding.value = true;
   try {
     await create({ ...newForm.value, points: Number(newForm.value.points) || 1 });

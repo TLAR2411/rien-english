@@ -1,4 +1,5 @@
 import { QUESTION_TYPES, findOption } from "@/constants/learning";
+import { WORD_ORDER_PROMPT } from "@/views/admin/learning/lessons/quiz/smartTypes";
 
 /*
  * "Paste many" in the lesson builder's quiz: one question per line.
@@ -77,7 +78,7 @@ const wordOrder = (sentence, others) => {
   const answers = [sentence, ...others.map(withoutStar)];
   const error = countError("word_order", answers.length);
   if (error) return error;
-  return { prompt: "Put the words in order.", options: answers.map((text) => ({ text, is_correct: true })) };
+  return { prompt: WORD_ORDER_PROMPT, options: answers.map((text) => ({ text, is_correct: true })) };
 };
 
 const findError = (marked, fixes) => {
