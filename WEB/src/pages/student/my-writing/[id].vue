@@ -11,7 +11,7 @@ import { usePollWhile } from "@/composables/usePollWhile";
 definePage({
   meta: {
     title: "My Writing",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });

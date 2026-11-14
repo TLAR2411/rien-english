@@ -16,7 +16,7 @@ import {
 definePage({
   meta: {
     title: "Quiz result",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });

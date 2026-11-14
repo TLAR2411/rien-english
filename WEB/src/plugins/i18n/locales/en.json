@@ -2596,5 +2596,15 @@
   "Too many reports. Please wait a minute.": "Too many reports. Please wait a minute.",
   "Could not send the report. Please try again.": "Could not send the report. Please try again.",
   "Privacy policy": "Privacy policy",
-  "By signing up, you agree to our": "By signing up, you agree to our"
+  "By signing up, you agree to our": "By signing up, you agree to our",
+  "Learn": "Learn",
+  "Progress": "Progress",
+  "Me": "Me",
+  "Not chosen yet": "Not chosen yet",
+  "Not sure? A short test finds your level.": "Not sure? A short test finds your level.",
+  "Website language": "Website language",
+  "Level {code} lessons. Change your level in Me.": "Level {code} lessons. Change your level in Me.",
+  "Choose your level in Me to see only the lessons for you.": "Choose your level in Me to see only the lessons for you.",
+  "You can start with any lesson and choose your level in Me.": "You can start with any lesson and choose your level in Me.",
+  "Your lessons now start at this level. You can change it any time in Me.": "Your lessons now start at this level. You can change it any time in Me."
 }

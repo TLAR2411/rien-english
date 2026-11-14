@@ -10,7 +10,7 @@ import { certificateRoute } from "@/utils/studentRoutes";
 definePage({
   meta: {
     title: "Achievements",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });

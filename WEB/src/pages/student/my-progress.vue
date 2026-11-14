@@ -10,7 +10,7 @@ import { quizResultRoute, studentLessonRoute, studentLessonsRoute } from "@/util
 definePage({
   meta: {
     title: "My Progress",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });

@@ -33,7 +33,7 @@ const date = computed(() => formatLearningDate(props.result.taken_at, locale.val
           <template v-if="date"> · {{ date }}</template>
         </p>
         <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
-          {{ $t("Your lessons now start at this level. You can change it any time in the top bar.") }}
+          {{ $t("Your lessons now start at this level. You can change it any time in Me.") }}
         </p>
       </div>
 

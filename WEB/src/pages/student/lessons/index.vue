@@ -8,14 +8,14 @@ import { studentLessonsRoute } from "@/utils/studentRoutes";
 
 /**
  * All lessons, inside the student system (side menu stays).
- * Only the level the student chose in the top bar (NavbarStudentLevel.vue);
+ * Only the level the student chose in Me (Me page);
  * every level until they choose one. Same skill tabs and search as the public
  * list (composables/useLessonList.js), with a ✓ Done on finished lessons.
  */
 definePage({
   meta: {
     title: "All lessons",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });
@@ -34,13 +34,13 @@ const skillTabs = computed(() => [{ value: null, title: "All skills" }, ...SKILL
     <header class="mb-4">
       <h1 class="text-h4 font-weight-bold">{{ $t("All lessons") }}</h1>
       <p class="text-body-1 text-medium-emphasis mb-0">
-        <template v-if="levelStore.level">{{ $t("Level {code} lessons. Change your level in the top bar.", { code: levelStore.level.code }) }}</template>
+        <template v-if="levelStore.level">{{ $t("Level {code} lessons. Change your level in Me.", { code: levelStore.level.code }) }}</template>
         <template v-else>{{ $t("Pick a lesson. Finished lessons have a ✓.") }}</template>
       </p>
     </header>
 
     <VAlert v-if="!levelStore.level" type="info" variant="tonal" class="mb-4">
-      {{ $t("Choose your level in the top bar to see only the lessons for you.") }}
+      {{ $t("Choose your level in Me to see only the lessons for you.") }}
     </VAlert>
 
     <VCard class="mb-4">

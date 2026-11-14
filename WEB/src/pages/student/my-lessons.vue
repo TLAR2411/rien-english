@@ -11,7 +11,7 @@ import { studentLessonsRoute } from "@/utils/studentRoutes";
 definePage({
   meta: {
     title: "My lessons",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });

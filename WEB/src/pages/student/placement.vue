@@ -9,14 +9,14 @@ import { studentDashboardRoute } from "@/utils/studentRoutes";
 
 /**
  * Placement test (T38): 20 mixed questions A1 → B1, graded by the API.
- * The suggested level is saved as the student's level (the level in the top bar).
+ * The suggested level is saved as the student's level (shown in Me).
  * New students come here right after sign-up; they can skip it.
  * Steps: intro → test → result (a student who took it before sees the last result first).
  */
 definePage({
   meta: {
     title: "Placement test",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });
@@ -73,7 +73,7 @@ const submit = async () => {
   try {
     result.value = await submitPlacementTest({ answers: toAnswerList(answers.value, quiz.value.questions) });
     draft.clear();
-    // The top bar and the dashboard follow the new level
+    // Me and the dashboard follow the new level
     auth.user = { ...auth.user, level_id: result.value.level?.id ?? null };
     step.value = "result";
     window.scrollTo({ top: 0 });
@@ -133,7 +133,7 @@ const goToDashboard = () => router.push(studentDashboardRoute());
     <VCard v-else-if="notFound">
       <VCardText class="text-center py-10">
         <h1 class="text-h5 font-weight-bold mb-2">{{ $t("The placement test is not ready yet") }}</h1>
-        <p class="text-body-1 text-medium-emphasis mb-6">{{ $t("You can start with any lesson and choose your level in the top bar.") }}</p>
+        <p class="text-body-1 text-medium-emphasis mb-6">{{ $t("You can start with any lesson and choose your level in Me.") }}</p>
         <VBtn :to="studentDashboardRoute()">{{ $t("Go to my dashboard") }}</VBtn>
       </VCardText>
     </VCard>

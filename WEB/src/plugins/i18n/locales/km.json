@@ -2610,5 +2610,15 @@
   "Too many reports. Please wait a minute.": "របាយការណ៍ច្រើនពេក។ សូមរង់ចាំមួយនាទី។",
   "Could not send the report. Please try again.": "មិនអាចផ្ញើរបាយការណ៍បានទេ។ សូមព្យាយាមម្តងទៀត។",
   "Privacy policy": "គោលការណ៍ឯកជនភាព",
-  "By signing up, you agree to our": "ការចុះឈ្មោះ មានន័យថាអ្នកយល់ព្រមនឹង"
+  "By signing up, you agree to our": "ការចុះឈ្មោះ មានន័យថាអ្នកយល់ព្រមនឹង",
+  "Learn": "រៀន",
+  "Progress": "វឌ្ឍនភាព",
+  "Me": "ខ្ញុំ",
+  "Not chosen yet": "មិនទាន់ជ្រើសរើស",
+  "Not sure? A short test finds your level.": "មិនប្រាកដ? តេស្តខ្លីមួយនឹងរកកម្រិតរបស់អ្នក។",
+  "Website language": "ភាសាគេហទំព័រ",
+  "Level {code} lessons. Change your level in Me.": "មេរៀនកម្រិត {code}។ អ្នកអាចប្តូរកម្រិតនៅផ្ទាំង ខ្ញុំ។",
+  "Choose your level in Me to see only the lessons for you.": "សូមជ្រើសរើសកម្រិតរបស់អ្នកនៅផ្ទាំង ខ្ញុំ ដើម្បីមើលតែមេរៀនសម្រាប់អ្នក។",
+  "You can start with any lesson and choose your level in Me.": "អ្នកអាចចាប់ផ្តើមជាមួយមេរៀនណាមួយ ហើយជ្រើសរើសកម្រិតរបស់អ្នកនៅផ្ទាំង ខ្ញុំ។",
+  "Your lessons now start at this level. You can change it any time in Me.": "ឥឡូវនេះមេរៀនរបស់អ្នកចាប់ផ្តើមនៅកម្រិតនេះ។ អ្នកអាចប្តូរវាបានគ្រប់ពេលនៅផ្ទាំង ខ្ញុំ។"
 }

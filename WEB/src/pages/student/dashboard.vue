@@ -10,7 +10,7 @@ import { achievementsRoute, myLessonsRoute, placementRoute, studentLessonRoute, 
 definePage({
   meta: {
     title: "Dashboard",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });
@@ -21,7 +21,7 @@ const { locale } = useI18n({ useScope: "global" });
 const data = ref(null);
 const isLoading = ref(true);
 
-// "Continue learning" and the numbers follow the level chosen in the top bar
+// "Continue learning" and the numbers follow the level chosen in Me
 const load = async () => {
   isLoading.value = true;
   try {

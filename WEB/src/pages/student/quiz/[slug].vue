@@ -13,7 +13,7 @@ import { quizResultRoute, studentLessonRoute, studentLessonsRoute } from "@/util
 definePage({
   meta: {
     title: "Quiz",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });

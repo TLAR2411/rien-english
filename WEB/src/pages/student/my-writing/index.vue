@@ -8,7 +8,7 @@ import WritingStatusChip from "@/components/learning/WritingStatusChip.vue";
 definePage({
   meta: {
     title: "My Writing",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });
