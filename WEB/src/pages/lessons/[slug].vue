@@ -24,7 +24,7 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n({ useScope: "global" });
 
-const { lesson, notFound, language, hasKhmer, isLoggedIn, isStudent, isSaving, markCompleted, completedDate } =
+const { lesson, notFound, language, hasKhmer, isLoggedIn, isStudent } =
   useLessonReader(() => route.params.slug);
 
 // Students learn inside their own system: the same lesson opens there (Learn → Practice → Done)
@@ -88,7 +88,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
         :show-transcript="lesson.quiz_taken"
         reportable
       >
-        <template v-if="lesson.quiz || isStudent || isWriting || hasMatching" #default>
+        <template v-if="lesson.quiz || isWriting || hasMatching" #default>
           <div v-if="hasMatching" class="lesson-quiz lesson-write">
             <h2 class="lesson-quiz__title">{{ $t("Match the words") }}</h2>
             <p class="lesson-quiz__facts">{{ $t("A quick game: match each word to its meaning. Your best score is saved.") }}</p>
@@ -136,16 +136,6 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
             </p>
           </div>
 
-          <div v-if="isStudent" class="lesson-done">
-            <p v-if="lesson.completed_at" class="lesson-done__ok">
-              <VIcon icon="tabler-circle-check-filled" size="22" />
-              {{ $t("Completed on {date}", { date: completedDate }) }}
-            </p>
-            <button v-else type="button" class="lesson-done__btn" :disabled="isSaving" @click="markCompleted">
-              <VIcon icon="tabler-check" size="20" />
-              {{ $t("Mark as completed") }}
-            </button>
-          </div>
         </template>
       </LessonView>
 
@@ -276,43 +266,6 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
     flex: 0 0 auto;
     margin-block-start: 4px;
     color: var(--rien-blue);
-  }
-}
-
-.lesson-done {
-  margin-block-start: 24px;
-}
-
-.lesson-done__ok {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--rien-green);
-  font-weight: 500;
-}
-
-.lesson-done__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 1.5px solid var(--rien-line);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--rien-ink);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--rien-green);
-    color: var(--rien-green);
-  }
-
-  &:disabled {
-    opacity: 0.6;
   }
 }
 

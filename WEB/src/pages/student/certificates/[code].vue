@@ -2,7 +2,7 @@
 import RienLogo from "@/components/site/RienLogo.vue";
 import { getCertificate } from "@/services/site";
 import { formatLearningDate } from "@/utils/learningDate";
-import { achievementsRoute } from "@/utils/studentRoutes";
+import { myProgressRoute } from "@/utils/studentRoutes";
 
 /**
  * One level certificate (T39), ready to print or save as PDF (landscape A4).
@@ -55,7 +55,7 @@ const print = () => window.print();
 <template>
   <div class="certificate-page">
     <div class="certificate-page__bar">
-      <VBtn :to="achievementsRoute()" variant="text" prepend-icon="tabler-arrow-left">{{ $t("Achievements") }}</VBtn>
+      <VBtn :to="myProgressRoute()" variant="text" prepend-icon="tabler-arrow-left">{{ $t("Progress") }}</VBtn>
       <VBtn v-if="certificate" prepend-icon="tabler-printer" @click="print">{{ $t("Print or save as PDF") }}</VBtn>
     </div>
 
