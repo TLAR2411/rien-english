@@ -28,7 +28,7 @@ const numbered = computed(() => {
 
 <template>
   <VCard flat border class="step-list">
-    <VList density="comfortable" nav class="py-2">
+    <VList density="compact" nav class="py-1 px-1">
       <VListItem
         prepend-icon="tabler-pencil"
         :title="t('Title & level')"
@@ -56,7 +56,7 @@ const numbered = computed(() => {
               <template v-else>{{ step.number }}</template>
             </span>
           </template>
-          <VListItemTitle class="font-weight-medium">{{ t(step.title) }}</VListItemTitle>
+          <VListItemTitle class="text-body-2 font-weight-medium">{{ t(step.title) }}</VListItemTitle>
           <VListItemSubtitle v-if="step.optional">{{ t("optional") }}</VListItemSubtitle>
           <template v-if="step.note" #append>
             <span class="text-caption text-medium-emphasis">{{ step.note }}</span>
@@ -69,13 +69,16 @@ const numbered = computed(() => {
 
 <style lang="scss" scoped>
 .step-list__details {
-  margin-block-end: 4px;
+  margin-block-end: 2px;
+  font-size: 14px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
 .step-list__part {
   display: flex;
   justify-content: space-between;
+  min-height: 32px !important;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -92,13 +95,13 @@ const numbered = computed(() => {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  margin-inline-end: 12px;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: 10px;
   border: 2px solid rgba(var(--v-theme-on-surface), 0.2);
   border-radius: 50%;
   color: rgba(var(--v-theme-on-surface), 0.6);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
 
   &--done {

@@ -172,12 +172,12 @@ const previewKey = computed(() => JSON.stringify(counts.value));
 
     <VRow>
       <!-- Steps -->
-      <VCol cols="12" md="3">
+      <VCol cols="12" md="3" lg="2">
         <BuilderStepList :parts="parts" :current="stepKey" @select="goTo" @details="isDetailsOpen = true" />
       </VCol>
 
       <!-- The open step -->
-      <VCol cols="12" md="9" :xl="previewBeside ? 6 : 9">
+      <VCol cols="12" md="9" lg="10" :xl="previewBeside ? 7 : 10">
         <div ref="frameBox" :style="{ height: isFit ? frameHeight : null }" class="builder__frame-box">
           <VCard flat border class="builder__frame">
             <div class="builder__head">
