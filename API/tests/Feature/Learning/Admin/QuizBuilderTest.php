@@ -119,6 +119,33 @@ class QuizBuilderTest extends TestCase
         $this->assertSame('They drink coffee every day.', $saved[1]->options->first()->text);
     }
 
+    /** "Paste many" with tags (WEB utils/pasteQuestions.js) sends these shapes: one paste, mixed types. */
+    public function test_pasted_questions_of_every_type_can_be_saved(): void
+    {
+        $quiz = $this->makeQuiz();
+        $q = fn (string $type, string $prompt, array $options, string $explanation = '', string $km = '') => [
+            'type' => $type, 'prompt' => $prompt, 'explanation' => $explanation, 'explanation_km' => $km, 'points' => 1,
+            'options' => array_map(fn ($o) => ['text' => $o[0], 'is_correct' => $o[1]], $options),
+        ];
+        $pasted = [
+            $q('multiple_choice', 'She ___ in a bank.', [['work', false], ['works', true], ['working', false]], 'He, she, it + verb-s.'),
+            $q('true_false', 'She is a teacher.', [['True', true], ['False', false]]),
+            $q('fill_blank', 'She ___ in a bank.', [['works', true], ['is working', true]]),
+            $q('word_order', 'Put the words in order.', [['She works in a bank.', true]]),
+            $q('find_error', 'She go to school every day.', [['She', false], ['go', true], ['to', false], ['school', false], ['every', false], ['day.', false]],
+                'go → goes. He, she, it + verb-s.', 'he, she, it + កិរិយាស័ព្ទ + s'),
+        ];
+
+        foreach ($pasted as $question) {
+            $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", $question)->assertCreated();
+        }
+
+        $saved = Question::with('options')->orderBy('sort_order')->get();
+        $this->assertSame(['multiple_choice', 'true_false', 'fill_blank', 'word_order', 'find_error'], $saved->pluck('type')->map->value->all());
+        $this->assertSame('go', $saved[4]->options->firstWhere('is_correct', true)->text);
+        $this->assertSame('he, she, it + កិរិយាស័ព្ទ + s', $saved[4]->explanation_km);
+    }
+
     public function test_choice_question_needs_exactly_one_correct_answer(): void
     {
         $quiz = $this->makeQuiz();

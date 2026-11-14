@@ -4,7 +4,7 @@ import { QUESTION_TYPES, RECOMMENDED_QUESTIONS, findOption } from "@/constants/l
 import { useDialog } from "@/composables/useDialog";
 import hasPermission from "@/utils/hasPermission";
 import { api } from "@/utils/api";
-import { PASTE_EXAMPLE, PASTE_LIMITS, parseQuestionLines } from "@/utils/pasteQuestions";
+import { PASTE_EXAMPLE, PASTE_FORMATS, parseQuestionLines } from "@/utils/pasteQuestions";
 import QuestionFields from "@/views/admin/learning/lessons/quiz/QuestionFields.vue";
 import { emptyQuestion } from "@/views/admin/learning/lessons/quiz/emptyQuestion";
 import ExampleQuestions from "@/views/admin/learning/lessons/builder/steps/ExampleQuestions.vue";
@@ -14,7 +14,7 @@ import ExampleQuestions from "@/views/admin/learning/lessons/builder/steps/Examp
  * - The "New question" card is always at the bottom: fill it in, "Add question",
  *   and the next empty one is ready (same type as the last).
  * - A card: Edit (opens in place), Duplicate, move up / down, Delete.
- * - "Paste many": one question per line (utils/pasteQuestions.js).
+ * - "Paste many": one question per line, any type with a tag like TF: (utils/pasteQuestions.js).
  * - "From examples": draft questions from the lesson's example sentences (ExampleQuestions.vue).
  * The quiz itself is made with the first question. Pass score and time limit save by themselves.
  * Emits "counts" after questions change (the builder ticks the step off).
@@ -274,13 +274,19 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
     <VCard v-if="isPasteOpen" variant="outlined" class="mb-4">
       <VCardText>
         <p class="text-body-1 font-weight-bold mb-1">{{ t("Paste many questions") }}</p>
-        <p class="text-body-2 text-medium-emphasis mb-3">
-          {{ t("One question per line. Split the answers with {'|'} and put * before the right one. After {'|'}{'|'} you can write the reason.") }}
+        <p class="text-body-2 text-medium-emphasis mb-2">
+          {{ t("One question per line. Split the answers with {'|'} and put * before the right one. Start the line with a tag for other types. After {'|'}{'|'} write the reason in English, then {'|'}{'|'} the reason in Khmer.") }}
         </p>
+        <ul class="quiz-step__formats text-body-2 mb-3">
+          <li v-for="format in PASTE_FORMATS" :key="format.type">
+            <span class="quiz-step__format-type">{{ t(findOption(QUESTION_TYPES, format.type).title) }}</span>
+            <code>{{ format.sample }}</code>
+          </li>
+        </ul>
         <AppTextarea v-model="pasteText" rows="5" auto-grow :placeholder="PASTE_EXAMPLE" class="quiz-step__paste" />
         <ul v-if="pasteErrors.length" class="text-error text-body-2 mt-2 mb-0 ps-4">
           <li v-for="row in pasteErrors" :key="row.line">
-            {{ t("Line {n}", { n: row.line }) }}: {{ t(row.error, PASTE_LIMITS) }}
+            {{ t("Line {n}", { n: row.line }) }}: {{ t(row.error, row.params) }}
           </li>
         </ul>
         <div class="d-flex flex-wrap gap-2 mt-3">
@@ -370,6 +376,30 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
 
 .quiz-step__setting {
   width: 130px;
+}
+
+.quiz-step__formats {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  code {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  }
+}
+
+.quiz-step__format-type {
+  min-width: 130px;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .quiz-step__paste :deep(textarea) {
