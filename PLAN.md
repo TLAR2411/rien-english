@@ -49,8 +49,10 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 7 | Reading, Listening, Writing, Vocabulary | T31–T35c | 7/7 |
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
+| 10 | Easier student flow (redesign) | T47–T54 | 1/8 |
+| 11 | Easy lesson builder (admin) | T55–T62 | 0/8 |
 
-**Current task:** T42
+**Current task:** T48 (T42 waits for the real server)
 
 ---
 
@@ -324,6 +326,34 @@ Lessons stay public. Quizzes and writing submissions need login (same as Phase 4
 - [ ] **T45 — Payment** ABA PayWay and/or Bakong KHQR; on success create `enrollment`. Webhook verification.
 - [ ] **T46 — Admin sales** list of payments, revenue, coupons.
 
+## Phase 10 — Easier student flow (redesign)
+
+Added 2026-11-14 by owner: the student flow is hard to understand. Goal: one website, one look, and the student always knows "what do I do next?". Login and quiz grading do not change.
+
+- [x] **T47 — Mockup first** clickable phone screens of the new flow (Home, Learn path, lesson in 3 steps, Progress, Me). Owner checks it (and shows real students) before any code.
+  - ✅ Done when: owner approves the mockup.
+- [ ] **T48 — New student layout** same clean look as the public site; bottom bar with 4 tabs on phone (Home, Learn, Progress, Me), top bar on computer. No admin-style sidebar or buttons.
+- [ ] **T49 — One lesson page, 3 steps** Learn → Practice → Done on one page; one lesson URL for visitors and students.
+- [ ] **T50 — Auto "done" + Next lesson** a lesson is done automatically (quiz passed / practice finished); big "Next lesson" button. Remove "Mark as completed".
+- [ ] **T51 — Learning path (Learn tab)** lessons as a path per level: done ✅, current ▶, next. Levels without lessons are hidden.
+- [ ] **T52 — Progress + Me pages** one Progress page (lessons, quiz scores, writing, badges) replaces 4 old pages; Me page (name, level, language, placement test, log out).
+- [ ] **T53 — New Home** one big "Continue" button, streak, today's goal.
+- [ ] **T54 — Clean up** remove old pages, sidebar menu and top-bar level picker; redirects from old URLs; all tests pass.
+
+## Phase 11 — Easy lesson builder (admin)
+
+Added 2026-11-14 by owner: creating a lesson must be easy, with a clear flow. Today it is one long form, tabs are locked until "Create", Publish is at the top, and every question opens a popup. Goal: a step-by-step builder. Lesson text is still saved the same way (sections are joined into the lesson text), so old lessons and student pages keep working.
+
+- [ ] **T55 — Mockup first** clickable screens: Start (skill cards, level, title), a builder step with English | Khmer side by side and live preview, Examples as rows, Quiz as cards, Check & Publish. Owner approves before any code.
+  - ✅ Done when: owner approves the mockup.
+- [ ] **T56 — Start screen** pick skill (big cards), level/course, title → the lesson is saved as a draft at once (slug made automatically, hidden). No locked tabs.
+- [ ] **T57 — Steps per skill + auto-save** steps grouped in 3 parts that never change: ① Teach ② Practice ③ Publish (more steps go inside a part; optional steps marked "optional"); the list on the left changes with the skill; ✅ on each finished step; saves by itself ("Saved ✓").
+- [ ] **T58 — Section boxes** ready-made boxes per section (Explanation, Form table, When to use, Mistakes…), English | Khmer side by side; joined into the lesson text on save.
+- [ ] **T59 — Live preview** phone-size student view beside the editor, updates while typing.
+- [ ] **T60 — Fast quiz editor** questions as cards on the page (no popups), duplicate, "paste many".
+- [ ] **T61 — Fast examples & words** rows like a small sheet; Enter adds a row; paste from Excel.
+- [ ] **T62 — Check & Publish** last step lists what is ready and what is missing; Publish button only here. Remove the old long form; all tests pass.
+
 ---
 
 ## Appendix A — Grammar Lesson Template
@@ -497,3 +527,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-13 — T40 — "Report a mistake": new table `mistake_reports` (lesson, optional quiz question, reason, message, status open/fixed/ignored, who handled it); enums `ReportReason` / `ReportStatus`; `POST site/reports` for visitors and students (`ReportMistakeRequest`: only published lessons and their questions, "Something else" needs a message, max 1000 characters; own rate limit `mistake-reports`, 5 per minute per user or IP — `learning.reports.per_minute`); new permissions `view-reports` / `handle-reports` for admin + teacher (migration adds them without resetting roles); admin `GET admin/reports`, `PATCH admin/reports/{id}/status`; WEB: `ReportMistake.vue` button + form on every lesson (public and student pages, not the admin preview), on each quiz question (flag next to "Question n of total") and on each question of the result page; admin page `/admin/reports` (To check / Fixed / Ignored / All, open the lesson or its Quiz tab, mark fixed / ignore / open again), menu item "Reports"; `AppCardTable` phone cards now show `actions-prepend` buttons too — tests: pass (271), build: pass
 - 2026-11-13 — T41 — performance, SEO & mobile: N+1 guard — `Model::preventLazyLoading` (tests fail, local logs a warning, production off) and `QueryCountTest` (17 public / student / admin pages keep the same number of queries with 2 or 6 lessons) — no N+1 found in app code, 2 test-only lazy loads fixed; all long lists already paginated; uploaded images made smaller (max 1600 px, WebP quality 80, `learning.uploads.image_max_size / image_quality`, max 5000 × 5000 px, 512 MB memory only while resizing); lesson pictures load lazily; SEO — `GET /sitemap.xml` on the API (home, lessons, each published lesson, links to FRONTEND_URL), `build/seoFiles.js` makes `robots.txt` (no /admin, /student; points to the API sitemap) and the robots meta from `VITE_ALLOW_INDEXING` (false = noindex everywhere, true only on the real site), `utils/seo.js` sets title / description / canonical / og tags per page, pages with `meta.seo` (home, lesson list, lesson) may be indexed, all others noindex, missing lesson = noindex; checked with a headless Chrome as Googlebot at 375 px: home, lesson list, lesson pages render full text, titles and descriptions without login, no sideways scroll — no pre-rendering needed — tests: pass (277), build: pass
 - 2026-11-13 — T42 (code part, not ticked yet) — launch: privacy policy page `/privacy` (English + Khmer, `constants/privacyPolicy.js`, contact `VITE_CONTACT_EMAIL`), link in the site footer and under "Sign up", in the sitemap; `php artisan backup:database` (mysqldump → `storage/app/private/backups/db-….sql.gz`, password in a private temp file, old copies deleted after `BACKUP_KEEP_DAYS`); scheduler: backup nightly 02:00, `passport:purge` daily, `queue:work` every minute (`QUEUE_FROM_SCHEDULER`); HTTPS links forced in production; CORS from `CORS_ALLOWED_ORIGINS` (localhost only outside production); `php artisan app:launch-check` (debug, HTTPS, CORS, mail, queue, cache, AI driver, database, roles, admin, Passport, storage link, WebP, backups, mysqldump, content); `API/.env.production.example`, `WEB/.env.production.example`, `DEPLOY.md` (server, Nginx, HTTPS, cron, backups, Google Search Console) — tests: pass (281), build: pass — waiting for deploy to the real server
+- 2026-11-14 — T47 — student flow mockup approved by owner: 7 phone screens (Home, Learn path, Progress, Me; lesson in 3 steps Learn → Practice → Done), https://claude.ai/artifact/M4oV834Sqdb9q4Ax2dfLXi; added Phase 10 (T47–T54) and Phase 11 lesson builder (T55–T62, mockup https://claude.ai/artifact/U1mPFR9xVbW42Zwoy2h7pA waiting for approval) — no code changed — tests: pass
