@@ -51,9 +51,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
-| 12 | Faster quiz making (admin) | T63–T68 | 4/6 |
+| 12 | Faster quiz making (admin) | T63–T68 | 5/6 |
 
-**Current task:** T67 — Auto-save + keyboard (T42 still waits for the real server)
+**Current task:** T68 — Quiz checks before publish (T42 still waits for the real server)
 
 ---
 
@@ -372,7 +372,7 @@ Added 2026-11-14 by owner: the quiz editor works, but a full quiz of 10–15 que
   - ✅ Done when: a simple question needs no scrolling on a laptop screen.
 - [x] **T66 — Smart types** Find the error: the sentence is split into parts by itself (no "Make parts" button). Word order: the question sentence is the answer by itself (the teacher can still add other accepted answers).
   - ✅ Done when: both types need only the sentence and one click on the right part (Find the error).
-- [ ] **T67 — Auto-save + keyboard** editing a card saves by itself ("Saved ✓"), like the rest of the builder; Ctrl+Enter adds the new question and jumps to the next empty one.
+- [x] **T67 — Auto-save + keyboard** editing a card saves by itself ("Saved ✓"), like the rest of the builder; Ctrl+Enter adds the new question and jumps to the next empty one.
   - ✅ Done when: no change is lost when the teacher leaves a card without clicking Save.
 - [ ] **T68 — Quiz checks before publish** Check & Publish also warns (does not block) when: all questions are the same type, questions have no explanation, or fewer than 10 questions. Drag to reorder questions instead of up/down arrows.
   - ✅ Done when: the warnings show with a Fix button that opens the Quiz step.
@@ -572,3 +572,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T64 — "Paste many" works for every type (`utils/pasteQuestions.js`): a tag at the start of the line picks the type — `TF:`, `FILL:` (needs ___, every answer is accepted), `ORDER:` (the sentence is the answer, more accepted answers after |), `ERROR:` (* marks the wrong word, each word is a part, the fix after | goes into the reason as "go → goes"); no tag or `MC:` = multiple choice as before; `|| English reason || Khmer reason`; a clear error per wrong line (unknown tag, no ___, not True / False, no * …); the paste box lists one sample per type; parser checked with 15 good and 14 bad lines; Feature test saves one pasted question of each type — tests: pass (295), build: pass
 - 2026-11-15 — T65 — shorter question box (`quiz/QuestionFields.vue`, used by the builder cards and the old pop-up): the new / edit card shows type, question and answers; explanations (EN / KM) and points are under a small "More: explanation, points" link that opens by itself when they have text (or points are not 1) and closes for the next new question; the type picker is a short row (icon + name side by side, not tall cards); changing the type keeps the same question object; UI only, no API change (existing quiz Feature tests cover saving) — tests: pass (295), build: pass
 - 2026-11-15 — T66 — smart types (`quiz/smartTypes.js`, `quiz/QuestionFields.vue`): Find the error — the words of the sentence show as parts while typing, one tap marks the wrong word (the mark stays when words are added before / after it), no "Make parts" button; Word order — the teacher writes only the Sentence (it is the answer) plus optional other right orders; changed from the plan: students see the prompt above the mixed-up words, so the sentence cannot be the prompt — the prompt is "Put the words in order." by itself, or an optional hint (e.g. Khmer meaning) under More; changing type moves the text along (question ↔ sentence); paste ORDER uses the same prompt; Feature test for the smart-type shapes — tests: pass (296), build: pass
+- 2026-11-15 — T67 — auto-save + keyboard in the builder's Quiz step: an open card saves by itself 1 second after typing stops and when focus leaves the card (only when the question is complete, so no red messages while typing), saves run one after the other and skip when nothing changed, "Saving…" / "Saved ✓"; Save / Cancel became one Done button; Done or opening another card saves first and keeps the card open (with the reason) when something is missing, so no change is lost; leaving the step saves too; Ctrl / ⌘ + Enter in the new card adds it and puts the cursor in the next empty one (in an open card: Done, then on to the new card); QuestionFields got isReady() and focus(), payload in one place (`toSave`); Feature test for many saves in a row — tests: pass (297), build: pass

@@ -13,7 +13,8 @@ import { WORD_ORDER_PROMPT, partsOf } from "@/views/admin/learning/lessons/quiz/
  * Smart types (quiz/smartTypes.js):
  * - Find the error: the parts are made from the sentence while typing; tap the wrong word.
  * - Word order: write only the sentence (it is the answer); the prompt is an optional hint under "More".
- * Call `check()` before saving: it returns false (and shows why) when the answers are not right.
+ * Exposes: `check()` before saving (false and shows why when something is missing), `isReady()` (the
+ * same, quiet), `focus()`. Send `toSave(form)` (quiz/smartTypes.js) to the API.
  */
 const form = defineModel({ type: Object, required: true });
 const { t } = useI18n();
@@ -84,29 +85,37 @@ watch(
   (question) => (isMoreOpen.value = hasMore(question)),
 );
 
-const check = () => {
-  const { options } = form.value;
+/** What is still wrong with the question (a translated message), or "" when it can be saved. */
+const problem = () => {
+  const { options, prompt } = form.value;
   const [min] = type.value.limits;
-  answerError.value = "";
 
-  if (isWordOrder.value) {
-    if (sentence.value.trim().split(/\s+/).length < 2) answerError.value = t("Write a sentence of at least 2 words.");
-    else if (!form.value.prompt.trim()) form.value.prompt = WORD_ORDER_PROMPT;
-  } else if (isFindError.value && options.length < min) answerError.value = t("Write the sentence first.");
-  else if (isFindError.value && !options.some((part) => part.is_correct)) answerError.value = t("Tap the wrong word.");
-  else if (options.length < min) answerError.value = t("Add at least {min} answers.", { min });
-  else if (type.value.answer === "choice" && options.filter((o) => o.is_correct).length !== 1)
-    answerError.value = t("Mark exactly one correct answer.");
-  return !answerError.value;
+  if (isWordOrder.value) return sentence.value.trim().split(/\s+/).length < 2 ? t("Write a sentence of at least 2 words.") : "";
+  if (!prompt.trim()) return t("Write the question first.");
+  if (isFindError.value && options.length < min) return t("Write the sentence first.");
+  if (isFindError.value && !options.some((part) => part.is_correct)) return t("Tap the wrong word.");
+  if (options.length < min || options.some((option) => !option.text.trim())) return t("Add at least {min} answers.", { min });
+  if (type.value.answer === "choice" && options.filter((o) => o.is_correct).length !== 1) return t("Mark exactly one correct answer.");
+  return "";
 };
+
+/** Shows what is wrong (if anything) → true when the question can be saved. */
+const check = () => !(answerError.value = problem());
+
+/** Like check(), without showing anything (auto-save while typing). */
+const isReady = () => !problem();
+
+// The cursor goes into the question (or the word order sentence)
+const root = ref(null);
+const focus = () => root.value?.$el?.querySelector("textarea")?.focus();
 
 watch(() => form.value.options, () => (answerError.value = ""), { deep: true });
 
-defineExpose({ check });
+defineExpose({ check, isReady, focus });
 </script>
 
 <template>
-  <VRow>
+  <VRow ref="root">
     <AppLabel title="Question type" />
     <VCol cols="12">
       <AppTowRadioIcon

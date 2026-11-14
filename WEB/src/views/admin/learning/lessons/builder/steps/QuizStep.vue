@@ -7,6 +7,7 @@ import { api } from "@/utils/api";
 import { PASTE_EXAMPLE, PASTE_FORMATS, parseQuestionLines } from "@/utils/pasteQuestions";
 import QuestionFields from "@/views/admin/learning/lessons/quiz/QuestionFields.vue";
 import { emptyQuestion } from "@/views/admin/learning/lessons/quiz/emptyQuestion";
+import { toSave } from "@/views/admin/learning/lessons/quiz/smartTypes";
 import ExampleQuestions from "@/views/admin/learning/lessons/builder/steps/ExampleQuestions.vue";
 
 /**
@@ -93,15 +94,17 @@ const create = async (question) => {
   questions.value.push(res.data.data);
 };
 
+/** "Add question" or Ctrl / ⌘ + Enter: saves it, then the next empty one is ready with the cursor in it. */
 const addQuestion = async () => {
   error.value = "";
-  if (!newFields.value.check()) return; // also fills in the word order prompt
-  if (!newForm.value.prompt.trim()) return (error.value = t("Write the question first."));
+  if (!newFields.value.check()) return;
   isAdding.value = true;
   try {
-    await create({ ...newForm.value, points: Number(newForm.value.points) || 1 });
+    await create(toSave(newForm.value));
     newForm.value = emptyQuestion(newForm.value.type);
     changed();
+    await nextTick();
+    newFields.value?.focus();
   } catch (e) {
     error.value = firstError(e);
   } finally {
@@ -109,25 +112,81 @@ const addQuestion = async () => {
   }
 };
 
-// ---- A card: edit in place, duplicate, move, delete ----
+// ---- A card: edit in place (saves by itself), duplicate, move, delete ----
 const editing = ref(null); // { id, form }
 const editFields = ref([]); // a ref inside v-for is a list (only one card is edited at a time)
+const saveState = ref(""); // "" | "saving" | "saved"
+const SAVE_DELAY = 1000;
+let saveTimer = null;
+let lastSaved = ""; // what the API has for the open card (JSON), to skip saves with no change
+let saving = Promise.resolve(); // saves run one after the other
 
-const startEdit = (question) => (editing.value = { id: question.id, form: structuredClone(toRaw(question)) });
-const saveEdit = async () => {
-  if (!editFields.value[0]?.check()) return;
-  busyId.value = editing.value.id;
+const saveNow = async () => {
+  const current = editing.value;
+  const body = current && JSON.stringify(toSave(current.form));
+  if (!current || body === lastSaved) return true;
+  saveState.value = "saving";
   try {
-    const res = await api.put(`admin/questions/${editing.value.id}`, editing.value.form, { silent: true });
-    const index = questions.value.findIndex((item) => item.id === editing.value.id);
-    questions.value.splice(index, 1, res.data.data);
-    editing.value = null;
+    const res = await api.put(`admin/questions/${current.id}`, JSON.parse(body), { silent: true });
+    lastSaved = body;
+    const index = questions.value.findIndex((item) => item.id === current.id);
+    if (index !== -1) questions.value.splice(index, 1, res.data.data);
+    saveState.value = "saved";
+    return true;
   } catch (e) {
     error.value = firstError(e);
-  } finally {
-    busyId.value = null;
+    saveState.value = "";
+    return false;
   }
 };
+/** Saves the open card when it has changed → true when the API has the latest version. */
+const saveEdit = () => {
+  clearTimeout(saveTimer);
+  return (saving = saving.then(saveNow));
+};
+
+// Typing: save a moment after the last change, only when the question is complete (no red messages while typing)
+watch(
+  () => editing.value?.form,
+  () => {
+    clearTimeout(saveTimer);
+    if (editing.value) saveTimer = setTimeout(() => editFields.value[0]?.isReady() && saveEdit(), SAVE_DELAY);
+  },
+  { deep: true },
+);
+
+// Leaving the card (focus goes outside it): save straight away
+const leaveCard = (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget) && editFields.value[0]?.isReady()) saveEdit();
+};
+
+/** "Done" (or before opening another card): saves and closes. Stays open and shows why when something is missing. */
+const finishEdit = async () => {
+  if (!editing.value) return true;
+  if (!editFields.value[0]?.check() || !(await saveEdit())) return false;
+  editing.value = null;
+  saveState.value = "";
+  return true;
+};
+
+const startEdit = async (question) => {
+  if (!(await finishEdit())) return;
+  const form = structuredClone(toRaw(question));
+  lastSaved = JSON.stringify(toSave(form));
+  editing.value = { id: question.id, form };
+  await nextTick();
+  editFields.value[0]?.focus();
+};
+
+// Ctrl / ⌘ + Enter in an open card: done, then on to the new question
+const finishAndNext = async () => {
+  if (await finishEdit()) newFields.value?.focus();
+};
+
+onBeforeUnmount(() => editFields.value[0]?.isReady() && saveEdit());
+
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const addShortcut = isMac ? "⌘ + Enter" : "Ctrl + Enter";
 
 const duplicate = async (question) => {
   busyId.value = question.id;
@@ -156,6 +215,10 @@ const remove = async (question) => {
   const ok = await showDialog({ title: t("Delete this question?"), icon: "delete", confirmColor: "error", confirmText: t("Delete") });
   if (!ok) return;
   busyId.value = question.id;
+  if (editing.value?.id === question.id) {
+    clearTimeout(saveTimer);
+    editing.value = null;
+  }
   try {
     await api.delete(`admin/questions/${question.id}`, { silent: true });
     questions.value = questions.value.filter((item) => item.id !== question.id);
@@ -301,11 +364,18 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
     <!-- The questions -->
     <VCard v-for="(question, index) in questions" :key="question.id" variant="outlined" class="mb-3" :loading="busyId === question.id">
       <!-- Editing in place -->
-      <VCardText v-if="editing?.id === question.id">
+      <VCardText
+        v-if="editing?.id === question.id"
+        @focusout="leaveCard"
+        @keydown.enter.ctrl.prevent="finishAndNext"
+        @keydown.enter.meta.prevent="finishAndNext"
+      >
         <QuestionFields ref="editFields" v-model="editing.form" />
-        <div class="d-flex flex-wrap gap-2 mt-2">
-          <VBtn color="primary" prepend-icon="tabler-device-floppy" :loading="busyId === question.id" @click="saveEdit">{{ t("Save") }}</VBtn>
-          <VBtn variant="text" @click="editing = null">{{ t("Cancel") }}</VBtn>
+        <div class="d-flex flex-wrap align-center gap-3 mt-2">
+          <VBtn color="primary" prepend-icon="tabler-check" @click="finishEdit">{{ t("Done") }}</VBtn>
+          <span v-if="saveState === 'saving'" class="text-body-2 text-medium-emphasis">{{ t("Saving…") }}</span>
+          <span v-else-if="saveState === 'saved'" class="text-body-2 text-success">{{ t("Saved ✓") }}</span>
+          <span v-else class="text-body-2 text-medium-emphasis">{{ t("Changes save by themselves.") }}</span>
         </div>
       </VCardText>
 
@@ -353,12 +423,15 @@ const enough = computed(() => questions.value.length >= RECOMMENDED_QUESTIONS.mi
 
     <!-- New question: always ready at the bottom -->
     <VCard v-if="canEdit" variant="outlined" class="quiz-step__new">
-      <VCardText>
+      <VCardText @keydown.enter.ctrl.prevent="addQuestion" @keydown.enter.meta.prevent="addQuestion">
         <p class="text-body-1 font-weight-bold mb-2">{{ t("New question") }}</p>
         <QuestionFields ref="newFields" v-model="newForm" />
-        <VBtn color="primary" prepend-icon="tabler-plus" class="mt-2" :loading="isAdding" @click="addQuestion">
-          {{ t("Add question") }}
-        </VBtn>
+        <div class="d-flex flex-wrap align-center gap-3 mt-2">
+          <VBtn color="primary" prepend-icon="tabler-plus" :loading="isAdding" @click="addQuestion">
+            {{ t("Add question") }}
+          </VBtn>
+          <span class="text-body-2 text-medium-emphasis">{{ t("or press {keys}", { keys: addShortcut }) }}</span>
+        </div>
       </VCardText>
     </VCard>
   </div>

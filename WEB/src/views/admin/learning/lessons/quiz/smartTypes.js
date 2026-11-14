@@ -7,7 +7,14 @@
 
 export const WORD_ORDER_PROMPT = "Put the words in order.";
 
-const wordsOf = (sentence) => String(sentence ?? "").trim().split(/\s+/).filter(Boolean);
+/** The question as the API wants it: points as a number, a word order prompt when the hint is empty. */
+export const toSave = (question) => ({
+  ...question,
+  prompt: question.prompt.trim() || (question.type === "word_order" ? WORD_ORDER_PROMPT : ""),
+  points: Number(question.points) || 1,
+});
+
+const wordsOf =(sentence) => String(sentence ?? "").trim().split(/\s+/).filter(Boolean);
 
 /**
  * The sentence → its parts, keeping the wrong word marked when it is still there

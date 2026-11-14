@@ -196,6 +196,22 @@ class QuizBuilderTest extends TestCase
         $this->assertSame(['True', 'False'], Question::find($id)->options->pluck('text')->all());
     }
 
+    /** Auto-save in the builder (T67) sends the open card again after each pause in typing. */
+    public function test_auto_save_many_times_keeps_one_question_with_the_latest_answers(): void
+    {
+        $quiz = $this->makeQuiz();
+        $question = self::questions()['multiple choice'][0];
+        $id = $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", $question)->json('data.id');
+
+        foreach (['She ___ a nurse.', 'She ___ a doctor.', 'She ___ a teacher now.'] as $prompt) {
+            $this->putJson("/api/web/admin/questions/{$id}", [...$question, 'prompt' => $prompt])->assertOk();
+        }
+
+        $this->assertSame(1, Question::count());
+        $this->assertSame('She ___ a teacher now.', Question::find($id)->prompt);
+        $this->assertSame(3, Question::find($id)->options()->count());
+    }
+
     public function test_questions_can_be_reordered_and_deleted(): void
     {
         $quiz = $this->makeQuiz();

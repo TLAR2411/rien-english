@@ -2,6 +2,7 @@
 import AppDialog from "@/components/AppDialog.vue";
 import QuestionFields from "@/views/admin/learning/lessons/quiz/QuestionFields.vue";
 import { emptyQuestion } from "@/views/admin/learning/lessons/quiz/emptyQuestion";
+import { toSave } from "@/views/admin/learning/lessons/quiz/smartTypes";
 
 // Add / edit one question with its answers in a pop-up. The quiz section saves it (emits "save").
 const props = defineProps({
@@ -29,7 +30,7 @@ watch(
 const onSubmit = async (validation) => {
   const { valid } = (await validation) || { valid: true };
   const answersOk = fields.value?.check() ?? true;
-  if (valid && answersOk) emit("save", { ...form.value, points: Number(form.value.points) || 1 });
+  if (valid && answersOk) emit("save", toSave(form.value));
 };
 </script>
 
