@@ -2710,6 +2710,8 @@
   "Line {n}": "Line {n}",
   "Use {max} answers or fewer.": "Use {max} answers or fewer.",
   "Put * before exactly one right answer.": "Put * before exactly one right answer.",
+  "More: explanation, points": "More: explanation, points",
+  "Less": "Less",
   "Add {count} questions": "Add {count} questions",
   "Duplicate": "Duplicate",
   "Why": "Why",

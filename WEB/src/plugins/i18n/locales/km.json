@@ -2724,6 +2724,8 @@
   "Line {n}": "បន្ទាត់ទី {n}",
   "Use {max} answers or fewer.": "ប្រើចម្លើយ {max} ឬតិចជាងនេះ។",
   "Put * before exactly one right answer.": "ដាក់ * មុខចម្លើយត្រឹមត្រូវតែមួយប៉ុណ្ណោះ។",
+  "More: explanation, points": "បន្ថែម៖ ការពន្យល់ ពិន្ទុ",
+  "Less": "បង្រួម",
   "Add {count} questions": "បន្ថែមសំណួរ {count}",
   "Duplicate": "ចម្លង",
   "Why": "មូលហេតុ",

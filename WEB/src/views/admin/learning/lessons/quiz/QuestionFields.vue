@@ -20,12 +20,22 @@ const type = computed(() => findOption(QUESTION_TYPES, form.value.type));
 // Icon cards for the type picker (AppTowRadioIcon)
 const typeCards = QUESTION_TYPES.map((item) => ({ value: item.value, title: item.title, icon: { icon: item.icon, size: 24 } }));
 
-// A new type needs new answers
+// A new type needs new answers (same question object, so "More" stays as it is)
 const changeType = (value) => {
   if (!value || value === form.value.type) return;
-  form.value = { ...form.value, type: value, options: findOption(QUESTION_TYPES, value).newOptions() };
+  form.value.type = value;
+  form.value.options = findOption(QUESTION_TYPES, value).newOptions();
   answerError.value = "";
 };
+
+// "More": explanations and points are hidden until needed; open by themselves when they have something
+const hasMore = (question) =>
+  Boolean(question.explanation?.trim() || question.explanation_km?.trim() || (Number(question.points) || 1) !== 1);
+const isMoreOpen = ref(hasMore(form.value));
+watch(
+  () => form.value,
+  (question) => (isMoreOpen.value = hasMore(question)),
+);
 
 // "Find the error": one part per word of the sentence
 const splitPrompt = () => {
@@ -57,7 +67,14 @@ defineExpose({ check });
         :radio-content="typeCards"
         :grid-column="{ cols: 6, sm: 4, md: true }"
         @update:selected-radio="changeType"
-      />
+      >
+        <template #default="{ item }">
+          <span class="question-fields__type">
+            <VIcon :icon="item.icon.icon" size="18" />
+            {{ t(item.title) }}
+          </span>
+        </template>
+      </AppTowRadioIcon>
       <p class="text-body-2 text-medium-emphasis mt-2 mb-0">{{ t(type.help) }}</p>
     </VCol>
 
@@ -90,15 +107,39 @@ defineExpose({ check });
       <p v-if="answerError" class="text-error text-body-2 mt-1 mb-0">{{ answerError }}</p>
     </VCol>
 
-    <AppLabel title="Explanation" />
-    <VCol cols="12" md="6">
-      <AppTextarea v-model="form.explanation" label="Explanation (English)" rows="2" auto-grow :placeholder="t('Why is this the answer?')" />
+    <VCol cols="12" class="pt-0">
+      <VBtn
+        variant="text"
+        size="small"
+        class="px-1"
+        :append-icon="isMoreOpen ? 'tabler-chevron-up' : 'tabler-chevron-down'"
+        @click="isMoreOpen = !isMoreOpen"
+      >
+        {{ isMoreOpen ? t("Less") : t("More: explanation, points") }}
+      </VBtn>
     </VCol>
-    <VCol cols="12" md="6">
-      <AppTextarea v-model="form.explanation_km" label="Explanation (Khmer)" rows="2" auto-grow />
-    </VCol>
-    <VCol cols="6" sm="3">
-      <AppTextField v-model="form.points" label="Points" type="number" min="1" max="100" />
-    </VCol>
+
+    <template v-if="isMoreOpen">
+      <VCol cols="12" md="6">
+        <AppTextarea v-model="form.explanation" label="Explanation (English)" rows="2" auto-grow :placeholder="t('Why is this the answer?')" />
+      </VCol>
+      <VCol cols="12" md="6">
+        <AppTextarea v-model="form.explanation_km" label="Explanation (Khmer)" rows="2" auto-grow />
+      </VCol>
+      <VCol cols="6" sm="3">
+        <AppTextField v-model="form.points" label="Points" type="number" min="1" max="100" />
+      </VCol>
+    </template>
   </VRow>
 </template>
+
+<style lang="scss" scoped>
+.question-fields__type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+</style>
