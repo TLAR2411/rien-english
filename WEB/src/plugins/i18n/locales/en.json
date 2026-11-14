@@ -2627,5 +2627,11 @@
   "Back to all lessons": "Back to all lessons",
   "Saved to your progress.": "Saved to your progress.",
   "Read the lesson again": "Read the lesson again",
-  "No lessons done yet. Finish a lesson and it shows here.": "No lessons done yet. Finish a lesson and it shows here."
+  "No lessons done yet. Finish a lesson and it shows here.": "No lessons done yet. Finish a lesson and it shows here.",
+  "{done} of {total} lessons done": "{done} of {total} lessons done",
+  "Other levels": "Other levels",
+  "Now · Lesson {n}": "Now · Lesson {n}",
+  "Start lesson": "Start lesson",
+  "You finished every lesson in this level. Well done!": "You finished every lesson in this level. Well done!",
+  "More lessons are coming soon.": "More lessons are coming soon."
 }

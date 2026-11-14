@@ -43,6 +43,10 @@ export const getCertificate = async (code) =>
 /** Student dashboard → { next_lesson, stats, streak, recent } */
 export const getStudentDashboard = async () => (await api.get("student/dashboard")).data.data;
 
+/** The Learn tab: a level's lessons as a path → { levels, level, lessons (state: done | current | todo), done, total } */
+export const getLearningPath = async (level = null) =>
+  (await api.get("student/path", { params: level ? { level } : {} })).data.data;
+
 /** Finished lessons grouped by course → [{ course, level, lessons }] */
 export const getMyLessons = async () => (await api.get("student/my-lessons")).data.data;
 

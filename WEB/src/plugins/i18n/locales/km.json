@@ -2641,5 +2641,11 @@
   "Back to all lessons": "ត្រឡប់ទៅមេរៀនទាំងអស់",
   "Saved to your progress.": "បានរក្សាទុកក្នុងវឌ្ឍនភាពរបស់អ្នក។",
   "Read the lesson again": "អានមេរៀនម្តងទៀត",
-  "No lessons done yet. Finish a lesson and it shows here.": "មិនទាន់មានមេរៀនបានបញ្ចប់នៅឡើយ។ បញ្ចប់មេរៀនមួយ ហើយវានឹងបង្ហាញនៅទីនេះ។"
+  "No lessons done yet. Finish a lesson and it shows here.": "មិនទាន់មានមេរៀនបានបញ្ចប់នៅឡើយ។ បញ្ចប់មេរៀនមួយ ហើយវានឹងបង្ហាញនៅទីនេះ។",
+  "{done} of {total} lessons done": "បានរៀនចប់ {done} ក្នុងចំណោម {total} មេរៀន",
+  "Other levels": "កម្រិតផ្សេងទៀត",
+  "Now · Lesson {n}": "ឥឡូវនេះ · មេរៀនទី {n}",
+  "Start lesson": "ចាប់ផ្តើមមេរៀន",
+  "You finished every lesson in this level. Well done!": "អ្នកបានរៀនចប់គ្រប់មេរៀនក្នុងកម្រិតនេះ។ ល្អណាស់!",
+  "More lessons are coming soon.": "មេរៀនបន្ថែមនឹងមកដល់ឆាប់ៗនេះ។"
 }

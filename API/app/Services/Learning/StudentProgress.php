@@ -4,6 +4,7 @@ namespace App\Services\Learning;
 
 use App\Http\Resources\Learning\Site\LessonCardResource;
 use App\Models\Learning\Lesson;
+use App\Models\Learning\Level;
 use App\Models\Learning\QuizAttempt;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,6 +61,58 @@ class StudentProgress
             ->withExists('quiz')
             ->learningOrder()
             ->first();
+    }
+
+    /**
+     * The Learn tab (T51): one level's lessons as a path, in learning order, each with
+     * `completed_at`, `best_percent`, `passed` and `state` (done / current / todo — "current"
+     * is the first lesson not done yet). Only levels that have lessons are listed.
+     * Shown level: the one asked for ($code), else the student's level, else the first
+     * level with lessons. Returns null when there are no lessons at all.
+     *
+     * @return array{levels: \Illuminate\Support\Collection, level: Level, lessons: EloquentCollection, done: int, total: int}|null
+     */
+    public function path(User $student, ?string $code = null): ?array
+    {
+        $levels = Level::ordered()
+            ->withCount(['lessons' => fn (Builder $q) => $q->visible()])
+            ->get(['levels.id', 'code', 'name', 'name_km'])
+            ->filter(fn (Level $level) => $level->lessons_count > 0)
+            ->values();
+
+        $level = ($code ? $levels->firstWhere('code', $code) : null)
+            ?? $levels->firstWhere('id', $student->level_id)
+            ?? $levels->first();
+        if (! $level) {
+            return null;
+        }
+
+        $lessons = Lesson::visible()
+            ->select(LessonCardResource::COLUMNS)
+            ->whereHas('course', fn (Builder $q) => $q->where('level_id', $level->id))
+            ->with('course.level')
+            ->withExists('quiz')
+            ->learningOrder()
+            ->get();
+
+        $done = $this->completedAt($student, $lessons->modelKeys());
+        $scores = $this->bestScores($student, $lessons->modelKeys());
+        $currentId = $lessons->first(fn (Lesson $lesson) => ! $done->has($lesson->id))?->id;
+
+        $lessons->each(function (Lesson $lesson) use ($done, $scores, $currentId) {
+            $lesson->completed_at = $done->get($lesson->id);
+            $lesson->best_percent = $scores->get($lesson->id)?->best_percent;
+            $lesson->passed = $scores->has($lesson->id) ? (bool) $scores->get($lesson->id)->passed : null;
+            $lesson->state = $lesson->completed_at ? 'done' : ($lesson->id === $currentId ? 'current' : 'todo');
+        });
+
+        return [
+            'levels' => $levels,
+            'level' => $level,
+            'lessons' => $lessons,
+            'done' => $done->count(),
+            'total' => $lessons->count(),
+        ];
     }
 
     /**

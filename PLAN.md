@@ -49,10 +49,10 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 7 | Reading, Listening, Writing, Vocabulary | T31–T35c | 7/7 |
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
-| 10 | Easier student flow (redesign) | T47–T54 | 4/8 |
+| 10 | Easier student flow (redesign) | T47–T54 | 5/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 0/8 |
 
-**Current task:** T51 (T42 waits for the real server)
+**Current task:** T52 (T42 waits for the real server)
 
 ---
 
@@ -335,7 +335,7 @@ Added 2026-11-14 by owner: the student flow is hard to understand. Goal: one web
 - [x] **T48 — New student layout** same clean look as the public site; bottom bar with 4 tabs on phone (Home, Learn, Progress, Me), top bar on computer. No admin-style sidebar or buttons. Includes a first "Me" page (level, placement test, language, log out) because the old top-bar level picker and user menu are gone.
 - [x] **T49 — One lesson page, 3 steps** Learn → Practice → Done on one page; one lesson URL for visitors and students. (Done as: students always use `/student/lessons/<slug>` — the public `/lessons/<slug>` opens it for them; visitors keep the public page for Google.)
 - [x] **T50 — Auto "done" + Next lesson** a lesson is done automatically (quiz passed / practice finished); big "Next lesson" button. Remove "Mark as completed".
-- [ ] **T51 — Learning path (Learn tab)** lessons as a path per level: done ✅, current ▶, next. Levels without lessons are hidden.
+- [x] **T51 — Learning path (Learn tab)** lessons as a path per level: done ✅, current ▶, next. Levels without lessons are hidden.
 - [ ] **T52 — Progress + Me pages** one Progress page (lessons, quiz scores, writing, badges) replaces 4 old pages; Me page (name, level, language, placement test, log out).
 - [ ] **T53 — New Home** one big "Continue" button, streak, today's goal.
 - [ ] **T54 — Clean up** remove old pages, sidebar menu and top-bar level picker; redirects from old URLs; all tests pass.
@@ -531,3 +531,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-14 — T48 — new student layout `layouts/student.vue`: same clean look as the website; computer = top bar with 4 tabs (Home, Learn, Progress, Me), phone = fixed bottom bar (`StudentHeader.vue`, `StudentTabBar.vue`, tabs in `navigation/student/tabs.js` — a tab stays lit on its inner pages); `meta.focus` hides the tabs (for lesson/quiz, T49); all student pages moved to it (certificate print page stays blank); new page `/student/me` (name, email, change level, placement test, website language ខ្មែរ/English, privacy, log out); texts that said "top bar" now say "Me"; checked in Chrome at 390 px and 1280 px — tests: pass (281), build: pass
 - 2026-11-14 — T49 — one lesson page in 3 steps: `/student/lessons/<slug>` (no tabs, `meta.focus`) — 1 Learn (lesson + EN/ខ្មែរ switch + "Next: Practice"), 2 Practice (matching game for vocabulary, writing box for writing, then the quiz — inline `QuizPlayer`, `composables/useLessonQuiz.js`), 3 Done (`LessonDone.vue`: score, %, stars, passed or "almost there", See my answers, Try again); step kept in the address (?step=practice&part=quiz, ?step=done&result=12) so Back and reload work; `LessonStepsBar.vue` (close, title, language, 3 steps); old `/student/quiz/<slug>` and `quizRoute`/`studentQuizRoute` now open the Practice step; logged-in students on the public lesson page are sent to the student lesson page; `WritingTask` emits "written", `WordMatch` emits "checked"; checked in Chrome at 390 px — tests: pass (281), build: pass
 - 2026-11-14 — T50 — lessons are done by themselves: `LessonCompletion` service (one place) — a passed quiz, a sent writing, or the matching game of a vocabulary lesson without a quiz marks the lesson done (`completion` in the reply: date, is_new, streak, new badge / certificates → pop-up); "Finish lesson" only for lessons with nothing to practise; new API `GET student/lessons/{slug}/next` = first unfinished lesson after this one in the same level (then before it, never itself, null when all done) → Done step: big "Next lesson" button with its title, "Try again" + "Read the lesson again" when the quiz is not passed, "Saved to your progress"; "Mark as completed" removed from the lesson page; MotivationTest updated (passing a quiz now finishes the lesson); new `LessonCompletionTest` (6 tests) — tests: pass (287), build: pass
+- 2026-11-14 — T51 — Learn tab is now a path: new API `GET student/path?level=` (`PathController`, `PathRequest`, `StudentProgress::path`) — one level's published lessons in learning order with state done / current (first not done) / todo, best quiz %, levels that have lessons only; shown level = asked for, else the student's level, else the first level with lessons; page `/student/lessons`: level card (progress bar, "x of y lessons done", Change → Me), level chips when more than one level has lessons, the path (green ✓ done with best %, big blue "Now" card with Start lesson, numbered next lessons — any lesson can be opened); new `LearningPathTest` (4 tests) — tests: pass, build: pass

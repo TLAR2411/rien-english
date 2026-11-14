@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Learning\Student\DashboardController;
 use App\Http\Controllers\Api\Learning\Student\LessonProgressController;
 use App\Http\Controllers\Api\Learning\Student\LevelController;
 use App\Http\Controllers\Api\Learning\Student\MyLessonController;
+use App\Http\Controllers\Api\Learning\Student\PathController;
 use App\Http\Controllers\Api\Learning\Student\PlacementController;
 use App\Http\Controllers\Api\Learning\Student\ProgressController;
 use App\Http\Controllers\Api\Learning\Student\QuizAttemptController;
@@ -29,6 +30,8 @@ Route::post('placement', [PlacementController::class, 'submit'])
 Route::get('achievements', [AchievementController::class, 'index']);
 Route::get('certificates/{code}', [AchievementController::class, 'certificate']);
 
+// The Learn tab: a level's lessons as a path (done, current, next)
+Route::get('path', PathController::class);
 Route::get('my-lessons', [MyLessonController::class, 'index']);
 Route::get('progress', ProgressController::class);
 Route::post('lessons/{lesson}/complete', [LessonProgressController::class, 'complete'])->middleware('throttle:30,1');
