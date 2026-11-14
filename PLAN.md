@@ -49,10 +49,10 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 7 | Reading, Listening, Writing, Vocabulary | T31–T35c | 7/7 |
 | 8 | Khmer/English, Google sign-in, polish, launch | T36–T42 | 5/7 (T37 skipped) |
 | 9 | (Later) Paid courses | T43–T46 | 0/4 |
-| 10 | Easier student flow (redesign) | T47–T54 | 2/8 |
+| 10 | Easier student flow (redesign) | T47–T54 | 3/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 0/8 |
 
-**Current task:** T49 (T42 waits for the real server)
+**Current task:** T50 (T42 waits for the real server)
 
 ---
 
@@ -333,7 +333,7 @@ Added 2026-11-14 by owner: the student flow is hard to understand. Goal: one web
 - [x] **T47 — Mockup first** clickable phone screens of the new flow (Home, Learn path, lesson in 3 steps, Progress, Me). Owner checks it (and shows real students) before any code.
   - ✅ Done when: owner approves the mockup.
 - [x] **T48 — New student layout** same clean look as the public site; bottom bar with 4 tabs on phone (Home, Learn, Progress, Me), top bar on computer. No admin-style sidebar or buttons. Includes a first "Me" page (level, placement test, language, log out) because the old top-bar level picker and user menu are gone.
-- [ ] **T49 — One lesson page, 3 steps** Learn → Practice → Done on one page; one lesson URL for visitors and students.
+- [x] **T49 — One lesson page, 3 steps** Learn → Practice → Done on one page; one lesson URL for visitors and students. (Done as: students always use `/student/lessons/<slug>` — the public `/lessons/<slug>` opens it for them; visitors keep the public page for Google.)
 - [ ] **T50 — Auto "done" + Next lesson** a lesson is done automatically (quiz passed / practice finished); big "Next lesson" button. Remove "Mark as completed".
 - [ ] **T51 — Learning path (Learn tab)** lessons as a path per level: done ✅, current ▶, next. Levels without lessons are hidden.
 - [ ] **T52 — Progress + Me pages** one Progress page (lessons, quiz scores, writing, badges) replaces 4 old pages; Me page (name, level, language, placement test, log out).
@@ -529,3 +529,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-13 — T42 (code part, not ticked yet) — launch: privacy policy page `/privacy` (English + Khmer, `constants/privacyPolicy.js`, contact `VITE_CONTACT_EMAIL`), link in the site footer and under "Sign up", in the sitemap; `php artisan backup:database` (mysqldump → `storage/app/private/backups/db-….sql.gz`, password in a private temp file, old copies deleted after `BACKUP_KEEP_DAYS`); scheduler: backup nightly 02:00, `passport:purge` daily, `queue:work` every minute (`QUEUE_FROM_SCHEDULER`); HTTPS links forced in production; CORS from `CORS_ALLOWED_ORIGINS` (localhost only outside production); `php artisan app:launch-check` (debug, HTTPS, CORS, mail, queue, cache, AI driver, database, roles, admin, Passport, storage link, WebP, backups, mysqldump, content); `API/.env.production.example`, `WEB/.env.production.example`, `DEPLOY.md` (server, Nginx, HTTPS, cron, backups, Google Search Console) — tests: pass (281), build: pass — waiting for deploy to the real server
 - 2026-11-14 — T47 — student flow mockup approved by owner: 7 phone screens (Home, Learn path, Progress, Me; lesson in 3 steps Learn → Practice → Done), https://claude.ai/artifact/M4oV834Sqdb9q4Ax2dfLXi; added Phase 10 (T47–T54) and Phase 11 lesson builder (T55–T62, mockup https://claude.ai/artifact/U1mPFR9xVbW42Zwoy2h7pA waiting for approval) — no code changed — tests: pass
 - 2026-11-14 — T48 — new student layout `layouts/student.vue`: same clean look as the website; computer = top bar with 4 tabs (Home, Learn, Progress, Me), phone = fixed bottom bar (`StudentHeader.vue`, `StudentTabBar.vue`, tabs in `navigation/student/tabs.js` — a tab stays lit on its inner pages); `meta.focus` hides the tabs (for lesson/quiz, T49); all student pages moved to it (certificate print page stays blank); new page `/student/me` (name, email, change level, placement test, website language ខ្មែរ/English, privacy, log out); texts that said "top bar" now say "Me"; checked in Chrome at 390 px and 1280 px — tests: pass (281), build: pass
+- 2026-11-14 — T49 — one lesson page in 3 steps: `/student/lessons/<slug>` (no tabs, `meta.focus`) — 1 Learn (lesson + EN/ខ្មែរ switch + "Next: Practice"), 2 Practice (matching game for vocabulary, writing box for writing, then the quiz — inline `QuizPlayer`, `composables/useLessonQuiz.js`), 3 Done (`LessonDone.vue`: score, %, stars, passed or "almost there", See my answers, Try again); step kept in the address (?step=practice&part=quiz, ?step=done&result=12) so Back and reload work; `LessonStepsBar.vue` (close, title, language, 3 steps); old `/student/quiz/<slug>` and `quizRoute`/`studentQuizRoute` now open the Practice step; logged-in students on the public lesson page are sent to the student lesson page; `WritingTask` emits "written", `WordMatch` emits "checked"; checked in Chrome at 390 px — tests: pass (281), build: pass

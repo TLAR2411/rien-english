@@ -15,6 +15,8 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+// "checked": the answers were graded (the lesson page then lets the student go on)
+const emit = defineEmits(["checked"]);
 
 const game = ref(null);
 const isLoading = ref(true);
@@ -88,6 +90,7 @@ const check = async () => {
       props.lesson.slug,
       pairs.value.map((pair) => ({ word_id: pair.wordId, token: pair.token })),
     );
+    emit("checked", result.value);
   } catch (e) {
     const response = e?.response?.data;
     error.value = response?.message ?? t("Something went wrong. Please try again.");

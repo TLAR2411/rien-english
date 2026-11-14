@@ -1,132 +1,293 @@
 <script setup>
+import LessonDone from "@/components/learning/student/lesson/LessonDone.vue";
+import LessonStepsBar from "@/components/learning/student/lesson/LessonStepsBar.vue";
 import LessonView from "@/components/learning/student/LessonView.vue";
-import WritingTask from "@/components/learning/student/WritingTask.vue";
+import QuizPlayer from "@/components/learning/student/QuizPlayer.vue";
 import WordMatch from "@/components/learning/student/WordMatch.vue";
+import WritingTask from "@/components/learning/student/WritingTask.vue";
+import { useLessonQuiz } from "@/composables/useLessonQuiz";
 import { useLessonReader } from "@/composables/useLessonReader";
-import { quizRoute } from "@/utils/siteRoutes";
+import { getQuizResult } from "@/services/site";
 import { studentLessonsRoute } from "@/utils/studentRoutes";
 
 /**
- * Read a lesson inside the student system (side menu stays): Khmer/English
- * switch, examples with sound, "Take the quiz" and "Mark as completed".
- * Shared logic: composables/useLessonReader.js.
+ * One lesson in the student system, in 3 steps on one page (no tabs: meta.focus):
+ *   1 Learn    — the lesson (Khmer / English switch, examples with sound)
+ *   2 Practice — what the lesson has, in this order: matching game (vocabulary),
+ *                writing (writing lessons), quiz
+ *   3 Done     — the result
+ * The step is in the address (?step=practice&part=quiz, ?step=done&result=12),
+ * so the Back button and a page reload keep the student where they were.
  */
 definePage({
   meta: {
     title: "Lesson",
     layout: "student",
     requiresAuth: true,
+    focus: true,
   },
 });
 
 const route = useRoute();
-const {
-  lesson,
-  notFound,
-  language,
-  hasKhmer,
-  isStudent,
-  isSaving,
-  markCompleted,
-  completedDate,
-} = useLessonReader(() => route.params.slug);
+const router = useRouter();
+const { t } = useI18n({ useScope: "global" });
+
+const slug = computed(() => route.params.slug);
+const { lesson, notFound, language, hasKhmer, isSaving, markCompleted, completedDate } = useLessonReader(slug);
+
+// ---- Practice: what this lesson has ----
+const activities = computed(() => {
+  const item = lesson.value;
+  if (!item) return [];
+  return [
+    ...(item.skill === "vocabulary" && (item.words?.length ?? 0) >= 3 ? [{ key: "match", title: "Matching game" }] : []),
+    ...(item.skill === "writing" ? [{ key: "write", title: "Your writing" }] : []),
+    ...(item.quiz ? [{ key: "quiz", title: "Quiz" }] : []),
+  ];
+});
+const hasPractice = computed(() => activities.value.length > 0);
+
+// ---- Where we are (from the address) ----
+const step = computed(() => (["practice", "done"].includes(route.query.step) ? route.query.step : "learn"));
+const part = computed(() => activities.value.find((item) => item.key === route.query.part) ?? activities.value[0] ?? null);
+const partIndex = computed(() => activities.value.indexOf(part.value));
+const nextPart = computed(() => activities.value[partIndex.value + 1] ?? null);
+
+const stepTo = (name, query = {}) => ({
+  name: "student-lessons-slug",
+  params: { slug: slug.value },
+  query: name === "learn" ? {} : { step: name, ...query },
+});
+
+const steps = computed(() => [
+  { key: "learn", title: t("Learn"), state: step.value === "learn" ? "current" : "done", to: stepTo("learn") },
+  ...(hasPractice.value
+    ? [{
+        key: "practice",
+        title: t("Practice"),
+        state: step.value === "practice" ? "current" : step.value === "done" ? "done" : "todo",
+        to: stepTo("practice"),
+      }]
+    : []),
+  { key: "done", title: t("Done"), state: step.value === "done" ? "current" : "todo", to: null },
+]);
+
+const barTitle = computed(() =>
+  [lesson.value?.title_en, lesson.value?.course?.level?.code].filter(Boolean).join(" · "),
+);
+
+// After a practice part: the next part, or the result
+const afterPart = (from) =>
+  nextPart.value ? stepTo("practice", { part: nextPart.value.key }) : stepTo("done", { from });
+
+// ---- Practice: quiz ----
+const lessonQuiz = useLessonQuiz(slug);
+const { quiz, notFound: quizMissing, answers, startedAt, isSubmitting } = lessonQuiz;
+watch(
+  () => step.value === "practice" && part.value?.key === "quiz" && slug.value,
+  (needed) => needed && lessonQuiz.load(),
+  { immediate: true },
+);
+const submitQuiz = async () => {
+  const result = await lessonQuiz.submit();
+  if (result) router.replace(stepTo("done", { result: result.id }));
+};
+
+// ---- Practice: matching game / writing — the student can go on once done ----
+const partDone = ref(false);
+watch(() => [step.value, part.value?.key], () => (partDone.value = false));
+
+// ---- Done: the quiz result ----
+const result = ref(null);
+watch(
+  () => (step.value === "done" ? route.query.result : null),
+  async (id) => {
+    result.value = null;
+    if (!id) return;
+    try {
+      result.value = await getQuizResult(id);
+    } catch {
+      result.value = null;
+    }
+  },
+  { immediate: true },
+);
+const doneActivity = computed(() => (route.query.result ? "quiz" : route.query.from ?? null));
+
+// A lesson with nothing to practise: "Finish lesson" marks it done and shows Done
+const finishLesson = async () => {
+  if (!lesson.value.completed_at) await markCompleted();
+  router.push(stepTo("done"));
+};
 </script>
 
 <template>
-  <section>
-    <div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
-      <VBtn
-        :to="studentLessonsRoute()"
-        variant="text"
-        prepend-icon="tabler-arrow-left"
-        class="ms-n3"
+  <section class="lesson-steps">
+    <template v-if="lesson">
+      <LessonStepsBar
+        v-model:language="language"
+        :title="barTitle"
+        :steps="steps"
+        :close-to="studentLessonsRoute()"
+        :show-language="step === 'learn' && hasKhmer"
+      />
+
+      <!-- 1. Learn -->
+      <LessonView
+        v-if="step === 'learn'"
+        :lesson="lesson"
+        :language="language"
+        :fit-screen="false"
+        :show-transcript="lesson.quiz_taken"
+        reportable
       >
-        {{ $t("All lessons") }}
-      </VBtn>
+        <div class="lesson-next">
+          <RouterLink v-if="hasPractice" :to="stepTo('practice')" class="site-btn lesson-next__btn">
+            {{ $t("Next: Practice") }}
+            <VIcon icon="tabler-arrow-right" size="20" />
+          </RouterLink>
+          <button v-else type="button" class="site-btn lesson-next__btn" :disabled="isSaving" @click="finishLesson">
+            {{ $t("Finish lesson") }}
+            <VIcon icon="tabler-check" size="20" />
+          </button>
+        </div>
+      </LessonView>
 
-      <!-- Khmer explanation switch -->
-      <!-- <VBtnToggle
-        v-if="hasKhmer"
-        v-model="language"
-        mandatory
-        density="comfortable"
-        color="primary"
-        variant="outlined"
-        divided
-        :aria-label="$t('Explanation language')"
-      >
-        <VBtn value="en">English</VBtn>
-        <VBtn value="km">ខ្មែរ</VBtn>
-      </VBtnToggle> -->
-    </div>
+      <!-- 2. Practice -->
+      <div v-else-if="step === 'practice' && part" class="lesson-practice">
+        <p v-if="activities.length > 1" class="lesson-practice__part">
+          {{ $t("{n} of {total}", { n: partIndex + 1, total: activities.length }) }} · {{ $t(part.title) }}
+        </p>
 
-    <LessonView
-      v-if="lesson"
-      :lesson="lesson"
-      :language="language"
-      :fit-screen="false"
-      :show-transcript="lesson.quiz_taken"
-      reportable
-    >
-      <template v-if="lesson.quiz || isStudent" #default>
-        <!-- Writing lesson: write and send to the teacher -->
-        <WritingTask v-if="lesson.skill === 'writing'" :lesson="lesson" class="mb-8" />
-        <!-- Vocabulary lesson: matching game -->
-        <WordMatch v-if="lesson.skill === 'vocabulary'" :lesson="lesson" :khmer="language === 'km'" class="mb-8" />
-        <VCard v-if="lesson.quiz" variant="tonal" color="primary" class="mb-6">
-          <VCardText>
-            <h2 class="text-h5 font-weight-bold text-high-emphasis mb-1">
-              {{ $t("Check what you learned") }}
-            </h2>
-            <p class="text-body-1 text-medium-emphasis mb-4">
-              {{
-                $t("{count} questions", {
-                  count: lesson.quiz.questions_count ?? 0,
-                })
-              }}
-              ·
-              {{ $t("Pass score {score}%", { score: lesson.quiz.pass_score }) }}
-            </p>
-            <VBtn :to="quizRoute(lesson.slug)" color="primary" variant="flat">{{
-              $t("Take the quiz")
-            }}</VBtn>
-          </VCardText>
-        </VCard>
-
-        <template v-if="isStudent">
-          <p
-            v-if="lesson.completed_at"
-            class="d-inline-flex align-center gap-2 text-success font-weight-medium mb-0"
-          >
-            <VIcon icon="tabler-circle-check-filled" size="22" />
-            {{ $t("Completed on {date}", { date: completedDate }) }}
+        <template v-if="part.key === 'quiz'">
+          <QuizPlayer
+            v-if="quiz"
+            v-model:answers="answers"
+            :quiz="quiz"
+            :started-at="startedAt"
+            :submitting="isSubmitting"
+            reportable
+            @submit="submitQuiz"
+          />
+          <p v-else-if="quizMissing" class="lesson-practice__empty">
+            {{ $t("This lesson has no quiz yet, or it is not published.") }}
           </p>
-          <VBtn
-            v-else
-            variant="outlined"
-            color="success"
-            prepend-icon="tabler-check"
-            :loading="isSaving"
+          <VProgressLinear v-else indeterminate color="primary" />
+        </template>
+
+        <template v-else>
+          <WordMatch
+            v-if="part.key === 'match'"
+            :lesson="lesson"
+            :khmer="language === 'km'"
+            @checked="partDone = true"
+          />
+          <WritingTask v-else-if="part.key === 'write'" :lesson="lesson" @written="partDone = true" />
+
+          <div v-if="partDone" class="lesson-next">
+            <RouterLink :to="afterPart(part.key)" class="site-btn lesson-next__btn">
+              {{ nextPart ? $t("Next: {name}", { name: $t(nextPart.title) }) : $t("See my result") }}
+              <VIcon icon="tabler-arrow-right" size="20" />
+            </RouterLink>
+          </div>
+        </template>
+      </div>
+
+      <!-- 3. Done -->
+      <LessonDone
+        v-else-if="step === 'done'"
+        :lesson="lesson"
+        :result="result"
+        :activity="doneActivity"
+        :retry-to="stepTo('practice', { part: 'quiz' })"
+      >
+        <p v-if="lesson.completed_at" class="lesson-completed">
+          <VIcon icon="tabler-circle-check-filled" size="20" />
+          {{ $t("Completed on {date}", { date: completedDate }) }}
+        </p>
+        <template #actions>
+          <button
+            v-if="!lesson.completed_at"
+            type="button"
+            class="site-btn"
+            :disabled="isSaving"
             @click="markCompleted"
           >
+            <VIcon icon="tabler-check" size="20" />
             {{ $t("Mark as completed") }}
-          </VBtn>
+          </button>
+          <RouterLink :to="studentLessonsRoute()" class="site-btn" :class="{ 'site-btn--ghost': !lesson.completed_at }">
+            {{ $t("Back to all lessons") }}
+          </RouterLink>
         </template>
-      </template>
-    </LessonView>
+      </LessonDone>
+    </template>
 
-    <VCard v-else-if="notFound">
-      <VCardText class="text-center py-10">
-        <h1 class="text-h5 font-weight-bold mb-2">
-          {{ $t("Lesson not found") }}
-        </h1>
-        <p class="text-body-1 text-medium-emphasis mb-6">
-          {{ $t("This lesson does not exist or is not published yet.") }}
-        </p>
-        <VBtn :to="studentLessonsRoute()">{{ $t("See all lessons") }}</VBtn>
-      </VCardText>
-    </VCard>
+    <div v-else-if="notFound" class="lesson-missing">
+      <h1 class="site-h2">{{ $t("Lesson not found") }}</h1>
+      <p class="site-lead">{{ $t("This lesson does not exist or is not published yet.") }}</p>
+      <RouterLink :to="studentLessonsRoute()" class="site-btn">{{ $t("See all lessons") }}</RouterLink>
+    </div>
 
     <VProgressLinear v-else indeterminate color="primary" />
   </section>
 </template>
+
+<style lang="scss" scoped>
+.lesson-next {
+  display: flex;
+  justify-content: center;
+  padding-block: 8px 24px;
+}
+
+.lesson-next__btn {
+  width: 100%;
+  max-width: 420px;
+  min-height: 52px;
+}
+
+.lesson-practice {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.lesson-practice__part {
+  margin-block-end: 16px !important;
+  color: var(--rien-grey);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lesson-practice__empty {
+  padding-block: 40px;
+  color: var(--rien-grey);
+  text-align: center;
+}
+
+.lesson-completed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #15803d;
+  font-weight: 500;
+}
+
+.site-btn--ghost {
+  border: 1.5px solid var(--rien-line);
+  background: #fff;
+  color: var(--rien-ink) !important;
+
+  &:hover {
+    background: var(--rien-bg-alt);
+  }
+}
+
+.lesson-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-block: 48px;
+  text-align: center;
+}
+</style>

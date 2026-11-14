@@ -21,15 +21,23 @@ definePage({
 });
 
 const route = useRoute();
+const router = useRouter();
 const { t } = useI18n({ useScope: "global" });
 
 const { lesson, notFound, language, hasKhmer, isLoggedIn, isStudent, isSaving, markCompleted, completedDate } =
   useLessonReader(() => route.params.slug);
 
+// Students learn inside their own system: the same lesson opens there (Learn → Practice → Done)
+watch(
+  isStudent,
+  (student) => student && router.replace(studentLessonRoute(route.params.slug)),
+  { immediate: true },
+);
+
 // Take the quiz: a visitor signs up first, then comes back to this quiz
 const quizLink = computed(() => {
   const quiz = quizRoute(lesson.value.slug);
-  return isLoggedIn.value ? quiz : signUpRoute(quiz.path);
+  return isLoggedIn.value ? quiz : signUpRoute(router.resolve(quiz).fullPath);
 });
 
 // Writing / matching game: students do it inside their system; a visitor signs up first

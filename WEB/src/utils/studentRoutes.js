@@ -13,8 +13,12 @@ export const studentDashboardRoute = () => ({ name: "student-dashboard" });
 
 export const myLessonsRoute = () => ({ name: "student-my-lessons" });
 
-/** Take a lesson's quiz: /student/quiz/present-simple */
-export const studentQuizRoute = (slug) => ({ name: "student-quiz-slug", params: { slug } });
+/** Take a lesson's quiz: the lesson's Practice step (/student/lessons/present-simple?step=practice&part=quiz) */
+export const studentQuizRoute = (slug) => ({
+  name: "student-lessons-slug",
+  params: { slug },
+  query: { step: "practice", part: "quiz" },
+});
 
 /** One quiz result (also old ones): /student/quiz-results/12 */
 export const quizResultRoute = (id) => ({ name: "student-quiz-results-id", params: { id } });

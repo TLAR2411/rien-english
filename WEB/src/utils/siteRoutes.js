@@ -14,8 +14,8 @@ export const privacyRoute = () => ({ path: "/privacy" });
 /** One lesson's page: /lessons/present-simple */
 export const lessonRoute = (slug) => ({ path: `/lessons/${slug}` });
 
-/** A lesson's quiz. Needs login (T25 builds the quiz page). */
-export const quizRoute = (slug) => ({ path: `/student/quiz/${slug}` });
+/** A lesson's quiz (the Practice step of the student lesson page). Needs login. */
+export const quizRoute = (slug) => ({ path: `/student/lessons/${slug}`, query: { step: "practice", part: "quiz" } });
 
 export const loginRoute = (redirect = null) => ({
   name: "login",

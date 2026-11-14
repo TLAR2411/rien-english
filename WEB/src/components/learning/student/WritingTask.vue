@@ -31,7 +31,11 @@ const submissions = ref([]);
 const sample = ref(props.sampleAnswer);
 const writingAgain = ref(false);
 
+// "written": the student has sent this writing at least once (the lesson page then lets them go on)
+const emit = defineEmits(["written"]);
+
 const latest = computed(() => submissions.value[0] ?? null);
+watch(latest, (value) => value && emit("written", value));
 const mode = computed(() => {
   if (props.preview || !latest.value || writingAgain.value) return "write";
   return latest.value.status === "pending" ? "waiting" : "reviewed";
