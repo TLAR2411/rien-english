@@ -61,9 +61,10 @@ Route::delete('words/{word}', [SavedWordController::class, 'destroy'])->middlewa
 Route::get('words/review', [WordReviewController::class, 'show']);
 Route::post('words/{word}/review', [WordReviewController::class, 'answer'])->middleware('throttle:120,1');
 
-// Connect Telegram (Me): a one-time link to the bot, status, disconnect
+// Connect Telegram (Me): a one-time link to the bot, status, daily reminder on / off, disconnect
 Route::get('telegram', [TelegramController::class, 'show']);
 Route::post('telegram/link', [TelegramController::class, 'link'])->middleware('throttle:10,1');
+Route::put('telegram/reminders', [TelegramController::class, 'reminders'])->middleware('throttle:30,1');
 Route::delete('telegram', [TelegramController::class, 'destroy']);
 
 // My Quizzes: the student's own attempts and old results

@@ -14,6 +14,10 @@ Schedule::command('backup:database')->dailyAt(config('backup.daily_at'))->withou
 // Delete old login tokens (expired / logged out) so the table stays small
 Schedule::command('passport:purge')->daily();
 
+// Daily reminder on Telegram (T73): checked every 5 minutes, sent once the time in
+// Admin → Settings has come; at most one message a day to each student
+Schedule::command('reminders:telegram')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
 // Background jobs (the AI writing check): run them every minute.
 // A server with Supervisor can run `php artisan queue:work` instead (QUEUE_FROM_SCHEDULER=false).
 if (config('queue.from_scheduler')) {

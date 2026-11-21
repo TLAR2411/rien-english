@@ -1,4 +1,4 @@
-import { createTelegramLink, disconnectTelegram, getTelegramStatus } from "@/services/site";
+import { createTelegramLink, disconnectTelegram, getTelegramStatus, setTelegramReminders } from "@/services/site";
 
 const CHECK_EVERY_MS = 3000;
 const WAIT_AT_MOST_MS = 3 * 60 * 1000;
@@ -9,6 +9,7 @@ const WAIT_AT_MOST_MS = 3 * 60 * 1000;
  * Telegram at once (phones block windows opened after waiting for the API).
  * While the student is in Telegram, the status is checked every few seconds
  * (and when they come back to this tab) until it says "connected".
+ * Connected: the daily reminder switch (T73).
  */
 export function useTelegramConnect() {
   const status = ref(null); // { enabled, connected, connected_at, bot_username }
@@ -83,6 +84,17 @@ export function useTelegramConnect() {
     startWaiting();
   };
 
+  /** Daily reminder on / off (the switch moves at once; back if the API says no). */
+  const setReminders = async (on) => {
+    const before = status.value.reminders;
+    status.value = { ...status.value, reminders: on };
+    try {
+      status.value = await setTelegramReminders(on);
+    } catch {
+      status.value = { ...status.value, reminders: before };
+    }
+  };
+
   const disconnect = async () => {
     isBusy.value = true;
     try {
@@ -105,5 +117,5 @@ export function useTelegramConnect() {
     document.removeEventListener("visibilitychange", onVisible);
   });
 
-  return { status, link, isEnabled, isConnected, isWaiting, isBusy, open, disconnect };
+  return { status, link, isEnabled, isConnected, isWaiting, isBusy, open, setReminders, disconnect };
 }

@@ -17,15 +17,19 @@ class TelegramBotApi
         return filled(config('services.telegram_student.token')) && filled(config('services.telegram_student.username'));
     }
 
-    /** A text message to one chat. False when Telegram said no (e.g. the student blocked the bot). */
-    public function sendMessage(string $chatId, string $text): bool
+    /**
+     * A text message to one chat. False when Telegram said no (e.g. the student blocked the bot).
+     * $button = ['text' => …, 'url' => …]: one link button under the message (Telegram needs an https URL).
+     */
+    public function sendMessage(string $chatId, string $text, ?array $button = null): bool
     {
-        return $this->call('sendMessage', [
+        return $this->call('sendMessage', array_filter([
             'chat_id' => $chatId,
             'text' => $text,
             'parse_mode' => 'HTML',
             'disable_web_page_preview' => true,
-        ]) !== null;
+            'reply_markup' => $button ? ['inline_keyboard' => [[$button]]] : null,
+        ])) !== null;
     }
 
     /** New messages for the bot (local testing without a webhook). */

@@ -40,14 +40,17 @@ class StudentBot
         ],
     ];
 
-    public function __construct(private TelegramBotApi $api) {}
+    public function __construct(private TelegramBotApi $api, private DailyReminder $reminder) {}
 
     public function isEnabled(): bool
     {
         return $this->api->isConfigured();
     }
 
-    /** What Me shows: is the bot set up, is this student connected. */
+    /**
+     * What Me shows: is the bot set up, is this student connected,
+     * and the daily reminder (T73): the student's switch, on for everyone, the time.
+     */
     public function status(User $student): array
     {
         return [
@@ -55,7 +58,16 @@ class StudentBot
             'connected' => filled($student->telegram_chat_id),
             'connected_at' => $student->telegram_connected_at,
             'bot_username' => $this->isEnabled() ? config('services.telegram_student.username') : null,
+            'reminders' => (bool) ($student->telegram_reminders ?? true),
+            'reminders_on' => $this->reminder->isOn(),
+            'reminder_time' => $this->reminder->time(),
         ];
+    }
+
+    /** Me → "Daily reminder" switch. */
+    public function setReminders(User $student, bool $on): void
+    {
+        $student->forceFill(['telegram_reminders' => $on])->saveQuietly();
     }
 
     /** A one-time link that opens the bot; pressing Start there connects this student. */

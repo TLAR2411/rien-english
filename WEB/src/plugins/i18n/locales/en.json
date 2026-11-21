@@ -2809,5 +2809,8 @@
   "Disconnect": "Disconnect",
   "Connected. You get a short reminder on days you have not learned yet.": "Connected. You get a short reminder on days you have not learned yet.",
   "Press Start in Telegram, then come back here.": "Press Start in Telegram, then come back here.",
-  "Get a short reminder on days you have not learned yet.": "Get a short reminder on days you have not learned yet."
+  "Get a short reminder on days you have not learned yet.": "Get a short reminder on days you have not learned yet.",
+  "Daily reminder": "Daily reminder",
+  "At {time}, only on days you have not learned yet.": "At {time}, only on days you have not learned yet.",
+  "Reminders are paused for now.": "Reminders are paused for now."
 }

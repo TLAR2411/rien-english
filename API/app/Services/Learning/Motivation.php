@@ -12,10 +12,20 @@ use Illuminate\Support\Facades\DB;
  * so nothing extra is saved and the streak updates as soon as they learn.
  *
  * A learning day = a day (app timezone, Asia/Phnom_Penh) with at least one of:
- * a finished lesson, a quiz, a writing sent, a matching game.
+ * a finished lesson, a quiz, a writing sent, a matching game, a mistake practice, a word review.
  */
 class Motivation
 {
+    /** What counts as learning: table => its date column. */
+    private const LEARNING = [
+        'lesson_progress' => 'completed_at',
+        'quiz_attempts' => 'finished_at',
+        'writing_submissions' => 'created_at',
+        'word_match_attempts' => 'created_at',
+        'mistake_practices' => 'created_at',
+        'word_reviews' => 'created_at',
+    ];
+
     /**
      * current:    days in a row up to today (or up to yesterday, if today is not done yet)
      * best:       the longest run of days in a row
@@ -91,25 +101,42 @@ class Motivation
     {
         $since = CarbonImmutable::today()->subDays(config('learning.motivation.streak_window_days'));
 
-        $sources = [
-            ['lesson_progress', 'completed_at'],
-            ['quiz_attempts', 'finished_at'],
-            ['writing_submissions', 'created_at'],
-            ['word_match_attempts', 'created_at'],
-            ['mistake_practices', 'created_at'],
-            ['word_reviews', 'created_at'],
-        ];
-
-        $union = collect($sources)
-            ->map(fn (array $source) => DB::table($source[0])
-                ->selectRaw("DATE({$source[1]}) as day")
+        $union = collect(self::LEARNING)
+            ->map(fn (string $column, string $table) => DB::table($table)
+                ->selectRaw("DATE({$column}) as day")
                 ->where('user_id', $student->id)
-                ->where($source[1], '>=', $since))
+                ->where($column, '>=', $since))
             ->reduce(fn ($all, $query) => $all ? $all->union($query) : $query);
 
         return DB::query()->fromSub($union, 'days')->distinct()->orderByDesc('day')->pluck('day')
             ->map(fn ($day) => substr((string) $day, 0, 10))
             ->values();
+    }
+
+    /**
+     * Which of these students learned something today (app timezone).
+     *
+     * @param  array<int, int>  $studentIds
+     * @return array<int, int> the ids that learned today
+     */
+    public function learnedToday(array $studentIds): array
+    {
+        if (! $studentIds) {
+            return [];
+        }
+
+        $today = CarbonImmutable::today();
+
+        return collect(self::LEARNING)
+            ->flatMap(fn (string $column, string $table) => DB::table($table)
+                ->whereIn('user_id', $studentIds)
+                ->where($column, '>=', $today)
+                ->distinct()
+                ->pluck('user_id'))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /** Longest run of days in a row in a list of 'Y-m-d' dates. */

@@ -52,9 +52,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
-| 13 | Learn more, come back daily | T69–T73 | 4/5 |
+| 13 | Learn more, come back daily | T69–T73 | 5/5 |
 
-**Current task:** T73 — Daily reminder on Telegram. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
+**Current task:** T42 — Launch checklist (waits for the real server). Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -390,7 +390,7 @@ Added 2026-11-21 by owner: three ideas so students learn from their own mistakes
   - ✅ Done when: a word answered "I knew it" waits longer each time, "I forgot" brings it back tomorrow; Feature tests.
 - [x] **T72 — Connect Telegram** *(reopened 2026-11-21 by owner: bot @RienEnglishBot)* in Me, "Connect Telegram" opens our bot with a one-time code; the bot links the chat to the student. The student can disconnect. The bot token stays in `.env`.
   - ✅ Done when: a student connects and disconnects; a wrong or old code does nothing; tests never call the real Telegram.
-- [ ] **T73 — Daily reminder on Telegram** once a day (scheduler, the hour is set in config) students who connected Telegram and have not learned today get one short message: streak, words to review, a link to continue. The student can turn reminders off in Me. Never more than one message a day.
+- [x] **T73 — Daily reminder on Telegram** once a day (scheduler, the hour is set in config) students who connected Telegram and have not learned today get one short message: streak, words to review, a link to continue. The student can turn reminders off in Me. Never more than one message a day.
   - ✅ Done when: only the right students get a message, only once a day; Feature tests with a fake Telegram.
 
 ---
@@ -598,3 +598,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-21 — T72, T73 — skipped [~]: the owner does not want to connect Telegram; the daily Telegram reminder (T73) needs it, so it is skipped too
 - 2026-11-21 — T72 — redo: owner made the bot @RienEnglishBot, so T72 and T73 are open again
 - 2026-11-21 — T72 — Connect Telegram: `users.telegram_chat_id` (unique, hidden from the browser) + `telegram_connected_at`; `.env` `TELEGRAM_STUDENT_BOT_TOKEN` / `_USERNAME` / `_WEBHOOK_SECRET` (config services.telegram_student; off when empty). `TelegramBotApi` (Laravel Http, never logs the token) + `StudentBot`: one-time code (cache, 15 minutes) → link `t.me/RienEnglishBot?start=<code>`; Telegram message `/start <code>` connects (one chat = one student), `/stop` disconnects, anything else gets help; private chats only; replies in the student's language (unknown: Khmer + English). Webhook `POST /api/telegram/student-bot` (`StudentBotUpdateRequest`: Telegram's secret header, else 403); student API `GET /student/telegram`, `POST /student/telegram/link`, `DELETE /student/telegram`. Commands `telegram:set-webhook` (server, needs https APP_URL) and `telegram:poll` (local testing). Vue: Me → Reminders → Telegram (Connect opens the bot, then checks every 3 s until connected; Disconnect); DEPLOY.md step 9.6; EN + KM text — tests: pass (344, Telegram faked)
+- 2026-11-21 — T73 — Daily reminder on Telegram: Admin → Settings rows "Student reminders on Telegram" (on) and "Student reminder time (Cambodia time)" (19:00, owner's choice; change it there); users `telegram_reminders` (Me switch) + `last_reminded_on` (one a day). `DailyReminder` service + command `reminders:telegram` (scheduler every 5 minutes; sends once the time has come to connected, active students with reminders on who have not learned today — `Motivation::learnedToday`, same activities as the streak; message in the student's language: streak, words to review, mistakes, "Continue learning" button when FRONTEND_URL is https, else the link in the text); `--test=USERNAME` sends one now. API `PUT /student/telegram/reminders`; status has reminders / reminders_on / reminder_time. Vue: Me → Daily reminder switch "At 19:00, only on days you have not learned yet". DEPLOY.md updated; EN + KM text — tests: pass (356, Telegram faked)

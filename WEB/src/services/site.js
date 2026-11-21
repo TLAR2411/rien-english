@@ -91,6 +91,9 @@ export const createTelegramLink = async () => (await api.post("student/telegram/
 /** Disconnect Telegram → the new status */
 export const disconnectTelegram = async () => (await api.delete("student/telegram")).data.data;
 
+/** Daily reminder on Telegram on / off for me → the new status */
+export const setTelegramReminders = async (on) => (await api.put("student/telegram/reminders", { reminders: on })).data.data;
+
 /** My Progress → { skills, levels, quizzes } */
 export const getMyProgress = async () => (await api.get("student/progress")).data.data;
 

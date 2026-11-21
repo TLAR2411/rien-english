@@ -139,6 +139,7 @@ It runs:
 - **Every night at 02:00:** a database backup in `API/storage/app/private/backups`. Backups are kept for 14 days.
 - **Every day:** deleting old login tokens.
 - **Every minute:** background jobs (the AI writing check).
+- **Every 5 minutes:** the daily Telegram reminder checks if its time has come (it sends once a day).
 
 Check the list with `php artisan schedule:list`.
 
@@ -171,6 +172,8 @@ gunzip < db-2026-11-20-020000.sql.gz | mysql -u USER -p learning_english_restore
 
    It needs the `https://` APP_URL. Test it: in the website, **Me → Telegram → Connect**, press **Start** in Telegram, and Me shows "Connected".
    (On your own computer there is no https: run `php artisan telegram:poll` while you test instead.)
+
+   **Daily reminder:** sent by the scheduler (step 7) at the time in **Admin → Settings → Student reminder time** (Cambodia time, 19:00 at first), only to students who have not learned yet that day, at most once a day. Turn it off for everyone with **Student reminders on Telegram**. To try it now: `php artisan reminders:telegram --test=USERNAME`.
 
 ## Updating the website later
 

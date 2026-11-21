@@ -2823,5 +2823,8 @@
   "Disconnect": "ផ្តាច់",
   "Connected. You get a short reminder on days you have not learned yet.": "បានភ្ជាប់រួចហើយ។ អ្នកនឹងទទួលការរំលឹកខ្លីៗ នៅថ្ងៃដែលអ្នកមិនទាន់បានរៀន។",
   "Press Start in Telegram, then come back here.": "ចុច Start ក្នុង Telegram រួចត្រឡប់មកទីនេះវិញ។",
-  "Get a short reminder on days you have not learned yet.": "ទទួលការរំលឹកខ្លីៗ នៅថ្ងៃដែលអ្នកមិនទាន់បានរៀន។"
+  "Get a short reminder on days you have not learned yet.": "ទទួលការរំលឹកខ្លីៗ នៅថ្ងៃដែលអ្នកមិនទាន់បានរៀន។",
+  "Daily reminder": "ការរំលឹកប្រចាំថ្ងៃ",
+  "At {time}, only on days you have not learned yet.": "នៅម៉ោង {time} តែនៅថ្ងៃដែលអ្នកមិនទាន់បានរៀនប៉ុណ្ណោះ។",
+  "Reminders are paused for now.": "ការរំលឹកត្រូវបានផ្អាកសិនសម្រាប់ពេលនេះ។"
 }

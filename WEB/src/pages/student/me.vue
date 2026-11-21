@@ -150,6 +150,30 @@ const logout = async () => {
         </button>
       </div>
 
+      <!-- Daily reminder on / off (T73) -->
+      <label v-if="telegram.isConnected.value" class="me__row me__row--static">
+        <span class="me__row-text">
+          <span class="me__row-title">{{ $t("Daily reminder") }}</span>
+          <span class="me__row-sub">
+            {{
+              telegram.status.value.reminders_on
+                ? $t("At {time}, only on days you have not learned yet.", { time: telegram.status.value.reminder_time })
+                : $t("Reminders are paused for now.")
+            }}
+          </span>
+        </span>
+        <VSwitch
+          :model-value="telegram.status.value.reminders"
+          color="primary"
+          inset
+          hide-details
+          density="compact"
+          :aria-label="$t('Daily reminder')"
+          class="flex-grow-0"
+          @update:model-value="telegram.setReminders"
+        />
+      </label>
+
       <a
         v-else
         :href="telegram.link.value?.url ?? '#'"

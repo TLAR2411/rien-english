@@ -104,6 +104,8 @@ class User extends Authenticatable implements LaratrustUser
     protected $casts = [
         'email_verified_at' => 'datetime',
         'telegram_connected_at' => 'datetime',
+        'telegram_reminders' => 'boolean',
+        'last_reminded_on' => 'date',
     ];
 
     /**
