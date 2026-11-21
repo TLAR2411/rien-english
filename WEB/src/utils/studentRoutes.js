@@ -31,6 +31,9 @@ export const certificateRoute = (code) => ({ name: "student-certificates-code", 
 /** Practice my mistakes: a short round of the quiz questions I got wrong */
 export const mistakesRoute = () => ({ name: "student-mistakes" });
 
+/** My words: the words I saved with ⭐ in lessons */
+export const myWordsRoute = () => ({ name: "student-my-words" });
+
 /** "Me": my account, level, language and log out */
 export const meRoute = () => ({ name: "student-me" });
 

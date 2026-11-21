@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Learning\Student\PlacementController;
 use App\Http\Controllers\Api\Learning\Student\ProgressController;
 use App\Http\Controllers\Api\Learning\Student\QuizAttemptController;
 use App\Http\Controllers\Api\Learning\Student\QuizController;
+use App\Http\Controllers\Api\Learning\Student\SavedWordController;
 use App\Http\Controllers\Api\Learning\Student\WordMatchController;
 use App\Http\Controllers\Api\Learning\Student\WritingController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,12 @@ Route::post('quizzes/{quiz}/submit', [QuizController::class, 'submit'])
 Route::get('mistakes', [MistakeController::class, 'show']);
 Route::post('mistakes', [MistakeController::class, 'check'])
     ->middleware('throttle:'.config('learning.mistakes.submit_per_minute').',1');
+
+// My words: lesson words saved with ⭐
+Route::get('words', [SavedWordController::class, 'index']);
+Route::get('words/ids', [SavedWordController::class, 'ids']);
+Route::post('words', [SavedWordController::class, 'store'])->middleware('throttle:60,1');
+Route::delete('words/{word}', [SavedWordController::class, 'destroy'])->middleware('throttle:60,1');
 
 // My Quizzes: the student's own attempts and old results
 Route::get('quiz-attempts', [QuizAttemptController::class, 'index']);

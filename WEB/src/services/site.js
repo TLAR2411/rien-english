@@ -63,6 +63,18 @@ export const getMistakes = async () => (await api.get("student/mistakes")).data.
 /** Check a round ({ answers: [{ question_id, answer }] }) → { score, total, left, questions } with the correct answers */
 export const checkMistakes = async (payload) => (await api.post("student/mistakes", payload)).data.data;
 
+/** My words: every saved word, newest first ({ id = lesson word id, word, meanings, example, audio_url, lesson }) */
+export const getSavedWords = async () => (await api.get("student/words")).data.data;
+
+/** Only the lesson word ids of my saved words (⭐ on in lessons). No pop-up when it fails. */
+export const getSavedWordIds = async () => (await api.get("student/words/ids", { silent: true })).data.data;
+
+/** Save a lesson word to My words (saving twice is fine) */
+export const saveWord = async (lessonWordId) => (await api.post("student/words", { lesson_word_id: lessonWordId })).data.data;
+
+/** Remove a word from My words */
+export const removeWord = async (lessonWordId) => (await api.delete(`student/words/${lessonWordId}`)).data.data;
+
 /** My Progress → { skills, levels, quizzes } */
 export const getMyProgress = async () => (await api.get("student/progress")).data.data;
 

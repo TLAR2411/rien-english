@@ -166,6 +166,7 @@ const finishLesson = async () => {
         :fit-screen="false"
         :show-transcript="lesson.quiz_taken"
         reportable
+        savable
       >
         <div class="lesson-next">
           <RouterLink v-if="hasPractice" :to="stepTo('practice')" class="site-btn lesson-next__btn">

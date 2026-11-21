@@ -1,4 +1,5 @@
 <script setup>
+import SaveWordButton from "@/components/learning/student/words/SaveWordButton.vue";
 import { useSpeech } from "@/composables/useSpeech";
 
 /**
@@ -7,10 +8,13 @@ import { useSpeech } from "@/composables/useSpeech";
  * arrows / swipe / ← → to move, shuffle, and 🔊 for every word.
  * `words` = the lesson's words ({ id, word, meaning_en, meaning_km, example, audio_url }).
  * `khmer`: the back shows the Khmer meaning first (else only simple English).
+ * `savable`: a ⭐ on the card saves the word to "My words" (`lessonSlug`: where a visitor comes back after sign-up).
  */
 const props = defineProps({
   words: { type: Array, required: true },
   khmer: { type: Boolean, default: false },
+  savable: { type: Boolean, default: false },
+  lessonSlug: { type: String, default: null },
 });
 
 const order = ref(props.words.map((_, index) => index));
@@ -113,6 +117,8 @@ const sound = computed(() => card.value && { id: `card-${card.value.id}`, senten
           <span v-if="card.example" class="card__example" lang="en">“{{ card.example }}”</span>
         </span>
       </button>
+
+      <SaveWordButton v-if="savable" :word-id="card.id" :lesson-slug="lessonSlug" class="cards__save" />
 
       <VBtn
         v-if="speech.canPlay(sound)"
@@ -250,6 +256,13 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   position: absolute;
   inset-block-start: 12px;
   inset-inline-end: 12px;
+  z-index: 1;
+}
+
+.cards__save {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
   z-index: 1;
 }
 

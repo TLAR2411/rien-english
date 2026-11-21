@@ -6,6 +6,7 @@ import { youtubeEmbedUrl } from "@/utils/youtube";
 import ListeningPlayer from "@/components/learning/student/ListeningPlayer.vue";
 import Flashcards from "@/components/learning/student/Flashcards.vue";
 import ReportMistake from "@/components/learning/student/ReportMistake.vue";
+import SaveWordButton from "@/components/learning/student/words/SaveWordButton.vue";
 import { wordTargetText } from "@/utils/wordCount";
 
 /**
@@ -25,6 +26,8 @@ import { wordTargetText } from "@/utils/wordCount";
  *
  * `reportable`: a "Report a mistake" button at the end (the website; not the admin preview).
  *
+ * `savable`: a ⭐ on every new word saves it to "My words" (the website; not the admin preview).
+ *
  * `compact` (the lesson builder's phone preview): one column, no side outline, whatever the screen size.
  *
  * The lesson HTML is shown with v-html: that is safe because the API cleans it
@@ -36,6 +39,7 @@ const props = defineProps({
   fitScreen: { type: Boolean, default: true },
   showTranscript: { type: Boolean, default: false },
   reportable: { type: Boolean, default: false },
+  savable: { type: Boolean, default: false },
   compact: { type: Boolean, default: false },
 });
 
@@ -100,6 +104,7 @@ const words = computed(() =>
   (props.lesson.words ?? []).map((word) => ({
     ...word,
     id: `word-${word.id}`,
+    wordId: word.id,
     sentence: word.word,
     meaning: (isKhmer.value && word.meaning_km) || word.meaning_en,
   })),
@@ -277,7 +282,7 @@ onBeforeUnmount(() => {
         <!-- Vocabulary: flashcards -->
         <section v-if="wordCount && isVocabulary" id="lesson-words" class="lesson-sheet__section">
           <h2 class="lesson-sheet__section-title">{{ $t("Flashcards") }}</h2>
-          <Flashcards :words="lesson.words" :khmer="isKhmer" />
+          <Flashcards :words="lesson.words" :khmer="isKhmer" :savable="savable" :lesson-slug="lesson.slug" />
           <div class="text-center mt-4">
             <VBtn
               variant="text"
@@ -318,6 +323,7 @@ onBeforeUnmount(() => {
               >
                 <VIcon :icon="speech.isPlaying(word) ? 'tabler-player-stop' : 'tabler-volume'" size="22" />
               </VBtn>
+              <SaveWordButton v-if="savable" :word-id="word.wordId" :lesson-slug="lesson.slug" />
             </li>
           </ul>
         </section>

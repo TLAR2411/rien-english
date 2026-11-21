@@ -2780,5 +2780,15 @@
   "No mistakes left. Well done!": "No mistakes left. Well done!",
   "Practice again": "Practice again",
   "Read the lesson again: {title}": "Read the lesson again: {title}",
-  "{count} questions to try again": "{count} questions to try again"
+  "{count} questions to try again": "{count} questions to try again",
+  "My words": "My words",
+  "Save to My words": "Save to My words",
+  "Remove from My words": "Remove from My words",
+  "Sign up free to save words and review them later.": "Sign up free to save words and review them later.",
+  "{count} saved words": "{count} saved words",
+  "No saved words yet. Tap the star next to a word in a lesson to keep it here.": "No saved words yet. Tap the star next to a word in a lesson to keep it here.",
+  "See vocabulary lessons": "See vocabulary lessons",
+  "Find a word": "Find a word",
+  "No word matches “{text}”.": "No word matches “{text}”.",
+  "Words you saved in lessons, with sound.": "Words you saved in lessons, with sound."
 }

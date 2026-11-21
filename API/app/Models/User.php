@@ -296,6 +296,12 @@ class User extends Authenticatable implements LaratrustUser
         return $this->hasMany(\App\Models\Learning\StudentMistake::class);
     }
 
+    /** Lesson words the student saved with ⭐ ("My words"). */
+    public function savedWords()
+    {
+        return $this->hasMany(\App\Models\Learning\SavedWord::class);
+    }
+
     /** Finished "Practice my mistakes" rounds. */
     public function mistakePractices()
     {

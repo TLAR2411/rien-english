@@ -2,7 +2,7 @@
 import { useAuthStore } from "@/stores/authStore";
 import { useStudentLevelStore } from "@/stores/studentLevelStore";
 import { privacyRoute } from "@/utils/siteRoutes";
-import { placementRoute } from "@/utils/studentRoutes";
+import { myWordsRoute, placementRoute } from "@/utils/studentRoutes";
 
 /**
  * "Me" tab: who I am, my level (change it here), placement test,
@@ -116,6 +116,14 @@ const logout = async () => {
         <span class="me__row-text">
           <span class="me__row-title">{{ $t("Placement test") }}</span>
           <span class="me__row-sub">{{ $t("Not sure? A short test finds your level.") }}</span>
+        </span>
+        <VIcon icon="tabler-chevron-right" size="20" class="me__chevron" />
+      </RouterLink>
+
+      <RouterLink :to="myWordsRoute()" class="me__row">
+        <span class="me__row-text">
+          <span class="me__row-title">{{ $t("My words") }}</span>
+          <span class="me__row-sub">{{ $t("Words you saved in lessons, with sound.") }}</span>
         </span>
         <VIcon icon="tabler-chevron-right" size="20" class="me__chevron" />
       </RouterLink>

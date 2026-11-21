@@ -39,6 +39,11 @@ return [
         'submit_per_minute' => (int) env('MISTAKES_SUBMIT_PER_MINUTE', 10),
     ],
 
+    'words' => [
+        // "My words": most words one student can save with ⭐
+        'max_saved' => 2000,
+    ],
+
     'placement' => [
         // A level counts as "known" from this % of its questions right.
         // The suggested starting level is the first level not known yet.

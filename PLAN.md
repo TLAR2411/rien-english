@@ -52,9 +52,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
-| 13 | Learn more, come back daily | T69–T73 | 1/5 |
+| 13 | Learn more, come back daily | T69–T73 | 2/5 |
 
-**Current task:** T70 — My words (save words). T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
+**Current task:** T71 — Daily word review. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -384,7 +384,7 @@ Added 2026-11-21 by owner: three ideas so students learn from their own mistakes
 
 - [x] **T69 — Practice my mistakes** every quiz question a student got wrong goes into their "mistakes" list. A "Practice my mistakes" button (Home) makes a short round (up to 10) from that list. Right answer → the question leaves the list; wrong → it stays. Getting it right in a later lesson quiz also removes it. Old quiz answers are added once, so students see their mistakes at once. A practice round counts for the streak.
   - ✅ Done when: a wrong quiz answer shows up in the round; answering it right removes it; no correct answer is sent before checking; Feature tests.
-- [ ] **T70 — My words (save words)** a ⭐ button on vocabulary flashcards and lesson word lists saves a word. A "My words" page lists the saved words (word, Khmer meaning, example, play sound) and can remove them.
+- [x] **T70 — My words (save words)** a ⭐ button on vocabulary flashcards and lesson word lists saves a word. A "My words" page lists the saved words (word, Khmer meaning, example, play sound) and can remove them.
   - ✅ Done when: a student saves a word in a lesson and sees it in My words; guests are asked to sign up; Feature tests.
 - [ ] **T71 — Daily word review** each day the saved words that are "due" come back as flashcards: "I knew it" / "I forgot". Knew it → it comes back later (1, 3, 7, 14, 30 days); forgot → tomorrow. Home shows "N words to review today". A review counts for the streak.
   - ✅ Done when: a word answered "I knew it" waits longer each time, "I forgot" brings it back tomorrow; Feature tests.
@@ -593,3 +593,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-15 — content — 22 new grammar sample lessons (drafts), following Appendix A + the Appendix B syllabus: A1 this/that · plurals · my/your · there is/are · can · in/on/under · Present Continuous; A2 was/were · Past Simple regular + irregular · Past Continuous · some/any/much/many · comparatives · superlatives · going to · will · always/never · should/must/have to; B1 Present Perfect · 1st + 2nd conditional · passive (each: EN + KM text, 8 examples, 10-question quiz with all 5 types); `SampleLessonSeeder` now leaves **published** lessons alone (it used to set them back to draft); seeded into the local database — tests: pass (300), build: pass
 - 2026-11-21 — PLAN — owner asked for more useful features: added Phase 13 "Learn more, come back daily" (T69 practice my mistakes, T70 my words, T71 daily word review, T72 connect Telegram, T73 daily Telegram reminder)
 - 2026-11-21 — T69 — Practice my mistakes: new tables `student_mistakes` (one row per student + question answered wrong; `fixed_at` when answered right later) and `mistake_practices` (one row per round, counts for the streak); the migration copies old quiz answers in once. `MistakeBook` service: a lesson quiz (QuizGrader) adds wrong answers and fixes right ones; `GET /student/mistakes` = count + next round (up to `learning.mistakes.per_round` = 10, oldest first, no answers, only visible lessons); `POST /student/mistakes` checks a round on the server (`CheckMistakesRequest`: only the student's own mistakes, options of the question; rate limited) and returns the correct answers + explanation + `left`. Shared `QuestionResultResource` (quiz results use it too). Vue: page `/student/mistakes` (intro → QuizPlayer → result with "Read the lesson again" under wrong ones), Home shows "Practice my mistakes · N questions" when N > 0 (dashboard `mistakes`); EN + KM text — tests: pass (311)
+- 2026-11-21 — T70 — My words: table `saved_words` (student + lesson word, unique); API `GET /student/words` (my words, newest first, with the lesson; only visible lessons), `GET /student/words/ids`, `POST /student/words` (`SaveWordRequest`: word of a visible lesson, at most `learning.words.max_saved` = 2000; saving twice is fine), `DELETE /student/words/{word}`. Vue: `SaveWordButton.vue` (student: ⭐ saves / removes at once; visitor: a small box "Sign up free" / "Log in" that comes back to the lesson; staff: no star) on flashcards and the word list (`LessonView` `savable`, on the public and student lesson pages, not the admin preview); `useSavedWords` keeps one list for the whole app; page `/student/my-words` (word, meaning, example, sound, lesson link, ⭐ to remove — a removed word stays greyed until the page is left; search from 9 words) linked from Me; EN + KM text — tests: pass (320)

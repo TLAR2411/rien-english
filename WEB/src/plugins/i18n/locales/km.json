@@ -2794,5 +2794,15 @@
   "No mistakes left. Well done!": "គ្មានកំហុសនៅសល់ទេ។ ល្អណាស់!",
   "Practice again": "ហាត់ម្តងទៀត",
   "Read the lesson again: {title}": "អានមេរៀនម្តងទៀត៖ {title}",
-  "{count} questions to try again": "សំណួរ {count} ត្រូវសាកម្តងទៀត"
+  "{count} questions to try again": "សំណួរ {count} ត្រូវសាកម្តងទៀត",
+  "My words": "ពាក្យរបស់ខ្ញុំ",
+  "Save to My words": "រក្សាទុកក្នុង ពាក្យរបស់ខ្ញុំ",
+  "Remove from My words": "ដកចេញពី ពាក្យរបស់ខ្ញុំ",
+  "Sign up free to save words and review them later.": "ចុះឈ្មោះឥតគិតថ្លៃ ដើម្បីរក្សាទុកពាក្យ ហើយរំលឹកវានៅពេលក្រោយ។",
+  "{count} saved words": "ពាក្យដែលបានរក្សាទុក {count}",
+  "No saved words yet. Tap the star next to a word in a lesson to keep it here.": "មិនទាន់មានពាក្យរក្សាទុកនៅឡើយទេ។ ចុចផ្កាយនៅជាប់ពាក្យក្នុងមេរៀន ដើម្បីរក្សាទុកវានៅទីនេះ។",
+  "See vocabulary lessons": "មើលមេរៀនវាក្យសព្ទ",
+  "Find a word": "ស្វែងរកពាក្យ",
+  "No word matches “{text}”.": "គ្មានពាក្យដែលត្រូវនឹង “{text}” ទេ។",
+  "Words you saved in lessons, with sound.": "ពាក្យដែលអ្នកបានរក្សាទុកក្នុងមេរៀន មានសំឡេងផង។"
 }
