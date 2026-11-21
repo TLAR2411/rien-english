@@ -42,6 +42,11 @@ return [
     'words' => [
         // "My words": most words one student can save with ⭐
         'max_saved' => 2000,
+        // Daily review: days a word waits after each "I knew it" in a row
+        // (1st time 1 day, then 3, 7, 14, then always 30). "I forgot" → tomorrow.
+        'review_days' => [1, 3, 7, 14, 30],
+        // Most words in one day's review (the rest wait for the next round)
+        'review_per_day' => 30,
     ],
 
     'placement' => [

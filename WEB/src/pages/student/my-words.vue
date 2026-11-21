@@ -3,13 +3,14 @@ import SaveWordButton from "@/components/learning/student/words/SaveWordButton.v
 import { useSavedWords } from "@/composables/useSavedWords";
 import { useSpeech } from "@/composables/useSpeech";
 import { getSavedWords } from "@/services/site";
-import { meRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
+import { meRoute, studentLessonRoute, studentLessonsRoute, wordReviewRoute } from "@/utils/studentRoutes";
 
 /**
  * My words (T70): every word the student saved with ⭐ in lessons, newest first.
  * Each word: the word, its meaning (Khmer when the site is in Khmer), the example,
  * 🔊, the lesson it comes from, and ⭐ to remove it. A removed word stays on the
  * page (star off) until the page is left, so a wrong tap is easy to undo.
+ * Words due today (T71): a "Review" button at the top.
  */
 definePage({
   meta: {
@@ -39,6 +40,10 @@ onMounted(async () => {
 const isKhmer = computed(() => locale.value === "km");
 const count = computed(() => words.value.filter((word) => saved.isSaved(word.id)).length);
 
+// Today as YYYY-MM-DD (this device's day), to count the words due for review
+const today = new Date().toLocaleDateString("en-CA");
+const dueCount = computed(() => words.value.filter((word) => saved.isSaved(word.id) && word.due_at && word.due_at <= today).length);
+
 const shown = computed(() => {
   const text = search.value.trim().toLowerCase();
   return words.value
@@ -64,6 +69,11 @@ const shown = computed(() => {
       <h1 class="my-words__title">{{ $t("My words") }}</h1>
       <p v-if="!isLoading && words.length" class="my-words__sub">{{ $t("{count} saved words", { count }) }}</p>
     </header>
+
+    <RouterLink v-if="dueCount" :to="wordReviewRoute()" class="site-btn my-words__review">
+      <VIcon icon="tabler-cards" size="20" />
+      {{ $t("Review {count} words now", { count: dueCount }) }}
+    </RouterLink>
 
     <VProgressLinear v-if="isLoading" indeterminate color="primary" />
 
@@ -143,6 +153,10 @@ const shown = computed(() => {
 .my-words__sub {
   margin-block-start: 4px !important;
   color: var(--rien-grey);
+}
+
+.my-words__review {
+  align-self: flex-start;
 }
 
 .my-words__empty {

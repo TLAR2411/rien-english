@@ -97,6 +97,7 @@ class Motivation
             ['writing_submissions', 'created_at'],
             ['word_match_attempts', 'created_at'],
             ['mistake_practices', 'created_at'],
+            ['word_reviews', 'created_at'],
         ];
 
         $union = collect($sources)

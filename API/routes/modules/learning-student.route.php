@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Learning\Student\QuizAttemptController;
 use App\Http\Controllers\Api\Learning\Student\QuizController;
 use App\Http\Controllers\Api\Learning\Student\SavedWordController;
 use App\Http\Controllers\Api\Learning\Student\WordMatchController;
+use App\Http\Controllers\Api\Learning\Student\WordReviewController;
 use App\Http\Controllers\Api\Learning\Student\WritingController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +56,9 @@ Route::get('words', [SavedWordController::class, 'index']);
 Route::get('words/ids', [SavedWordController::class, 'ids']);
 Route::post('words', [SavedWordController::class, 'store'])->middleware('throttle:60,1');
 Route::delete('words/{word}', [SavedWordController::class, 'destroy'])->middleware('throttle:60,1');
+// Daily word review: saved words come back on the day they are due ("I knew it" / "I forgot")
+Route::get('words/review', [WordReviewController::class, 'show']);
+Route::post('words/{word}/review', [WordReviewController::class, 'answer'])->middleware('throttle:120,1');
 
 // My Quizzes: the student's own attempts and old results
 Route::get('quiz-attempts', [QuizAttemptController::class, 'index']);

@@ -75,6 +75,13 @@ export const saveWord = async (lessonWordId) => (await api.post("student/words",
 /** Remove a word from My words */
 export const removeWord = async (lessonWordId) => (await api.delete(`student/words/${lessonWordId}`)).data.data;
 
+/** Daily word review → { due_count, next_due_at, words } (today's words, the longest-waiting first) */
+export const getWordReview = async () => (await api.get("student/words/review")).data.data;
+
+/** "I knew it" (true) / "I forgot" (false) for one saved word → { word, due_count } */
+export const answerWordReview = async (lessonWordId, knew) =>
+  (await api.post(`student/words/${lessonWordId}/review`, { knew })).data.data;
+
 /** My Progress → { skills, levels, quizzes } */
 export const getMyProgress = async () => (await api.get("student/progress")).data.data;
 

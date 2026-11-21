@@ -7,10 +7,27 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A lesson word a student saved with ⭐ ("My words", T70). */
+/**
+ * A lesson word a student saved with ⭐ ("My words", T70).
+ * Daily review (T71): `due_at` = the day it comes back, `step` = times known in a row
+ * (WordReview decides the next day). A new word comes back tomorrow.
+ */
 class SavedWord extends Model
 {
-    protected $fillable = ['user_id', 'lesson_word_id'];
+    protected $fillable = ['user_id', 'lesson_word_id', 'step', 'due_at', 'last_reviewed_at'];
+
+    protected $casts = [
+        'step' => 'integer',
+        'due_at' => 'date',
+        'last_reviewed_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (SavedWord $word) {
+            $word->due_at ??= today()->addDay();
+        });
+    }
 
     public function user(): BelongsTo
     {
@@ -26,5 +43,11 @@ class SavedWord extends Model
     public function scopeVisible(Builder $query): Builder
     {
         return $query->whereHas('lessonWord.lesson', fn (Builder $lesson) => $lesson->visible());
+    }
+
+    /** Words to review today (or missed on an earlier day). */
+    public function scopeDue(Builder $query): Builder
+    {
+        return $query->whereDate('due_at', '<=', today());
     }
 }

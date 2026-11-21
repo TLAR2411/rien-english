@@ -2804,5 +2804,18 @@
   "See vocabulary lessons": "មើលមេរៀនវាក្យសព្ទ",
   "Find a word": "ស្វែងរកពាក្យ",
   "No word matches “{text}”.": "គ្មានពាក្យដែលត្រូវនឹង “{text}” ទេ។",
-  "Words you saved in lessons, with sound.": "ពាក្យដែលអ្នកបានរក្សាទុកក្នុងមេរៀន មានសំឡេងផង។"
+  "Words you saved in lessons, with sound.": "ពាក្យដែលអ្នកបានរក្សាទុកក្នុងមេរៀន មានសំឡេងផង។",
+  "Review words": "រំលឹកពាក្យ",
+  "{count} words to review today": "ពាក្យ {count} ត្រូវរំលឹកថ្ងៃនេះ",
+  "I knew it": "ខ្ញុំចាំបាន",
+  "I forgot": "ខ្ញុំភ្លេច",
+  "Say the meaning to yourself first, then turn the card.": "និយាយអត្ថន័យក្នុងចិត្តសិន រួចបង្វិលកាត។",
+  "Done for today": "រួចរាល់សម្រាប់ថ្ងៃនេះ",
+  "You knew {knew} of {total} words.": "អ្នកចាំបាន {knew} ក្នុងចំណោម {total} ពាក្យ។",
+  "Review {count} more": "រំលឹក {count} ទៀត",
+  "No words to review today": "ថ្ងៃនេះគ្មានពាក្យត្រូវរំលឹកទេ",
+  "Your next words come back on {date}.": "ពាក្យបន្ទាប់នឹងត្រឡប់មកវិញនៅថ្ងៃ {date}។",
+  "No saved words yet": "មិនទាន់មានពាក្យរក្សាទុកនៅឡើយទេ",
+  "Tap the star next to a word in a lesson. It comes back here to review.": "ចុចផ្កាយនៅជាប់ពាក្យក្នុងមេរៀន។ វានឹងមកទីនេះដើម្បីរំលឹក។",
+  "Review {count} words now": "រំលឹក {count} ពាក្យឥឡូវនេះ"
 }

@@ -34,6 +34,9 @@ export const mistakesRoute = () => ({ name: "student-mistakes" });
 /** My words: the words I saved with ⭐ in lessons */
 export const myWordsRoute = () => ({ name: "student-my-words" });
 
+/** Daily word review: my saved words that are due today, as flashcards */
+export const wordReviewRoute = () => ({ name: "student-word-review" });
+
 /** "Me": my account, level, language and log out */
 export const meRoute = () => ({ name: "student-me" });
 

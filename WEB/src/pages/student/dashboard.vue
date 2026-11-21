@@ -2,11 +2,11 @@
 import { SKILLS, findOption } from "@/constants/learning";
 import { getLearningPath, getStudentDashboard } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
-import { mistakesRoute, placementRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
+import { mistakesRoute, placementRoute, studentLessonRoute, studentLessonsRoute, wordReviewRoute } from "@/utils/studentRoutes";
 
 /**
  * The Home tab: one big "Continue" (the lesson to do now), the streak,
- * today's goal, "Practice my mistakes" (when there are some), and the next
+ * today's goal, "Review words" and "Practice my mistakes" (when there are some), and the next
  * 2 lessons. New students who have not taken the placement test are invited
  * to find their level first.
  */
@@ -117,6 +117,16 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
           </span>
         </div>
       </div>
+
+      <!-- Review words: saved words due today -->
+      <RouterLink v-if="data?.words_due" :to="wordReviewRoute()" class="home-link">
+        <VIcon icon="tabler-cards" size="26" class="home-link__icon" />
+        <span class="home-link__text">
+          <span class="home-link__title">{{ $t("Review words") }}</span>
+          <span class="home-link__sub">{{ $t("{count} words to review today", { count: data.words_due }) }}</span>
+        </span>
+        <VIcon icon="tabler-chevron-right" size="20" />
+      </RouterLink>
 
       <!-- Practice my mistakes: quiz questions answered wrong before -->
       <RouterLink v-if="data?.mistakes" :to="mistakesRoute()" class="home-link">

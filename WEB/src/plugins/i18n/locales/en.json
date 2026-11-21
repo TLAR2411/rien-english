@@ -2790,5 +2790,18 @@
   "See vocabulary lessons": "See vocabulary lessons",
   "Find a word": "Find a word",
   "No word matches “{text}”.": "No word matches “{text}”.",
-  "Words you saved in lessons, with sound.": "Words you saved in lessons, with sound."
+  "Words you saved in lessons, with sound.": "Words you saved in lessons, with sound.",
+  "Review words": "Review words",
+  "{count} words to review today": "{count} words to review today",
+  "I knew it": "I knew it",
+  "I forgot": "I forgot",
+  "Say the meaning to yourself first, then turn the card.": "Say the meaning to yourself first, then turn the card.",
+  "Done for today": "Done for today",
+  "You knew {knew} of {total} words.": "You knew {knew} of {total} words.",
+  "Review {count} more": "Review {count} more",
+  "No words to review today": "No words to review today",
+  "Your next words come back on {date}.": "Your next words come back on {date}.",
+  "No saved words yet": "No saved words yet",
+  "Tap the star next to a word in a lesson. It comes back here to review.": "Tap the star next to a word in a lesson. It comes back here to review.",
+  "Review {count} words now": "Review {count} words now"
 }
