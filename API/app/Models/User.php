@@ -93,6 +93,7 @@ class User extends Authenticatable implements LaratrustUser
         'deleted_by',
         'created_by',
         'updated_by',
+        'telegram_chat_id', // the student's Telegram chat (T72): never sent to the browser
     ];
 
     /**
@@ -102,6 +103,7 @@ class User extends Authenticatable implements LaratrustUser
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'telegram_connected_at' => 'datetime',
     ];
 
     /**

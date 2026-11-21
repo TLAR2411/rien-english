@@ -2803,5 +2803,11 @@
   "Your next words come back on {date}.": "Your next words come back on {date}.",
   "No saved words yet": "No saved words yet",
   "Tap the star next to a word in a lesson. It comes back here to review.": "Tap the star next to a word in a lesson. It comes back here to review.",
-  "Review {count} words now": "Review {count} words now"
+  "Review {count} words now": "Review {count} words now",
+  "Reminders": "Reminders",
+  "Connect": "Connect",
+  "Disconnect": "Disconnect",
+  "Connected. You get a short reminder on days you have not learned yet.": "Connected. You get a short reminder on days you have not learned yet.",
+  "Press Start in Telegram, then come back here.": "Press Start in Telegram, then come back here.",
+  "Get a short reminder on days you have not learned yet.": "Get a short reminder on days you have not learned yet."
 }

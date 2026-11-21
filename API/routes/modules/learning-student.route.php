@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\Learning\Student\ProgressController;
 use App\Http\Controllers\Api\Learning\Student\QuizAttemptController;
 use App\Http\Controllers\Api\Learning\Student\QuizController;
 use App\Http\Controllers\Api\Learning\Student\SavedWordController;
+use App\Http\Controllers\Api\Learning\Student\TelegramController;
 use App\Http\Controllers\Api\Learning\Student\WordMatchController;
 use App\Http\Controllers\Api\Learning\Student\WordReviewController;
 use App\Http\Controllers\Api\Learning\Student\WritingController;
@@ -59,6 +60,11 @@ Route::delete('words/{word}', [SavedWordController::class, 'destroy'])->middlewa
 // Daily word review: saved words come back on the day they are due ("I knew it" / "I forgot")
 Route::get('words/review', [WordReviewController::class, 'show']);
 Route::post('words/{word}/review', [WordReviewController::class, 'answer'])->middleware('throttle:120,1');
+
+// Connect Telegram (Me): a one-time link to the bot, status, disconnect
+Route::get('telegram', [TelegramController::class, 'show']);
+Route::post('telegram/link', [TelegramController::class, 'link'])->middleware('throttle:10,1');
+Route::delete('telegram', [TelegramController::class, 'destroy']);
 
 // My Quizzes: the student's own attempts and old results
 Route::get('quiz-attempts', [QuizAttemptController::class, 'index']);

@@ -1,12 +1,13 @@
 <script setup>
+import { useTelegramConnect } from "@/composables/useTelegramConnect";
 import { useAuthStore } from "@/stores/authStore";
 import { useStudentLevelStore } from "@/stores/studentLevelStore";
 import { privacyRoute } from "@/utils/siteRoutes";
 import { myWordsRoute, placementRoute } from "@/utils/studentRoutes";
 
 /**
- * "Me" tab: who I am, my level (change it here), placement test,
- * website language, privacy policy and log out.
+ * "Me" tab: who I am, my level (change it here), placement test, My words,
+ * reminders on Telegram, website language, privacy policy and log out.
  */
 definePage({
   meta: {
@@ -38,6 +39,9 @@ const chooseLevel = async (level) => {
     isSavingLevel.value = false;
   }
 };
+
+// Reminders on Telegram (T72): connect / disconnect; hidden when the bot is not set up
+const telegram = useTelegramConnect();
 
 const LANGUAGES = [
   { value: "km", label: "ខ្មែរ" },
@@ -127,6 +131,51 @@ const logout = async () => {
         </span>
         <VIcon icon="tabler-chevron-right" size="20" class="me__chevron" />
       </RouterLink>
+    </section>
+
+    <!-- Reminders on Telegram -->
+    <section v-if="telegram.isEnabled.value" class="me__group" aria-labelledby="me-reminders">
+      <h2 id="me-reminders" class="me__label">{{ $t("Reminders") }}</h2>
+
+      <div v-if="telegram.isConnected.value" class="me__row me__row--static">
+        <span class="me__row-text">
+          <span class="me__row-title">
+            Telegram
+            <VIcon icon="tabler-circle-check-filled" size="18" class="me__ok" />
+          </span>
+          <span class="me__row-sub">{{ $t("Connected. You get a short reminder on days you have not learned yet.") }}</span>
+        </span>
+        <button type="button" class="me__row-action me__text-btn" :disabled="telegram.isBusy.value" @click="telegram.disconnect">
+          {{ $t("Disconnect") }}
+        </button>
+      </div>
+
+      <a
+        v-else
+        :href="telegram.link.value?.url ?? '#'"
+        target="_blank"
+        rel="noopener"
+        class="me__row"
+        @click="telegram.open"
+      >
+        <span class="me__row-text">
+          <span class="me__row-title">Telegram</span>
+          <span class="me__row-sub">
+            {{
+              telegram.isWaiting.value
+                ? $t("Press Start in Telegram, then come back here.")
+                : $t("Get a short reminder on days you have not learned yet.")
+            }}
+          </span>
+        </span>
+        <span class="me__row-action">
+          <VProgressCircular v-if="telegram.isWaiting.value || telegram.isBusy.value" indeterminate size="18" width="2" />
+          <template v-else>
+            <VIcon icon="tabler-brand-telegram" size="18" />
+            {{ $t("Connect") }}
+          </template>
+        </span>
+      </a>
     </section>
 
     <!-- Language -->
@@ -267,6 +316,29 @@ const logout = async () => {
   color: var(--rien-blue);
   font-size: 15px;
   font-weight: 500;
+}
+
+.me__row--static {
+  cursor: default;
+}
+
+.me__row-title .me__ok {
+  margin-inline-start: 4px;
+  color: var(--rien-green);
+  vertical-align: -3px;
+}
+
+.me__text-btn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+  }
 }
 
 .me__chevron {

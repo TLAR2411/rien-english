@@ -2817,5 +2817,11 @@
   "Your next words come back on {date}.": "ពាក្យបន្ទាប់នឹងត្រឡប់មកវិញនៅថ្ងៃ {date}។",
   "No saved words yet": "មិនទាន់មានពាក្យរក្សាទុកនៅឡើយទេ",
   "Tap the star next to a word in a lesson. It comes back here to review.": "ចុចផ្កាយនៅជាប់ពាក្យក្នុងមេរៀន។ វានឹងមកទីនេះដើម្បីរំលឹក។",
-  "Review {count} words now": "រំលឹក {count} ពាក្យឥឡូវនេះ"
+  "Review {count} words now": "រំលឹក {count} ពាក្យឥឡូវនេះ",
+  "Reminders": "ការរំលឹក",
+  "Connect": "ភ្ជាប់",
+  "Disconnect": "ផ្តាច់",
+  "Connected. You get a short reminder on days you have not learned yet.": "បានភ្ជាប់រួចហើយ។ អ្នកនឹងទទួលការរំលឹកខ្លីៗ នៅថ្ងៃដែលអ្នកមិនទាន់បានរៀន។",
+  "Press Start in Telegram, then come back here.": "ចុច Start ក្នុង Telegram រួចត្រឡប់មកទីនេះវិញ។",
+  "Get a short reminder on days you have not learned yet.": "ទទួលការរំលឹកខ្លីៗ នៅថ្ងៃដែលអ្នកមិនទាន់បានរៀន។"
 }

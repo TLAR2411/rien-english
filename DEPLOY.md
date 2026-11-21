@@ -162,6 +162,15 @@ gunzip < db-2026-11-20-020000.sql.gz | mysql -u USER -p learning_english_restore
 3. Log in as admin. Check that **Reports**, **Writing Review** and **Lessons** open.
 4. Publish your lessons. The sample lessons are drafts until a teacher checks them.
 5. **Google:** open [Google Search Console](https://search.google.com/search-console), add your website, then submit `https://api.example.com/sitemap.xml`. Use "URL Inspection" on one lesson page to check that Google can read it.
+6. **Telegram bot (reminders):** in `API/.env` set `TELEGRAM_STUDENT_BOT_TOKEN`, `TELEGRAM_STUDENT_BOT_USERNAME` and `TELEGRAM_STUDENT_WEBHOOK_SECRET` (any long random text). Then run this **once**, so Telegram sends the bot's messages to the server:
+
+   ```bash
+   php artisan config:cache
+   php artisan telegram:set-webhook
+   ```
+
+   It needs the `https://` APP_URL. Test it: in the website, **Me → Telegram → Connect**, press **Start** in Telegram, and Me shows "Connected".
+   (On your own computer there is no https: run `php artisan telegram:poll` while you test instead.)
 
 ## Updating the website later
 

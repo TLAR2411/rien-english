@@ -82,6 +82,15 @@ export const getWordReview = async () => (await api.get("student/words/review"))
 export const answerWordReview = async (lessonWordId, knew) =>
   (await api.post(`student/words/${lessonWordId}/review`, { knew })).data.data;
 
+/** Connect Telegram (Me) → { enabled, connected, connected_at, bot_username }. No pop-up when it fails. */
+export const getTelegramStatus = async () => (await api.get("student/telegram", { silent: true })).data.data;
+
+/** A one-time link to the bot → { url, expires_at }: pressing Start there connects this account */
+export const createTelegramLink = async () => (await api.post("student/telegram/link", null, { silent: true })).data.data;
+
+/** Disconnect Telegram → the new status */
+export const disconnectTelegram = async () => (await api.delete("student/telegram")).data.data;
+
 /** My Progress → { skills, levels, quizzes } */
 export const getMyProgress = async () => (await api.get("student/progress")).data.data;
 

@@ -52,9 +52,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
-| 13 | Learn more, come back daily | T69–T73 | 3/5 (T72, T73 skipped) |
+| 13 | Learn more, come back daily | T69–T73 | 4/5 |
 
-**Current task:** T42 — Launch checklist (waits for the real server). Phase 9 (paid courses) only when the owner asks.
+**Current task:** T73 — Daily reminder on Telegram. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -388,9 +388,9 @@ Added 2026-11-21 by owner: three ideas so students learn from their own mistakes
   - ✅ Done when: a student saves a word in a lesson and sees it in My words; guests are asked to sign up; Feature tests.
 - [x] **T71 — Daily word review** each day the saved words that are "due" come back as flashcards: "I knew it" / "I forgot". Knew it → it comes back later (1, 3, 7, 14, 30 days); forgot → tomorrow. Home shows "N words to review today". A review counts for the streak.
   - ✅ Done when: a word answered "I knew it" waits longer each time, "I forgot" brings it back tomorrow; Feature tests.
-- [~] **T72 — Connect Telegram** *(skipped 2026-11-21 by owner — does not want Telegram)* in Me, "Connect Telegram" opens our bot with a one-time code; the bot links the chat to the student. The student can disconnect. The bot token stays in `.env`.
+- [x] **T72 — Connect Telegram** *(reopened 2026-11-21 by owner: bot @RienEnglishBot)* in Me, "Connect Telegram" opens our bot with a one-time code; the bot links the chat to the student. The student can disconnect. The bot token stays in `.env`.
   - ✅ Done when: a student connects and disconnects; a wrong or old code does nothing; tests never call the real Telegram.
-- [~] **T73 — Daily reminder on Telegram** *(skipped 2026-11-21 — needs T72)* once a day (scheduler, the hour is set in config) students who connected Telegram and have not learned today get one short message: streak, words to review, a link to continue. The student can turn reminders off in Me. Never more than one message a day.
+- [ ] **T73 — Daily reminder on Telegram** once a day (scheduler, the hour is set in config) students who connected Telegram and have not learned today get one short message: streak, words to review, a link to continue. The student can turn reminders off in Me. Never more than one message a day.
   - ✅ Done when: only the right students get a message, only once a day; Feature tests with a fake Telegram.
 
 ---
@@ -596,3 +596,5 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-21 — T70 — My words: table `saved_words` (student + lesson word, unique); API `GET /student/words` (my words, newest first, with the lesson; only visible lessons), `GET /student/words/ids`, `POST /student/words` (`SaveWordRequest`: word of a visible lesson, at most `learning.words.max_saved` = 2000; saving twice is fine), `DELETE /student/words/{word}`. Vue: `SaveWordButton.vue` (student: ⭐ saves / removes at once; visitor: a small box "Sign up free" / "Log in" that comes back to the lesson; staff: no star) on flashcards and the word list (`LessonView` `savable`, on the public and student lesson pages, not the admin preview); `useSavedWords` keeps one list for the whole app; page `/student/my-words` (word, meaning, example, sound, lesson link, ⭐ to remove — a removed word stays greyed until the page is left; search from 9 words) linked from Me; EN + KM text — tests: pass (320)
 - 2026-11-21 — T71 — Daily word review: `saved_words` gets `step`, `due_at` (a new word comes back tomorrow; words saved before are due today) and `last_reviewed_at`; table `word_reviews` (one row per answer, counts for the streak). `WordReviewer` service: knew it → wait `learning.words.review_days` (1, 3, 7, 14, then 30 days), forgot → tomorrow and start again; at most `review_per_day` = 30 words a day, the longest-waiting first. API `GET /student/words/review` (due_count, next_due_at, words), `POST /student/words/{word}/review` (`ReviewWordRequest`: my own word of a visible lesson, due today, knew = yes/no); dashboard `words_due`; `due_at` in My words. Vue: the flip card moved out of Flashcards into `words/WordCard.vue` (shared); page `/student/word-review` (one card at a time, "Show the meaning" → "I forgot" / "I knew it", saved after every answer, done screen, "no words today — next on <date>"); Home "Review words · N words to review today"; My words "Review N words now"; EN + KM text — tests: pass (331)
 - 2026-11-21 — T72, T73 — skipped [~]: the owner does not want to connect Telegram; the daily Telegram reminder (T73) needs it, so it is skipped too
+- 2026-11-21 — T72 — redo: owner made the bot @RienEnglishBot, so T72 and T73 are open again
+- 2026-11-21 — T72 — Connect Telegram: `users.telegram_chat_id` (unique, hidden from the browser) + `telegram_connected_at`; `.env` `TELEGRAM_STUDENT_BOT_TOKEN` / `_USERNAME` / `_WEBHOOK_SECRET` (config services.telegram_student; off when empty). `TelegramBotApi` (Laravel Http, never logs the token) + `StudentBot`: one-time code (cache, 15 minutes) → link `t.me/RienEnglishBot?start=<code>`; Telegram message `/start <code>` connects (one chat = one student), `/stop` disconnects, anything else gets help; private chats only; replies in the student's language (unknown: Khmer + English). Webhook `POST /api/telegram/student-bot` (`StudentBotUpdateRequest`: Telegram's secret header, else 403); student API `GET /student/telegram`, `POST /student/telegram/link`, `DELETE /student/telegram`. Commands `telegram:set-webhook` (server, needs https APP_URL) and `telegram:poll` (local testing). Vue: Me → Reminders → Telegram (Connect opens the bot, then checks every 3 s until connected; Disconnect); DEPLOY.md step 9.6; EN + KM text — tests: pass (344, Telegram faked)

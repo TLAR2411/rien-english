@@ -6,9 +6,16 @@ use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\CacheController;
 use App\Http\Controllers\Api\LogViewerController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\Telegram\StudentBotWebhookController;
 use App\Models\Core\Company;
 use App\Support\AccessGroup;
 use Illuminate\Support\Facades\Route;
+
+// The student Telegram bot (T72): Telegram sends every message here (no login; the request
+// carries our secret — see StudentBotUpdateRequest). Set up with `php artisan telegram:set-webhook`.
+Route::post('telegram/student-bot', StudentBotWebhookController::class)
+    ->middleware('throttle:300,1')
+    ->name('telegram.student-bot');
 
 Route::group(['prefix' => '/web'], function () {
 
