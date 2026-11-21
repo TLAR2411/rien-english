@@ -52,8 +52,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 10 | Easier student flow (redesign) | T47–T54 | 8/8 |
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
+| 13 | Learn more, come back daily | T69–T73 | 1/5 |
 
-**Current task:** T42 — Launch checklist (waits for the real server). Phase 9 (paid courses) only when the owner asks.
+**Current task:** T70 — My words (save words). T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -377,6 +378,21 @@ Added 2026-11-14 by owner: the quiz editor works, but a full quiz of 10–15 que
 - [x] **T68 — Quiz checks before publish** Check & Publish also warns (does not block) when: all questions are the same type, questions have no explanation, or fewer than 10 questions. Drag to reorder questions instead of up/down arrows.
   - ✅ Done when: the warnings show with a Fix button that opens the Quiz step.
 
+## Phase 13 — Learn more, come back daily
+
+Added 2026-11-21 by owner: three ideas so students learn from their own mistakes, keep new words, and come back every day. Grading stays in Laravel only.
+
+- [x] **T69 — Practice my mistakes** every quiz question a student got wrong goes into their "mistakes" list. A "Practice my mistakes" button (Home) makes a short round (up to 10) from that list. Right answer → the question leaves the list; wrong → it stays. Getting it right in a later lesson quiz also removes it. Old quiz answers are added once, so students see their mistakes at once. A practice round counts for the streak.
+  - ✅ Done when: a wrong quiz answer shows up in the round; answering it right removes it; no correct answer is sent before checking; Feature tests.
+- [ ] **T70 — My words (save words)** a ⭐ button on vocabulary flashcards and lesson word lists saves a word. A "My words" page lists the saved words (word, Khmer meaning, example, play sound) and can remove them.
+  - ✅ Done when: a student saves a word in a lesson and sees it in My words; guests are asked to sign up; Feature tests.
+- [ ] **T71 — Daily word review** each day the saved words that are "due" come back as flashcards: "I knew it" / "I forgot". Knew it → it comes back later (1, 3, 7, 14, 30 days); forgot → tomorrow. Home shows "N words to review today". A review counts for the streak.
+  - ✅ Done when: a word answered "I knew it" waits longer each time, "I forgot" brings it back tomorrow; Feature tests.
+- [ ] **T72 — Connect Telegram** in Me, "Connect Telegram" opens our bot with a one-time code; the bot links the chat to the student. The student can disconnect. The bot token stays in `.env`.
+  - ✅ Done when: a student connects and disconnects; a wrong or old code does nothing; tests never call the real Telegram.
+- [ ] **T73 — Daily reminder on Telegram** once a day (scheduler, the hour is set in config) students who connected Telegram and have not learned today get one short message: streak, words to review, a link to continue. The student can turn reminders off in Me. Never more than one message a day.
+  - ✅ Done when: only the right students get a message, only once a day; Feature tests with a fake Telegram.
+
 ---
 
 ## Appendix A — Grammar Lesson Template
@@ -575,3 +591,5 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-15 — T67 — auto-save + keyboard in the builder's Quiz step: an open card saves by itself 1 second after typing stops and when focus leaves the card (only when the question is complete, so no red messages while typing), saves run one after the other and skip when nothing changed, "Saving…" / "Saved ✓"; Save / Cancel became one Done button; Done or opening another card saves first and keeps the card open (with the reason) when something is missing, so no change is lost; leaving the step saves too; Ctrl / ⌘ + Enter in the new card adds it and puts the cursor in the next empty one (in an open card: Done, then on to the new card); QuestionFields got isReady() and focus(), payload in one place (`toSave`); Feature test for many saves in a row — tests: pass (297), build: pass
 - 2026-11-15 — T68 — quiz checks + drag: Check & Publish loads the quiz and shows "Quiz checks" (`builder/quizChecks.js`) — fewer than 10 questions (with the count; then the quiz is not listed twice in Needs work), all questions one type, questions without an explanation — each with Fix (opens the Quiz step); they only warn (counted in the "Publish anyway?" question); drag a card by its handle to reorder (the list moves while dragging, one save when let go); touch screens cannot drag, so they keep the up / down arrows (mouse screens: handle only); API: move takes `position` as well as `direction` (`HasSortOrder::moveTo`, `MoveRequest::applyTo`, used by all move routes); no new library (vuedraggable in package.json is for Vue 2); Feature tests for drag to a place and bad moves — tests: pass (299), build: pass. Phase 12 done.
 - 2026-11-15 — content — 22 new grammar sample lessons (drafts), following Appendix A + the Appendix B syllabus: A1 this/that · plurals · my/your · there is/are · can · in/on/under · Present Continuous; A2 was/were · Past Simple regular + irregular · Past Continuous · some/any/much/many · comparatives · superlatives · going to · will · always/never · should/must/have to; B1 Present Perfect · 1st + 2nd conditional · passive (each: EN + KM text, 8 examples, 10-question quiz with all 5 types); `SampleLessonSeeder` now leaves **published** lessons alone (it used to set them back to draft); seeded into the local database — tests: pass (300), build: pass
+- 2026-11-21 — PLAN — owner asked for more useful features: added Phase 13 "Learn more, come back daily" (T69 practice my mistakes, T70 my words, T71 daily word review, T72 connect Telegram, T73 daily Telegram reminder)
+- 2026-11-21 — T69 — Practice my mistakes: new tables `student_mistakes` (one row per student + question answered wrong; `fixed_at` when answered right later) and `mistake_practices` (one row per round, counts for the streak); the migration copies old quiz answers in once. `MistakeBook` service: a lesson quiz (QuizGrader) adds wrong answers and fixes right ones; `GET /student/mistakes` = count + next round (up to `learning.mistakes.per_round` = 10, oldest first, no answers, only visible lessons); `POST /student/mistakes` checks a round on the server (`CheckMistakesRequest`: only the student's own mistakes, options of the question; rate limited) and returns the correct answers + explanation + `left`. Shared `QuestionResultResource` (quiz results use it too). Vue: page `/student/mistakes` (intro → QuizPlayer → result with "Read the lesson again" under wrong ones), Home shows "Practice my mistakes · N questions" when N > 0 (dashboard `mistakes`); EN + KM text — tests: pass (311)

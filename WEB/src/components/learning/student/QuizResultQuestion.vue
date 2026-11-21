@@ -6,6 +6,7 @@ import ReportMistake from "@/components/learning/student/ReportMistake.vue";
  * the correct answer and the explanation. `question` = one item of the API's
  * QuizResultResource.questions. `language` ("en" / "km") picks the explanation.
  * A flag button reports a mistake in the question (e.g. the correct answer is wrong).
+ * Default slot: extra lines under the explanation (e.g. the lesson the question is from).
  */
 const props = defineProps({
   question: { type: Object, required: true },
@@ -72,6 +73,7 @@ const prompt = computed(() =>
         </dl>
 
         <p v-if="explanation" class="result-question__explanation">{{ explanation }}</p>
+        <slot />
       </div>
     </div>
   </li>

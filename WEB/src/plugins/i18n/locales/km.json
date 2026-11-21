@@ -2784,5 +2784,15 @@
   "Make questions from examples": "បង្កើតសំណួរពីឧទាហរណ៍",
   "Each example sentence becomes a question. Pick the ones you want. For a blank, tap the word students must write.": "ប្រយោគឧទាហរណ៍នីមួយៗក្លាយជាសំណួរមួយ។ ជ្រើសរើសសំណួរដែលអ្នកចង់បាន។ សម្រាប់ចន្លោះ សូមចុចលើពាក្យដែលសិស្សត្រូវសរសេរ។",
   "No example sentences yet. Add them in the Examples step first.": "មិនទាន់មានប្រយោគឧទាហរណ៍នៅឡើយទេ។ សូមបន្ថែមវានៅជំហានឧទាហរណ៍ជាមុនសិន។",
-  "Already in the quiz": "មានក្នុងតេស្តរួចហើយ"
+  "Already in the quiz": "មានក្នុងតេស្តរួចហើយ",
+  "Practice my mistakes": "ហាត់កំហុសរបស់ខ្ញុំ",
+  "{count} questions you got wrong before. Answer one right and it leaves your list.": "សំណួរ {count} ដែលអ្នកធ្លាប់ឆ្លើយខុស។ ឆ្លើយត្រូវ ហើយវានឹងចេញពីបញ្ជីរបស់អ្នក។",
+  "Start · {count} questions": "ចាប់ផ្តើម · {count} សំណួរ",
+  "No mistakes to practice. When you get a quiz question wrong, it comes here so you can try it again.": "មិនមានកំហុសត្រូវហាត់ទេ។ ពេលអ្នកឆ្លើយសំណួរតេស្តខុស វានឹងមកនៅទីនេះ ដើម្បីឲ្យអ្នកសាកម្តងទៀត។",
+  "Go to Home": "ទៅទំព័រដើម",
+  "{count} mistakes left in your list.": "នៅសល់កំហុស {count} ក្នុងបញ្ជីរបស់អ្នក។",
+  "No mistakes left. Well done!": "គ្មានកំហុសនៅសល់ទេ។ ល្អណាស់!",
+  "Practice again": "ហាត់ម្តងទៀត",
+  "Read the lesson again: {title}": "អានមេរៀនម្តងទៀត៖ {title}",
+  "{count} questions to try again": "សំណួរ {count} ត្រូវសាកម្តងទៀត"
 }

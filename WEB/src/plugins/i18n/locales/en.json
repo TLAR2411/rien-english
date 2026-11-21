@@ -2770,5 +2770,15 @@
   "Make questions from examples": "Make questions from examples",
   "Each example sentence becomes a question. Pick the ones you want. For a blank, tap the word students must write.": "Each example sentence becomes a question. Pick the ones you want. For a blank, tap the word students must write.",
   "No example sentences yet. Add them in the Examples step first.": "No example sentences yet. Add them in the Examples step first.",
-  "Already in the quiz": "Already in the quiz"
+  "Already in the quiz": "Already in the quiz",
+  "Practice my mistakes": "Practice my mistakes",
+  "{count} questions you got wrong before. Answer one right and it leaves your list.": "{count} questions you got wrong before. Answer one right and it leaves your list.",
+  "Start · {count} questions": "Start · {count} questions",
+  "No mistakes to practice. When you get a quiz question wrong, it comes here so you can try it again.": "No mistakes to practice. When you get a quiz question wrong, it comes here so you can try it again.",
+  "Go to Home": "Go to Home",
+  "{count} mistakes left in your list.": "{count} mistakes left in your list.",
+  "No mistakes left. Well done!": "No mistakes left. Well done!",
+  "Practice again": "Practice again",
+  "Read the lesson again: {title}": "Read the lesson again: {title}",
+  "{count} questions to try again": "{count} questions to try again"
 }

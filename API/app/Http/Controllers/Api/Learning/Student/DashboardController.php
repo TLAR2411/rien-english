@@ -6,19 +6,20 @@ use App\Http\Controllers\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Learning\Site\LessonCardResource;
 use App\Http\Resources\Learning\Student\DoneLessonResource;
+use App\Services\Learning\MistakeBook;
 use App\Services\Learning\Motivation;
 use App\Services\Learning\StudentProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** The student's home page: what to learn next, numbers, streak, today's goal, recent lessons. */
+/** The student's home page: what to learn next, numbers, streak, today's goal, mistakes to practise, recent lessons. */
 class DashboardController extends Controller
 {
     use ApiResponses;
 
     private const RECENT = 5;
 
-    public function __invoke(Request $request, StudentProgress $progress, Motivation $motivation): JsonResponse
+    public function __invoke(Request $request, StudentProgress $progress, Motivation $motivation, MistakeBook $mistakes): JsonResponse
     {
         $student = $request->user();
         $next = $progress->nextLesson($student);
@@ -32,6 +33,8 @@ class DashboardController extends Controller
             'streak' => $motivation->streak($student),
             // Today's goal: lessons finished today / lessons to finish each day
             'today' => $motivation->todayGoal($student),
+            // Questions in "Practice my mistakes" (0 = the Home tab hides the button)
+            'mistakes' => $mistakes->count($student),
             'recent' => DoneLessonResource::collection($progress->doneLessons($student, self::RECENT)),
         ]);
     }

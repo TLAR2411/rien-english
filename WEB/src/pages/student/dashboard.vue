@@ -2,12 +2,13 @@
 import { SKILLS, findOption } from "@/constants/learning";
 import { getLearningPath, getStudentDashboard } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
-import { placementRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
+import { mistakesRoute, placementRoute, studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
 
 /**
  * The Home tab: one big "Continue" (the lesson to do now), the streak,
- * today's goal, and the next 2 lessons. New students who have not taken
- * the placement test are invited to find their level first.
+ * today's goal, "Practice my mistakes" (when there are some), and the next
+ * 2 lessons. New students who have not taken the placement test are invited
+ * to find their level first.
  */
 definePage({
   meta: {
@@ -69,11 +70,11 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
 
     <template v-else>
       <!-- New student: find the level first -->
-      <RouterLink v-if="data && !data.placement_taken" :to="placementRoute()" class="placement">
-        <VIcon icon="tabler-target-arrow" size="26" class="placement__icon" />
-        <span class="placement__text">
-          <span class="placement__title">{{ $t("Find your level") }}</span>
-          <span class="placement__sub">{{ $t("A short test, so your lessons start at the right level.") }}</span>
+      <RouterLink v-if="data && !data.placement_taken" :to="placementRoute()" class="home-link home-link--blue">
+        <VIcon icon="tabler-target-arrow" size="26" class="home-link__icon" />
+        <span class="home-link__text">
+          <span class="home-link__title">{{ $t("Find your level") }}</span>
+          <span class="home-link__sub">{{ $t("A short test, so your lessons start at the right level.") }}</span>
         </span>
         <VIcon icon="tabler-chevron-right" size="20" />
       </RouterLink>
@@ -117,6 +118,16 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
         </div>
       </div>
 
+      <!-- Practice my mistakes: quiz questions answered wrong before -->
+      <RouterLink v-if="data?.mistakes" :to="mistakesRoute()" class="home-link">
+        <VIcon icon="tabler-arrow-back-up" size="26" class="home-link__icon" />
+        <span class="home-link__text">
+          <span class="home-link__title">{{ $t("Practice my mistakes") }}</span>
+          <span class="home-link__sub">{{ $t("{count} questions to try again", { count: data.mistakes }) }}</span>
+        </span>
+        <VIcon icon="tabler-chevron-right" size="20" />
+      </RouterLink>
+
       <!-- The next 2 lessons -->
       <section v-if="upNext.length" class="next" aria-labelledby="home-next">
         <h2 id="home-next" class="next__title">{{ $t("Up next") }}</h2>
@@ -158,33 +169,42 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   color: var(--rien-grey);
 }
 
-.placement {
+.home-link {
   display: flex;
   align-items: center;
   gap: 14px;
   min-height: 64px;
   padding: 12px 16px;
-  border: 1.5px solid #bfd0fa;
+  border: 1.5px solid var(--rien-line);
   border-radius: 16px;
   color: var(--rien-ink) !important;
   text-decoration: none;
+
+  &--blue {
+    border-color: #bfd0fa;
+  }
+
+  &:hover .home-link__title {
+    color: var(--rien-blue);
+  }
 }
 
-.placement__icon {
+.home-link__icon {
   color: var(--rien-blue);
 }
 
-.placement__text {
+.home-link__text {
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
-.placement__title {
+.home-link__title {
   font-weight: 600;
+  transition: color 0.15s;
 }
 
-.placement__sub {
+.home-link__sub {
   color: var(--rien-grey);
   font-size: 14px;
 }

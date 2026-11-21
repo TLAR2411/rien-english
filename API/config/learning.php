@@ -32,6 +32,13 @@ return [
         'submit_per_minute' => (int) env('QUIZ_SUBMIT_PER_MINUTE', 10),
     ],
 
+    'mistakes' => [
+        // "Practice my mistakes": questions in one round (the oldest mistakes first),
+        // and rounds one student may check per minute
+        'per_round' => 10,
+        'submit_per_minute' => (int) env('MISTAKES_SUBMIT_PER_MINUTE', 10),
+    ],
+
     'placement' => [
         // A level counts as "known" from this % of its questions right.
         // The suggested starting level is the first level not known yet.

@@ -11,11 +11,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Grades a quiz on the server (PLAN.md rule: never in the browser) and saves the attempt.
- * How one answer is checked: AnswerChecker.
+ * How one answer is checked: AnswerChecker. Wrong answers go to the student's
+ * "Practice my mistakes" list (MistakeBook).
  */
 class QuizGrader
 {
-    public function __construct(private AnswerChecker $checker) {}
+    public function __construct(private AnswerChecker $checker, private MistakeBook $mistakes) {}
 
     /**
      * @param  array<int, mixed>  $answers  question_id => answer. Questions not in this quiz are ignored.
@@ -51,6 +52,7 @@ class QuizGrader
             ]);
 
             $attempt->answers()->createMany($rows->map(fn (array $row) => Arr::except($row, 'points'))->all());
+            $this->mistakes->record($student, $rows->pluck('is_correct', 'question_id')->all());
 
             return $attempt;
         });

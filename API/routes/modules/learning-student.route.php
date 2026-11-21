@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Learning\Student\AchievementController;
 use App\Http\Controllers\Api\Learning\Student\DashboardController;
 use App\Http\Controllers\Api\Learning\Student\LessonProgressController;
 use App\Http\Controllers\Api\Learning\Student\LevelController;
+use App\Http\Controllers\Api\Learning\Student\MistakeController;
 use App\Http\Controllers\Api\Learning\Student\MyLessonController;
 use App\Http\Controllers\Api\Learning\Student\PathController;
 use App\Http\Controllers\Api\Learning\Student\PlacementController;
@@ -42,6 +43,11 @@ Route::get('lessons/{lesson:slug}/next', [LessonProgressController::class, 'next
 Route::get('lessons/{lesson:slug}/quiz', [QuizController::class, 'show']);
 Route::post('quizzes/{quiz}/submit', [QuizController::class, 'submit'])
     ->middleware('throttle:'.config('learning.quiz.submit_per_minute').',1');
+
+// Practice my mistakes: quiz questions the student got wrong, checked on the server
+Route::get('mistakes', [MistakeController::class, 'show']);
+Route::post('mistakes', [MistakeController::class, 'check'])
+    ->middleware('throttle:'.config('learning.mistakes.submit_per_minute').',1');
 
 // My Quizzes: the student's own attempts and old results
 Route::get('quiz-attempts', [QuizAttemptController::class, 'index']);

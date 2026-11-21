@@ -28,6 +28,9 @@ export const myProgressRoute = () => ({ name: "student-my-progress" });
 /** One certificate to show / print: /student/certificates/RIEN-A1-7KQ2MX */
 export const certificateRoute = (code) => ({ name: "student-certificates-code", params: { code } });
 
+/** Practice my mistakes: a short round of the quiz questions I got wrong */
+export const mistakesRoute = () => ({ name: "student-mistakes" });
+
 /** "Me": my account, level, language and log out */
 export const meRoute = () => ({ name: "student-me" });
 

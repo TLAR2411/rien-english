@@ -96,6 +96,7 @@ class Motivation
             ['quiz_attempts', 'finished_at'],
             ['writing_submissions', 'created_at'],
             ['word_match_attempts', 'created_at'],
+            ['mistake_practices', 'created_at'],
         ];
 
         $union = collect($sources)

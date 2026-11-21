@@ -57,6 +57,12 @@ export const getStudentQuiz = async (slug) =>
 /** Send the answers ({ answers: [{ question_id, answer }], started_at }) → the graded result */
 export const submitQuiz = async (quizId, payload) => (await api.post(`student/quizzes/${quizId}/submit`, payload)).data.data;
 
+/** Practice my mistakes → { count, questions } (the next round, no answers; each question has its lesson) */
+export const getMistakes = async () => (await api.get("student/mistakes")).data.data;
+
+/** Check a round ({ answers: [{ question_id, answer }] }) → { score, total, left, questions } with the correct answers */
+export const checkMistakes = async (payload) => (await api.post("student/mistakes", payload)).data.data;
+
 /** My Progress → { skills, levels, quizzes } */
 export const getMyProgress = async () => (await api.get("student/progress")).data.data;
 
