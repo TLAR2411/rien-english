@@ -43,7 +43,7 @@ export const ABOUT_PAGE = {
         text: "I built a library management system with Vue.js, Laravel and MySQL.",
       },
       {
-        dates: "Jul 2024 – Nov 2025",
+        dates: "Jul 2024 – Nov 2024",
         role: "Frontend Developer (internship)",
         place: "Rabbit Technology, Battambang",
         text: "I learned to build user interfaces for web applications.",
@@ -85,7 +85,7 @@ export const ABOUT_PAGE = {
         text: "ខ្ញុំបានបង្កើតប្រព័ន្ធគ្រប់គ្រងបណ្ណាល័យ ដោយប្រើ Vue.js, Laravel និង MySQL។",
       },
       {
-        dates: "កក្កដា 2024 – វិច្ឆិកា 2025",
+        dates: "កក្កដា 2024 – វិច្ឆិកា 2024",
         role: "Frontend Developer (កម្មសិក្សា)",
         place: "Rabbit Technology, បាត់ដំបង",
         text: "ខ្ញុំបានរៀនបង្កើតផ្ទៃប្រើប្រាស់ (user interface) សម្រាប់កម្មវិធីគេហទំព័រ។",
