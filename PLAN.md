@@ -53,7 +53,7 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
 | 13 | Learn more, come back daily | T69–T73 | 5/5 |
-| 14 | Website extras | T74 | 1/1 |
+| 14 | Website extras | T74–T76 | 3/3 |
 
 **Current task:** T42 — Launch checklist (waits for the real server). Phase 9 (paid courses) only when the owner asks.
 
@@ -400,6 +400,8 @@ Added 2026-11-23 by owner.
 
 - [x] **T74 — About page** a public `/about` page that shows who made Rien English, from the owner's CV: photo, short story, work, education, skills, email and portfolio, in English and Khmer. No phone, home address or CV references (public page). The footer gets an "About" link and "Made by Teang Tela". The page is in `sitemap.xml`.
   - ✅ Done when: the page opens without login in both languages; the sitemap test lists `/about`.
+- [x] **T76 — Fix: sign-up blocked after reading pages** (found while making the Facebook video) Laravel counted every `throttle:N,M` limit in one shared box per visitor (or per student), so a visitor who opened about 5 pages and then signed up in the same minute got "Too many tries". The same could block forgot-password, and quiz / writing / placement submit for a busy student. Every limit now has its own name (`throttle:N,M,name`).
+  - ✅ Done when: tests — a visitor can sign up after opening more pages than the sign-up limit; the sign-up limit still works; every numbered limit in the routes has a name.
 
 ---
 
@@ -609,3 +611,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-21 — T73 — Daily reminder on Telegram: Admin → Settings rows "Student reminders on Telegram" (on) and "Student reminder time (Cambodia time)" (19:00, owner's choice; change it there); users `telegram_reminders` (Me switch) + `last_reminded_on` (one a day). `DailyReminder` service + command `reminders:telegram` (scheduler every 5 minutes; sends once the time has come to connected, active students with reminders on who have not learned today — `Motivation::learnedToday`, same activities as the streak; message in the student's language: streak, words to review, mistakes, "Continue learning" button when FRONTEND_URL is https, else the link in the text); `--test=USERNAME` sends one now. API `PUT /student/telegram/reminders`; status has reminders / reminders_on / reminder_time. Vue: Me → Daily reminder switch "At 19:00, only on days you have not learned yet". DEPLOY.md updated; EN + KM text — tests: pass (356, Telegram faked)
 - 2026-11-23 — T74 — About page: public page `/about` (`pages/about.vue`, text EN + KM in `constants/aboutPage.js`, photo `assets/images/about/teang-tela.jpg`, all from the owner's CV; no phone, address or references); footer "About" link + "Made by Teang Tela"; `aboutRoute()` in siteRoutes; sitemap.xml lists `/about` (SitemapTest updated) — tests: pass (356), build: pass
 - 2026-11-23 — T74 — fix: Rabbit Technology internship dates are Jul 2024 – Nov 2024 (not Nov 2025), English + Khmer — build: pass
+- 2026-11-23 — T76 — Fix sign-up blocked after reading pages: every `throttle:N,M` in `routes/api.php`, `routes/web.php`, `routes/modules/learning-student.route.php` and `learning-admin.route.php` gets its own name (signup, password-reset, site, quiz-submit, …) so limits no longer share one counter; RegisterTest: sign-up works after reading pages; new RouteRateLimitTest: every numbered limit has a name — tests: pass (358), build: pass

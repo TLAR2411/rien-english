@@ -24,11 +24,11 @@ use App\Http\Controllers\Api\Learning\Student\WritingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('dashboard', DashboardController::class);
-Route::put('level', [LevelController::class, 'update'])->middleware('throttle:30,1');
+Route::put('level', [LevelController::class, 'update'])->middleware('throttle:30,1,student-level');
 // Placement test: mixed questions A1 → B1, graded on the server; the result sets the student's level
 Route::get('placement', [PlacementController::class, 'show']);
 Route::post('placement', [PlacementController::class, 'submit'])
-    ->middleware('throttle:'.config('learning.placement.submit_per_minute').',1');
+    ->middleware('throttle:'.config('learning.placement.submit_per_minute').',1,placement-submit');
 
 // My achievements: daily streak, lesson badges, level certificates
 Route::get('achievements', [AchievementController::class, 'index']);
@@ -38,33 +38,33 @@ Route::get('certificates/{code}', [AchievementController::class, 'certificate'])
 Route::get('path', PathController::class);
 Route::get('my-lessons', [MyLessonController::class, 'index']);
 Route::get('progress', ProgressController::class);
-Route::post('lessons/{lesson}/complete', [LessonProgressController::class, 'complete'])->middleware('throttle:30,1');
+Route::post('lessons/{lesson}/complete', [LessonProgressController::class, 'complete'])->middleware('throttle:30,1,lesson-complete');
 // The lesson to do after this one ("Next lesson" on the lesson's Done step)
 Route::get('lessons/{lesson:slug}/next', [LessonProgressController::class, 'next']);
 
 // Quizzes: questions without answers; answers graded on the server
 Route::get('lessons/{lesson:slug}/quiz', [QuizController::class, 'show']);
 Route::post('quizzes/{quiz}/submit', [QuizController::class, 'submit'])
-    ->middleware('throttle:'.config('learning.quiz.submit_per_minute').',1');
+    ->middleware('throttle:'.config('learning.quiz.submit_per_minute').',1,quiz-submit');
 
 // Practice my mistakes: quiz questions the student got wrong, checked on the server
 Route::get('mistakes', [MistakeController::class, 'show']);
 Route::post('mistakes', [MistakeController::class, 'check'])
-    ->middleware('throttle:'.config('learning.mistakes.submit_per_minute').',1');
+    ->middleware('throttle:'.config('learning.mistakes.submit_per_minute').',1,mistakes-submit');
 
 // My words: lesson words saved with ⭐
 Route::get('words', [SavedWordController::class, 'index']);
 Route::get('words/ids', [SavedWordController::class, 'ids']);
-Route::post('words', [SavedWordController::class, 'store'])->middleware('throttle:60,1');
-Route::delete('words/{word}', [SavedWordController::class, 'destroy'])->middleware('throttle:60,1');
+Route::post('words', [SavedWordController::class, 'store'])->middleware('throttle:60,1,saved-words');
+Route::delete('words/{word}', [SavedWordController::class, 'destroy'])->middleware('throttle:60,1,saved-words');
 // Daily word review: saved words come back on the day they are due ("I knew it" / "I forgot")
 Route::get('words/review', [WordReviewController::class, 'show']);
-Route::post('words/{word}/review', [WordReviewController::class, 'answer'])->middleware('throttle:120,1');
+Route::post('words/{word}/review', [WordReviewController::class, 'answer'])->middleware('throttle:120,1,word-review');
 
 // Connect Telegram (Me): a one-time link to the bot, status, daily reminder on / off, disconnect
 Route::get('telegram', [TelegramController::class, 'show']);
-Route::post('telegram/link', [TelegramController::class, 'link'])->middleware('throttle:10,1');
-Route::put('telegram/reminders', [TelegramController::class, 'reminders'])->middleware('throttle:30,1');
+Route::post('telegram/link', [TelegramController::class, 'link'])->middleware('throttle:10,1,telegram-link');
+Route::put('telegram/reminders', [TelegramController::class, 'reminders'])->middleware('throttle:30,1,telegram-reminders');
 Route::delete('telegram', [TelegramController::class, 'destroy']);
 
 // My Quizzes: the student's own attempts and old results
@@ -77,9 +77,9 @@ Route::get('writings', [WritingController::class, 'index']);
 Route::get('writings/{writing}', [WritingController::class, 'mine']);
 Route::get('lessons/{lesson:slug}/writing', [WritingController::class, 'show']);
 Route::post('lessons/{lesson:slug}/writing', [WritingController::class, 'store'])
-    ->middleware('throttle:'.config('learning.writing.submit_per_minute').',1');
+    ->middleware('throttle:'.config('learning.writing.submit_per_minute').',1,writing-submit');
 
 // Vocabulary lessons: matching game (words ↔ meanings), graded on the server
 Route::get('lessons/{lesson:slug}/matching', [WordMatchController::class, 'show']);
 Route::post('lessons/{lesson:slug}/matching', [WordMatchController::class, 'check'])
-    ->middleware('throttle:'.config('learning.matching.submit_per_minute').',1');
+    ->middleware('throttle:'.config('learning.matching.submit_per_minute').',1,matching-submit');

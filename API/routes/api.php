@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 // The student Telegram bot (T72): Telegram sends every message here (no login; the request
 // carries our secret — see StudentBotUpdateRequest). Set up with `php artisan telegram:set-webhook`.
 Route::post('telegram/student-bot', StudentBotWebhookController::class)
-    ->middleware('throttle:300,1')
+    ->middleware('throttle:300,1,telegram-webhook')
     ->name('telegram.student-bot');
 
 Route::group(['prefix' => '/web'], function () {
@@ -23,10 +23,10 @@ Route::group(['prefix' => '/web'], function () {
 
     // Student sign-up (public). Few tries per minute per IP: stops spam bots.
     Route::post('register', [AuthController::class, 'register'])
-        ->middleware('throttle:'.config('roles.signup_per_minute').',1');
+        ->middleware('throttle:'.config('roles.signup_per_minute').',1,signup');
 
     // Forgot password (public): email a reset link, then set a new password
-    Route::middleware('throttle:'.config('roles.password_reset_per_minute').',1')->group(function () {
+    Route::middleware('throttle:'.config('roles.password_reset_per_minute').',1,password-reset')->group(function () {
         Route::post('forgot-password', [PasswordResetController::class, 'forgot']);
         Route::post('reset-password', [PasswordResetController::class, 'reset']);
     });
@@ -38,7 +38,7 @@ Route::group(['prefix' => '/web'], function () {
     Route::get('app-name', fn () => response()->json(['status' => true, 'data' => Company::orderBy('id')->value('name_kh')]));
 
     // Public website, no login: /api/web/site/...
-    Route::prefix('site')->name('site.')->middleware('throttle:120,1')->group(base_path('routes/modules/learning-site.route.php'));
+    Route::prefix('site')->name('site.')->middleware('throttle:120,1,site')->group(base_path('routes/modules/learning-site.route.php'));
 
     // Student features: /api/web/student/... (config/roles.php → groups.student_area)
     Route::prefix('student')->name('student.')
@@ -52,7 +52,7 @@ Route::group(['prefix' => '/web'], function () {
         Route::post('change-user', [AuthController::class, 'changeUser']);
         Route::post('logout', [AuthController::class, 'logout']);
         // Screen language (Khmer / English) saved on the account
-        Route::put('locale', [LocaleController::class, 'update'])->middleware('throttle:30,1');
+        Route::put('locale', [LocaleController::class, 'update'])->middleware('throttle:30,1,locale');
     });
 
     // Admin area: admin + teacher (config/roles.php → groups.admin_area)

@@ -113,6 +113,18 @@ class RegisterTest extends TestCase
         $this->postJson('/api/web/register', $this->form())->assertTooManyRequests();
     }
 
+    public function test_reading_lessons_first_does_not_use_up_the_sign_up_limit(): void
+    {
+        // A visitor opens more pages than the sign-up limit, then signs up in the same minute
+        $pages = config('roles.signup_per_minute') + 5;
+
+        for ($i = 0; $i < $pages; $i++) {
+            $this->getJson('/api/web/site/home')->assertOk();
+        }
+
+        $this->postJson('/api/web/register', $this->form())->assertCreated();
+    }
+
     public function test_existing_admin_login_still_works_and_sends_the_alert(): void
     {
         $this->fakeTelegramSettings();

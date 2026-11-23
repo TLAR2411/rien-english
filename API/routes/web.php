@@ -13,7 +13,7 @@ Route::get('/', function () {
 });
 
 // sitemap.xml for Google: home, lesson list, every published lesson, privacy page (T41)
-Route::get('/sitemap.xml', \App\Http\Controllers\Site\SitemapController::class)->middleware('throttle:60,1');
+Route::get('/sitemap.xml', \App\Http\Controllers\Site\SitemapController::class)->middleware('throttle:60,1,sitemap');
 
 Route::get('/img', [\App\Http\Controllers\ImageController::class, 'resize']);
 
