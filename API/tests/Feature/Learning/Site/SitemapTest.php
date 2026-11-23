@@ -27,6 +27,7 @@ class SitemapTest extends TestCase
             'https://rien.example/',
             'https://rien.example/lessons',
             'https://rien.example/lessons/to-be-am-is-are',
+            'https://rien.example/about',
             'https://rien.example/privacy',
         ], $links);
         $this->assertNotEmpty((string) $xml->url[2]->lastmod);

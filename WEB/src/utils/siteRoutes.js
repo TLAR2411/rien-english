@@ -11,6 +11,9 @@ export const lessonsRoute = (query = {}) => ({ path: "/lessons", query });
 /** Privacy policy page */
 export const privacyRoute = () => ({ path: "/privacy" });
 
+/** "About" page: who made the website */
+export const aboutRoute = () => ({ path: "/about" });
+
 /** One lesson's page: /lessons/present-simple */
 export const lessonRoute = (slug) => ({ path: `/lessons/${slug}` });
 

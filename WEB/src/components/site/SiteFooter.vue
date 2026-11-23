@@ -1,7 +1,8 @@
 <script setup>
 import RienLogo from "@/components/site/RienLogo.vue";
 import { useAuthStore } from "@/stores/authStore";
-import { lessonsRoute, loginRoute, privacyRoute, signUpRoute } from "@/utils/siteRoutes";
+import { ABOUT_PERSON } from "@/constants/aboutPage";
+import { aboutRoute, lessonsRoute, loginRoute, privacyRoute, signUpRoute } from "@/utils/siteRoutes";
 
 const auth = useAuthStore();
 const isLoggedIn = computed(() => auth.isAuthenticated && Boolean(auth.user));
@@ -23,11 +24,15 @@ const year = new Date().getFullYear();
           <RouterLink :to="signUpRoute()">{{ $t("Sign up free") }}</RouterLink>
           <RouterLink :to="loginRoute()">{{ $t("Log in") }}</RouterLink>
         </template>
+        <RouterLink :to="aboutRoute()">{{ $t("About") }}</RouterLink>
         <RouterLink :to="privacyRoute()">{{ $t("Privacy policy") }}</RouterLink>
       </nav>
     </div>
     <div class="site-container">
-      <p class="site-footer__copy">© {{ year }} Rien English</p>
+      <p class="site-footer__copy">
+        © {{ year }} Rien English ·
+        <RouterLink :to="aboutRoute()">{{ $t("Made by {name}", { name: ABOUT_PERSON.name }) }}</RouterLink>
+      </p>
     </div>
   </footer>
 </template>
@@ -72,5 +77,14 @@ const year = new Date().getFullYear();
 .site-footer__copy {
   margin-block-start: 24px;
   font-size: 13px;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--rien-blue);
+    }
+  }
 }
 </style>

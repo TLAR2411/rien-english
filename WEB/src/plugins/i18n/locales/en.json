@@ -2812,5 +2812,7 @@
   "Get a short reminder on days you have not learned yet.": "Get a short reminder on days you have not learned yet.",
   "Daily reminder": "Daily reminder",
   "At {time}, only on days you have not learned yet.": "At {time}, only on days you have not learned yet.",
-  "Reminders are paused for now.": "Reminders are paused for now."
+  "Reminders are paused for now.": "Reminders are paused for now.",
+  "About": "About",
+  "Made by {name}": "Made by {name}"
 }
