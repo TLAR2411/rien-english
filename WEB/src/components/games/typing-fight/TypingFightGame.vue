@@ -15,7 +15,7 @@ import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
 
 /**
  * Typing Fight game screen (T79, T80, T83): fight the computer by typing English words from the lessons.
- * 1 Choose the word level and the computer speed → 2 Fight → 3 Result.
+ * 1 Choose a topic (or Mixed) and the computer speed → 2 Fight → 3 Result.
  * The server starts each game (words + the computer's moves). Admin → Settings can turn the game off.
  * - Student (pages/student/games/typing-fight.vue): at the end only the keys typed are sent;
  *   Laravel works out the result, saves it, and it counts for the streak.
@@ -35,6 +35,7 @@ const home = computed(() => (props.guest ? homeRoute() : studentDashboardRoute()
 
 const SPEEDS = ["easy", "normal", "hard"];
 const SPEED_KEY = "rien.typingFight.speed";
+const TOPIC_KEY = "rien.typingFight.topic";
 
 const { t, locale } = useI18n({ useScope: "global" });
 
@@ -46,18 +47,36 @@ const mode = ref("cpu"); // cpu | friend
 const duel = useFightRoom();
 const joinCode = ref("");
 const isJoining = ref(false);
-const setup = ref(null); // the choose screen: levels, settings, my best
+const setup = ref(null); // the choose screen: topics, settings, my best
 const game = ref(null); // the game being played (from the server)
 const isLoading = ref(true);
 const isStarting = ref(false);
 const isOff = ref(false);
 const loadFailed = ref(false);
 const startFailed = ref(false);
-const level = ref(null);
+const topic = ref(readTopic()); // a topic id, or null = Mixed (all topics)
 const speed = ref(readSpeed());
 const result = ref(null);
 const saved = ref(false);
 const round = ref(0); // a new number = a fresh fight screen
+
+// The last topic, remembered on this device ("mixed" or a topic id)
+function readTopic() {
+  try {
+    const saved = localStorage.getItem(TOPIC_KEY);
+    return saved && saved !== "mixed" ? Number(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+watch(topic, (value) => {
+  try {
+    localStorage.setItem(TOPIC_KEY, value ?? "mixed");
+  } catch {
+    // Private window: the choice is not remembered
+  }
+});
 
 function readSpeed() {
   try {
@@ -81,7 +100,8 @@ const load = async () => {
   isLoading.value = true;
   try {
     setup.value = await api.value.load();
-    level.value ??= setup.value.level;
+    // A remembered topic that was turned off or deleted: Mixed
+    if (topic.value && !setup.value.topics.some((item) => item.id === topic.value)) topic.value = null;
   } catch (error) {
     if (error?.response?.status === 404) isOff.value = true;
     else loadFailed.value = true;
@@ -107,7 +127,7 @@ const showRoomInAddress = (code) => router.replace({ ...typingFightRoute(), quer
 const makeRoom = async () => {
   if (isStarting.value) return;
   isStarting.value = true;
-  if (await duel.create(level.value)) {
+  if (await duel.create(topic.value)) {
     step.value = "room";
     showRoomInAddress(duel.room.value.code);
   }
@@ -171,7 +191,7 @@ const start = async () => {
   isStarting.value = true;
   startFailed.value = false;
   try {
-    game.value = await api.value.start({ level: level.value, speed: speed.value });
+    game.value = await api.value.start({ topic: topic.value, speed: speed.value });
     result.value = null;
     round.value += 1;
     step.value = "fight";
@@ -206,7 +226,7 @@ const finished = async ({ keys, ...seen }) => {
   step.value = "result";
 };
 
-const levelName = (item) => (locale.value === "km" && item.name_km ? item.name_km : item.name);
+const topicName = (item) => (locale.value === "km" && item.name_km ? item.name_km : item.name_en);
 const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("Hard") })[value];
 </script>
 
@@ -227,7 +247,7 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
       <button type="button" class="site-btn" @click="load">{{ $t("Try again") }}</button>
     </section>
 
-    <!-- 1 Choose the level and the computer speed -->
+    <!-- 1 Choose a topic and the computer speed -->
     <section v-else-if="step === 'choose'" class="choose" aria-labelledby="fight-title">
       <header class="choose__head">
         <RouterLink :to="home" class="choose__back" :aria-label="$t('Back to Home')">
@@ -263,18 +283,24 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
       </fieldset>
 
       <fieldset class="choose__group">
-        <legend class="choose__label">{{ $t("Words from level") }}</legend>
-        <div class="chips">
+        <legend class="choose__label">{{ $t("Topic") }}</legend>
+        <div class="topics">
+          <button type="button" class="topic" :aria-pressed="topic === null" @click="topic = null">
+            <VIcon icon="tabler-arrows-shuffle" size="24" class="topic__icon" />
+            <span class="topic__name">{{ $t("Mixed") }}</span>
+            <small>{{ $t("All topics") }}</small>
+          </button>
           <button
-            v-for="item in setup.levels"
-            :key="item.code"
+            v-for="item in setup.topics"
+            :key="item.id"
             type="button"
-            class="chip"
-            :aria-pressed="level === item.code"
-            :title="levelName(item)"
-            @click="level = item.code"
+            class="topic"
+            :aria-pressed="topic === item.id"
+            @click="topic = item.id"
           >
-            {{ item.code }}
+            <VIcon :icon="item.icon" size="24" class="topic__icon" />
+            <span class="topic__name" :class="{ 'site-km': locale === 'km' && item.name_km }">{{ topicName(item) }}</span>
+            <small>{{ $t("{n} words", { n: item.words_count }) }}</small>
           </button>
         </div>
       </fieldset>
@@ -297,7 +323,7 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
       </fieldset>
 
       <p class="choose__note">
-        {{ guest ? $t("Free, no account needed. The words come from the lessons at this level.") : $t("The words come from your lessons at this level.") }}
+        {{ guest ? $t("Free, no account needed. The words come in a new order every round.") : $t("The words come in a new order every round.") }}
       </p>
 
       <dl v-if="setup.best?.games" class="best">
@@ -378,6 +404,54 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
 .modes {
   display: grid;
   gap: 10px;
+}
+
+// Topics: a grid of small cards (icon, name, words)
+.topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.topic {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-block-size: 92px;
+  padding: 10px 6px;
+  border: 1.5px solid var(--rien-line);
+  border-radius: 14px;
+  background: var(--rien-bg);
+  color: var(--rien-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+
+  small {
+    color: var(--rien-grey);
+    font-size: 11px;
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--rien-blue);
+    background: var(--rien-blue-soft);
+    color: var(--rien-blue);
+
+    small {
+      color: var(--rien-blue);
+    }
+  }
+}
+
+.topic__icon {
+  margin-block-end: 2px;
+}
+
+.topic__name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .mode {

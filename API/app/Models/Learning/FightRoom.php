@@ -19,7 +19,7 @@ class FightRoom extends Model
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
     protected $fillable = [
-        'code', 'host_id', 'guest_id', 'level_id', 'status', 'round_seconds', 'words', 'state',
+        'code', 'host_id', 'guest_id', 'level_id', 'game_topic_id', 'status', 'round_seconds', 'words', 'state',
         'started_at', 'finished_at', 'winner_id', 'knock_out', 'expires_at',
     ];
 
@@ -87,5 +87,11 @@ class FightRoom extends Model
     public function level(): BelongsTo
     {
         return $this->belongsTo(Level::class);
+    }
+
+    /** The topic of the room's fights (T85); null = Mixed. */
+    public function topic(): BelongsTo
+    {
+        return $this->belongsTo(GameTopic::class, 'game_topic_id');
     }
 }

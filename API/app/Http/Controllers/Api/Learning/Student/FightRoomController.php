@@ -5,9 +5,8 @@ namespace App\Http\Controllers\Api\Learning\Student;
 use App\Http\Controllers\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Learning\Student\FightRoomWordRequest;
-use App\Http\Requests\Learning\Student\TypingFightWordsRequest;
+use App\Http\Requests\Learning\Student\TypingFightTopicRequest;
 use App\Models\Learning\FightRoom;
-use App\Models\Learning\Level;
 use App\Models\User;
 use App\Services\Learning\TypingFight;
 use App\Services\Learning\TypingFightRooms;
@@ -29,17 +28,13 @@ class FightRoomController extends Controller
         private readonly TypingFight $game,
     ) {}
 
-    /** Make a room (level = the words; empty = my level). */
-    public function store(TypingFightWordsRequest $request): JsonResponse
+    /** Make a room (topic = the words; empty = Mixed, all topics). */
+    public function store(TypingFightTopicRequest $request): JsonResponse
     {
         $this->abortWhenOff();
         $user = $request->user();
-        $code = $request->validated('level');
-        $levels = Level::query()->ordered()->get(['id', 'code']);
-        $level = $code ? $levels->firstWhere('code', $code) : ($levels->firstWhere('id', $user->level_id) ?? $levels->first());
-        abort_unless($level, 404);
 
-        return $this->ok($this->forPlayer($this->rooms->create($user, $level), $user), code: 201);
+        return $this->ok($this->forPlayer($this->rooms->create($user, $request->topic()), $user), code: 201);
     }
 
     public function show(Request $request, FightRoom $room): JsonResponse

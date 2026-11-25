@@ -104,6 +104,8 @@ return [
         // Words in one game, and the fewest lesson words before the built-in list fills the rest
         'words_per_game' => 40,
         'min_lesson_words' => 20,
+        // Fewest words a topic needs before students can choose it (T85)
+        'min_topic_words' => 5,
         // Only plain words: letters a–z, 2–12 letters (no spaces, no "rice field")
         'word_pattern' => '/^[a-z]{2,12}$/',
         // The computer (T80): chance of a wrong letter by speed, and short rests (milliseconds)

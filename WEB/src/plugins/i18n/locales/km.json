@@ -2963,5 +2963,10 @@
   "Days and months": "ថ្ងៃ និងខែ",
   "Feelings": "អារម្មណ៍",
   "Nature": "ធម្មជាតិ",
-  "Numbers": "លេខ"
+  "Numbers": "លេខ",
+  "All topics": "គ្រប់ប្រធានបទ",
+  "{n} words": "{n} ពាក្យ",
+  "Mixed — all topics": "ចម្រុះ — គ្រប់ប្រធានបទ",
+  "The words come in a new order every round.": "ពាក្យនឹងចេញតាមលំដាប់ថ្មីរាល់ជុំ។",
+  "Free, no account needed. The words come in a new order every round.": "ឥតគិតថ្លៃ មិនចាំបាច់មានគណនី។ ពាក្យនឹងចេញតាមលំដាប់ថ្មីរាល់ជុំ។"
 }

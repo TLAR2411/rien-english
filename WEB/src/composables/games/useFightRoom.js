@@ -133,8 +133,9 @@ export function useFightRoom() {
 
   // ── Actions ──
 
-  const create = async (level) => {
-    const ok = await call(() => createFightRoom(level));
+  /** Make a room: topic = a topic id, null = Mixed (all topics). */
+  const create = async (topic) => {
+    const ok = await call(() => createFightRoom(topic));
     if (ok) await connect(room.value.code);
     return ok;
   };

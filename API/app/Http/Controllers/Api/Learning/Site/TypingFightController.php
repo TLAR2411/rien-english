@@ -5,13 +5,11 @@ namespace App\Http\Controllers\Api\Learning\Site;
 use App\Http\Controllers\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Learning\Student\TypingFightStartRequest;
-use App\Http\Requests\Learning\Student\TypingFightWordsRequest;
-use App\Models\Learning\Level;
 use App\Services\Learning\TypingFight;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Typing Fight for visitors, no login (T83): play against the computer to try the game.
+ * Typing Fight for visitors, no login (T83, T85): play against the computer to try the game.
  * Nothing is saved — no game row, no score, no streak (scores need login, PLAN.md golden rules).
  * Logged-in students use the student API, where the result is worked out and saved (T80).
  */
@@ -21,32 +19,27 @@ class TypingFightController extends Controller
 
     public function __construct(private readonly TypingFight $game) {}
 
-    /** The choose screen: levels and settings. */
-    public function show(TypingFightWordsRequest $request): JsonResponse
+    /** The choose screen: topics and settings. */
+    public function show(): JsonResponse
     {
         $this->abortWhenOff();
-        $levels = Level::query()->ordered()->get(['code', 'name', 'name_km']);
 
         return $this->ok([
-            'level' => $request->validated('level') ?? $levels->first()?->code,
-            'levels' => $levels,
+            'topics' => $this->game->topicChoices(),
             'round_seconds' => $this->game->roundSeconds(),
             'cpu_wpm' => $this->game->cpuWordsPerMinute(),
         ]);
     }
 
-    /** A new round: the words and the computer's moves (not saved). */
+    /** A new round: the words of the topic (or Mixed) and the computer's moves (not saved). */
     public function start(TypingFightStartRequest $request): JsonResponse
     {
         $this->abortWhenOff();
-        $code = $request->validated('level');
-        $level = $code ? Level::where('code', $code)->first() : Level::query()->ordered()->first();
-        abort_unless($level, 404);
-
-        $round = $this->game->newRound($level, $request->validated('speed'));
+        $topic = $request->topic();
+        $round = $this->game->newRound($topic, $request->validated('speed'));
 
         return $this->ok([
-            'level' => $level->code,
+            'topic' => $topic?->id,
             'round_seconds' => $round['round_seconds'],
             'words' => $round['words'],
             'cpu' => ['words' => $round['cpu_words'], 'moves' => $round['cpu_events']],

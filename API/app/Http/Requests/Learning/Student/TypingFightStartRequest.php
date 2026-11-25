@@ -3,16 +3,15 @@
 namespace App\Http\Requests\Learning\Student;
 
 use App\Services\Learning\TypingFight;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Typing Fight: start a game against the computer — level (empty = the student's level) and computer speed. */
-class TypingFightStartRequest extends FormRequest
+/** Typing Fight: start a game against the computer — the topic (empty = Mixed) and the computer speed. */
+class TypingFightStartRequest extends TypingFightTopicRequest
 {
     public function rules(): array
     {
         return [
-            'level' => ['nullable', 'string', 'max:10', 'exists:levels,code'],
+            ...parent::rules(),
             'speed' => ['required', 'string', Rule::in(TypingFight::SPEEDS)],
         ];
     }

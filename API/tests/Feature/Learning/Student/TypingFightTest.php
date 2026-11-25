@@ -3,10 +3,9 @@
 namespace Tests\Feature\Learning\Student;
 
 use App\Models\Core\Setting;
-use App\Models\Learning\Course;
+use App\Models\Learning\GameTopic;
 use App\Models\Learning\Lesson;
 use App\Models\Learning\LessonWord;
-use App\Models\Learning\Level;
 use App\Models\Learning\TypingFightGame;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,9 +14,10 @@ use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
- * T79 — Typing Fight: words from published lessons of a level, and the game settings.
+ * T79 — Typing Fight: the game settings.
  * T80 — the server decides the computer's moves, replays the keys typed and saves the result;
  *       a finished game counts for the streak.
+ * T85 — words by topic (Admin → Game topics) or Mixed, in a new random order every round.
  */
 class TypingFightTest extends TestCase
 {
@@ -27,35 +27,33 @@ class TypingFightTest extends TestCase
 
     private User $student;
 
-    private Level $a1;
-
-    private Level $a2;
-
     protected function setUp(): void
     {
         parent::setUp();
         $this->seedRoles();
         $this->student = $this->userWithRole('student');
-        $this->a1 = Level::factory()->create(['code' => 'A1', 'sort_order' => 1]);
-        $this->a2 = Level::factory()->create(['code' => 'A2', 'sort_order' => 2]);
     }
 
-    /** A lesson at a level with these words (published unless $draft). */
-    private function lessonWith(Level $level, array $words, bool $draft = false, bool $draftCourse = false): Lesson
+    private function topic(string $name): GameTopic
     {
-        $course = Course::factory()->for($level)->create($draftCourse ? ['status' => 'draft'] : []);
-        $lesson = Lesson::factory()->for($course)->create($draft ? ['status' => 'draft'] : []);
+        return GameTopic::where('name_en', $name)->firstOrFail();
+    }
+
+    /** Only these topics stay on (the 10 starter topics are made by the migration). */
+    private function onlyTopics(string ...$names): void
+    {
+        GameTopic::whereNotIn('name_en', $names)->update(['is_active' => false]);
+    }
+
+    /** A lesson with these words (published unless $draft). */
+    private function lessonWith(array $words, bool $draft = false): Lesson
+    {
+        $lesson = Lesson::factory()->create($draft ? ['status' => 'draft'] : []);
         foreach ($words as $word => $km) {
             LessonWord::factory()->for($lesson)->create(['word' => $word, 'meaning_km' => $km, 'meaning_en' => null]);
         }
 
         return $lesson;
-    }
-
-    /** 25 plain words: aaaword, aabword … (letters only) so the built-in list is not needed. */
-    private function manyWords(string $prefix): array
-    {
-        return collect(range(0, 24))->mapWithKeys(fn ($i) => [$prefix.chr(97 + $i).'word' => "km {$i}"])->all();
     }
 
     private function start(array $body = ['speed' => 'normal']): TestResponse
@@ -65,9 +63,10 @@ class TypingFightTest extends TestCase
         return $this->postJson(self::URL, $body);
     }
 
-    private function words(string $level): array
+    /** The words of a new game (topic id, or null = Mixed). */
+    private function words(?int $topic = null): array
     {
-        return $this->start(['level' => $level, 'speed' => 'normal'])->assertCreated()->json('data.words');
+        return $this->start(['topic' => $topic, 'speed' => 'normal'])->assertCreated()->json('data.words');
     }
 
     /**
@@ -110,7 +109,7 @@ class TypingFightTest extends TestCase
         return $this->postJson(self::URL."/{$game->id}/finish", ['keys' => $keys]);
     }
 
-    // ── Login, words, settings (T79) ──
+    // ── Login, topics, words, settings (T79, T85) ──
 
     public function test_the_game_needs_login(): void
     {
@@ -119,65 +118,80 @@ class TypingFightTest extends TestCase
         $this->postJson(self::URL.'/1/finish', ['keys' => []])->assertUnauthorized();
     }
 
-    public function test_words_come_only_from_published_lessons_of_the_level(): void
+    public function test_the_choose_screen_lists_the_topics_that_are_on(): void
     {
-        $this->lessonWith($this->a1, $this->manyWords('aa'));
-        $this->lessonWith($this->a1, ['secret' => 'x'], draft: true);
-        $this->lessonWith($this->a1, ['hidden' => 'x'], draftCourse: true);
-        $this->lessonWith($this->a2, ['elephant' => 'ដំរី']);
+        $this->topic('Colors')->update(['is_active' => false]);
+        $tiny = GameTopic::create(['name_en' => 'Tiny', 'icon' => 'tabler-category']);
+        $tiny->replaceWords([['word' => 'one', 'meaning_km' => 'មួយ'], ['word' => 'two', 'meaning_km' => 'ពីរ']]);
+        Passport::actingAs($this->student);
 
-        $words = collect($this->words('A1'))->pluck('word');
+        $topics = collect($this->getJson(self::URL)->assertOk()->assertJsonMissingPath('data.levels')->json('data.topics'));
 
-        $this->assertCount(25, $words);
-        $this->assertTrue($words->every(fn ($w) => str_starts_with($w, 'aa')));
-        $this->assertNotContains('secret', $words);
-        $this->assertNotContains('hidden', $words);
-        $this->assertNotContains('elephant', $words);
+        $this->assertSame(['Animals', 'Fruits', 'Food and drinks', 'Family', 'School', 'Body', 'Jobs', 'Places', 'Weather'], $topics->pluck('name_en')->all());
+        $this->assertSame(['id', 'name_en', 'name_km', 'icon', 'words_count'], array_keys($topics->first()));
+        $this->assertSame('សត្វ', $topics->first()['name_km']);
+        $this->assertSame('tabler-paw', $topics->first()['icon']);
+        $this->assertSame(20, $topics->first()['words_count']);
     }
 
-    public function test_only_plain_words_each_once_with_the_khmer_meaning(): void
+    public function test_a_topic_gives_only_its_own_words_with_the_khmer_meaning(): void
     {
-        $this->lessonWith($this->a1, [...$this->manyWords('bb'), 'rice field' => 'វាលស្រែ', "don't" => 'x', 'A' => 'x', 'supercalifragilistic' => 'x']);
-        $this->lessonWith($this->a1, ['Bbaword' => 'again']);
+        $fruits = $this->topic('Fruits');
 
-        $words = collect($this->words('A1'));
+        $words = collect($this->words($fruits->id));
 
-        $this->assertCount(25, $words, 'no spaces, no apostrophes, no 1-letter or 13+ letter words, no repeats');
-        $this->assertTrue($words->pluck('word')->every(fn ($w) => preg_match('/^[a-z]{2,12}$/', $w) === 1));
-        $this->assertSame('km 0', $words->firstWhere('word', 'bbaword')['meaning_km']);
+        $this->assertEqualsCanonicalizing($fruits->words()->pluck('word')->all(), $words->pluck('word')->all());
+        $this->assertSame('ផ្លែប៉ោម', $words->firstWhere('word', 'apple')['meaning_km']);
+        $this->assertSame($fruits->id, TypingFightGame::latest('id')->first()->game_topic_id);
     }
 
-    public function test_the_built_in_list_fills_a_level_with_few_words(): void
+    public function test_mixed_uses_every_topic_that_is_on_and_published_lesson_words(): void
     {
-        $this->lessonWith($this->a2, ['elephant' => 'ដំរី', 'family' => 'គ្រួសារ']);
+        $this->onlyTopics('Colors');
+        $this->lessonWith(['zebra' => 'សេះបង្កង់', 'rice field' => 'វាលស្រែ']);
+        $this->lessonWith(['secret' => 'x'], draft: true);
 
-        $words = collect($this->words('A2'))->pluck('word');
+        $words = collect($this->words())->pluck('word');
+
+        $this->assertContains('zebra', $words);
+        $this->assertContains('purple', $words);
+        $this->assertNotContains('secret', $words, 'not from a draft lesson');
+        $this->assertNotContains('rice field', $words, 'plain words only');
+        $this->assertNotContains('buffalo', $words, 'not from a topic that is off');
+        $this->assertSame($words->count(), $words->unique()->count());
+        $this->assertNull(TypingFightGame::latest('id')->first()->game_topic_id);
+    }
+
+    public function test_mixed_with_few_words_is_filled_from_the_built_in_list(): void
+    {
+        GameTopic::query()->update(['is_active' => false]);
+        $this->lessonWith(['zebra' => 'សេះបង្កង់']);
+
+        $words = collect($this->words())->pluck('word');
 
         $this->assertCount(config('learning.typing_fight.words_per_game'), $words);
-        $this->assertContains('elephant', $words);
-        $this->assertSame($words->count(), $words->unique()->count(), 'the built-in list does not repeat a lesson word');
+        $this->assertContains('zebra', $words);
+        $this->assertSame($words->count(), $words->unique()->count());
     }
 
-    public function test_no_level_uses_the_students_own_level(): void
+    public function test_every_round_has_a_new_order_and_never_starts_with_the_last_first_word(): void
     {
-        $this->student->update(['level_id' => $this->a2->id]);
-        Passport::actingAs($this->student);
+        $animals = $this->topic('Animals')->id;
+        $rounds = collect(range(1, 6))->map(fn () => collect($this->words($animals))->pluck('word')->all());
 
-        $this->getJson(self::URL)
-            ->assertOk()
-            ->assertJsonPath('data.level', 'A2')
-            ->assertJsonPath('data.levels.0.code', 'A1')
-            ->assertJsonPath('data.levels.1.code', 'A2')
-            ->assertJsonMissingPath('data.words');
-        $this->start()->assertCreated()->assertJsonPath('data.level', 'A2');
+        $this->assertGreaterThan(1, $rounds->map(fn ($r) => implode(',', $r))->unique()->count(), 'the order changes');
+        for ($i = 1; $i < $rounds->count(); $i++) {
+            $this->assertNotSame($rounds[$i - 1][0], $rounds[$i][0], 'two rounds in a row start differently');
+        }
     }
 
-    public function test_an_unknown_level_or_speed_is_refused(): void
+    public function test_a_topic_that_is_off_or_unknown_or_a_bad_speed_is_refused(): void
     {
-        Passport::actingAs($this->student);
+        $colors = $this->topic('Colors');
+        $colors->update(['is_active' => false]);
 
-        $this->getJson(self::URL.'?level=Z9')->assertUnprocessable()->assertJsonValidationErrors('level');
-        $this->start(['level' => 'Z9', 'speed' => 'normal'])->assertUnprocessable()->assertJsonValidationErrors('level');
+        $this->start(['topic' => $colors->id, 'speed' => 'normal'])->assertUnprocessable()->assertJsonValidationErrors('topic');
+        $this->start(['topic' => 99999, 'speed' => 'normal'])->assertUnprocessable()->assertJsonValidationErrors('topic');
         $this->start(['speed' => 'turbo'])->assertUnprocessable()->assertJsonValidationErrors('speed');
     }
 

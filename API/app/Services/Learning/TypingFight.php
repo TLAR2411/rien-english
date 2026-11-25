@@ -3,8 +3,9 @@
 namespace App\Services\Learning;
 
 use App\Models\Core\Setting;
+use App\Models\Learning\GameTopic;
+use App\Models\Learning\GameTopicWord;
 use App\Models\Learning\LessonWord;
-use App\Models\Learning\Level;
 use App\Models\Learning\TypingFightGame;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,11 +14,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Typing Fight game (T79, T80): words, settings, starting and finishing a game.
+ * Typing Fight game (T79, T80, T85): words, settings, starting and finishing a game.
  *
- * Words come from published lessons of one level: plain words only (a–z, 2–12 letters),
- * each word once, in a random order, with the Khmer meaning. When a level has too few
- * lesson words, the built-in list (config learning.typing_fight.fallback_words) fills the rest.
+ * Words come from a topic (Admin → Game topics, T84), or "Mixed": every topic that is on + the
+ * words of published lessons. Plain words only (a–z, 2–12 letters), each word once, with the
+ * Khmer meaning, in a new random order every round. When Mixed has too few words, the built-in
+ * list (config learning.typing_fight.fallback_words) fills the rest.
  *
  * Start: the server picks the words and decides every move of the computer, and saves them.
  * Finish: the browser sends only the keys typed; TypingFightReplay works out the result.
@@ -63,34 +65,81 @@ class TypingFight
     }
 
     /**
-     * Words for one game at a level.
+     * The topics students may choose (on, with enough words), in the Admin order.
+     *
+     * @return Collection<int, GameTopic>
+     */
+    public function topics(): Collection
+    {
+        return GameTopic::query()
+            ->active()
+            ->withCount('words')
+            ->ordered()
+            ->get(['id', 'name_en', 'name_km', 'icon', 'sort_order'])
+            ->filter(fn (GameTopic $topic) => $topic->words_count >= (int) config('learning.typing_fight.min_topic_words'))
+            ->values();
+    }
+
+    /**
+     * The topics for the choose screen: [{ id, name_en, name_km, icon, words_count }].
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function topicChoices(): array
+    {
+        return $this->topics()->map->only(['id', 'name_en', 'name_km', 'icon', 'words_count'])->values()->all();
+    }
+
+    /**
+     * Words for one round: a topic's words, or Mixed (null) = every topic that is on + lesson words.
+     * A new random order every time; $notFirst (the word the last round started with) never starts it again.
      *
      * @return Collection<int, array{word: string, meaning_km: ?string, meaning_en: ?string}>
      */
-    public function words(Level $level): Collection
+    public function words(?GameTopic $topic, ?string $notFirst = null): Collection
     {
         $size = (int) config('learning.typing_fight.words_per_game');
 
-        $words = LessonWord::query()
-            ->whereHas('lesson', fn (Builder $lesson) => $lesson->visible()
-                ->whereHas('course', fn (Builder $course) => $course->where('level_id', $level->id)))
-            ->get(['word', 'meaning_km', 'meaning_en'])
-            ->map(fn (LessonWord $w) => [
+        $pool = $topic
+            ? $this->topicWords([$topic->id])
+            : $this->topicWords($this->topics()->pluck('id')->all())->concat($this->lessonWords());
+
+        $words = $pool
+            ->map(fn ($w) => [
                 'word' => mb_strtolower(trim($w->word)),
                 'meaning_km' => $w->meaning_km,
                 'meaning_en' => $w->meaning_en,
             ])
             ->filter(fn (array $w) => $this->isPlainWord($w['word']))
             ->unique('word')
-            ->shuffle()
-            ->take($size)
             ->values();
 
-        if ($words->count() < (int) config('learning.typing_fight.min_lesson_words')) {
+        if (! $topic && $words->count() < (int) config('learning.typing_fight.min_lesson_words')) {
             $words = $words->concat($this->fallbackWords($words->pluck('word')->all(), $size - $words->count()));
         }
 
-        return $words->values();
+        $words = $words->shuffle()->take($size)->values();
+
+        // Two rounds never start with the same word
+        if ($notFirst !== null && $words->count() > 1 && $words->first()['word'] === $notFirst) {
+            $words = $words->slice(1)->push($words->first())->values();
+        }
+
+        return $words;
+    }
+
+    /** @return Collection<int, GameTopicWord> */
+    private function topicWords(array $topicIds): Collection
+    {
+        return GameTopicWord::query()->whereIn('game_topic_id', $topicIds)->get(['word', 'meaning_km', 'meaning_en']);
+    }
+
+    /** Words of published lessons (all levels), for Mixed. @return Collection<int, LessonWord> */
+    private function lessonWords(): Collection
+    {
+        return LessonWord::query()
+            ->whereHas('lesson', fn (Builder $lesson) => $lesson->visible())
+            ->get(['word', 'meaning_km', 'meaning_en']);
     }
 
     /** One word a student can type with the game keyboard: letters a–z only, 2–12 letters. */
@@ -104,9 +153,9 @@ class TypingFight
      *
      * @return array{round_seconds: int, words: array, cpu_words: array<int, string>, cpu_events: array<int, array{0: int, 1: int}>}
      */
-    public function newRound(Level $level, string $speed): array
+    public function newRound(?GameTopic $topic, string $speed, ?string $notFirst = null): array
     {
-        $words = $this->words($level);
+        $words = $this->words($topic, $notFirst);
         $roundSeconds = $this->roundSeconds();
         $cpuWords = $words->pluck('word')->shuffle()->values()->all();
 
@@ -118,17 +167,21 @@ class TypingFight
         ];
     }
 
-    /** A student starts a game: the round is saved, so Laravel can work out the result at the end (T80). */
-    public function start(User $student, Level $level, string $speed): TypingFightGame
+    /**
+     * A student starts a game: the round is saved, so Laravel can work out the result at the end (T80).
+     * topic = null: Mixed. The round does not start with the same word as the student's last game.
+     */
+    public function start(User $student, ?GameTopic $topic, string $speed): TypingFightGame
     {
         $this->forgetOldUnfinished($student);
+        $lastFirst = TypingFightGame::where('user_id', $student->id)->latest('id')->first(['words'])?->words[0]['word'] ?? null;
 
         return TypingFightGame::create([
             'user_id' => $student->id,
             'mode' => 'cpu',
-            'level_id' => $level->id,
+            'game_topic_id' => $topic?->id,
             'speed' => $speed,
-            ...$this->newRound($level, $speed),
+            ...$this->newRound($topic, $speed, $lastFirst),
             'started_at' => now(),
         ]);
     }

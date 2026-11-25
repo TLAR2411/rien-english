@@ -12,7 +12,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["leave"]);
 
-const { t } = useI18n({ useScope: "global" });
+const { t, locale } = useI18n({ useScope: "global" });
 const router = useRouter();
 
 const room = computed(() => props.duel.room.value);
@@ -20,6 +20,12 @@ const me = computed(() => props.duel.me.value);
 const friend = computed(() => props.duel.opponent.value);
 const friendName = computed(() => friend.value?.name || t("Your friend"));
 const isClosed = computed(() => room.value && !room.value.open);
+// The words of this room: a topic, or Mixed (all topics)
+const topicLabel = computed(() => {
+  const topic = room.value?.topic;
+  if (!topic) return t("Mixed — all topics");
+  return locale.value === "km" && topic.name_km ? topic.name_km : topic.name_en;
+});
 
 const isBusy = ref(false);
 const shareLabel = ref("");
@@ -68,6 +74,10 @@ const ready = async () => {
         <p class="lobby__label">{{ $t("Room code") }}</p>
         <p class="lobby__code" :aria-label="room.code.split('').join(' ')">
           <span v-for="(letter, i) in room.code" :key="i">{{ letter }}</span>
+        </p>
+        <p class="lobby__topic">
+          <VIcon :icon="room.topic?.icon || 'tabler-arrows-shuffle'" size="18" />
+          <span :class="{ 'site-km': locale === 'km' && room.topic?.name_km }">{{ topicLabel }}</span>
         </p>
         <button type="button" class="lobby__share" @click="share">
           <VIcon icon="tabler-share" size="20" />
@@ -178,6 +188,18 @@ const ready = async () => {
     font-variant-numeric: tabular-nums;
     font-weight: 800;
   }
+}
+
+.lobby__topic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--rien-blue-soft);
+  color: var(--rien-blue);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .lobby__share {

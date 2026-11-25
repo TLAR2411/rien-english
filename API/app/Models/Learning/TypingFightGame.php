@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TypingFightGame extends Model
 {
     protected $fillable = [
-        'user_id', 'mode', 'opponent_id', 'level_id', 'speed', 'round_seconds',
+        'user_id', 'mode', 'opponent_id', 'level_id', 'game_topic_id', 'speed', 'round_seconds',
         'words', 'cpu_words', 'cpu_events', 'started_at', 'finished_at',
         'result', 'knock_out', 'seconds', 'words_typed', 'letters_right', 'mistakes',
         'accuracy', 'wpm', 'hp_left', 'opponent_hp_left',
@@ -53,5 +53,11 @@ class TypingFightGame extends Model
     public function level(): BelongsTo
     {
         return $this->belongsTo(Level::class);
+    }
+
+    /** The topic played (T85); null = Mixed. */
+    public function topic(): BelongsTo
+    {
+        return $this->belongsTo(GameTopic::class, 'game_topic_id');
     }
 }

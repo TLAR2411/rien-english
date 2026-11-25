@@ -4,7 +4,7 @@ namespace App\Services\Learning;
 
 use App\Events\FightRoomUpdated;
 use App\Models\Learning\FightRoom;
-use App\Models\Learning\Level;
+use App\Models\Learning\GameTopic;
 use App\Models\Learning\TypingFightGame;
 use App\Models\User;
 use Closure;
@@ -36,12 +36,13 @@ class TypingFightRooms
 
     // ── The room ──
 
-    public function create(User $host, Level $level): FightRoom
+    /** A new room; topic = the words of its fights (null = Mixed, all topics). */
+    public function create(User $host, ?GameTopic $topic): FightRoom
     {
         $room = FightRoom::create([
             'code' => $this->newCode(),
             'host_id' => $host->id,
-            'level_id' => $level->id,
+            'game_topic_id' => $topic?->id,
             'status' => 'waiting',
             'state' => $this->freshState(),
             'expires_at' => $this->closesAt(),
@@ -236,7 +237,7 @@ class TypingFightRooms
     /** The room as both players may see it (also sent live). */
     public function view(FightRoom $room): array
     {
-        $room->loadMissing('host:id,name_en,name_kh', 'guest:id,name_en,name_kh', 'level:id,code');
+        $room->loadMissing('host:id,name_en,name_kh', 'guest:id,name_en,name_kh', 'topic:id,name_en,name_km,icon');
         $state = $room->state ?? $this->freshState();
         $player = fn (string $side, ?User $user) => $user ? [
             'id' => $user->id,
@@ -251,7 +252,7 @@ class TypingFightRooms
             'code' => $room->code,
             'status' => $room->status,
             'open' => $room->isOpen() && empty($state['closed']),
-            'level' => $room->level?->code,
+            'topic' => $room->topic?->only(['id', 'name_en', 'name_km', 'icon']), // null = Mixed
             'round_seconds' => $room->round_seconds,
             'started_at' => $room->started_at ? $this->startMs($room) : null,
             'server_now' => $this->nowMs(),
@@ -310,7 +311,8 @@ class TypingFightRooms
     {
         $room->fill([
             'status' => 'playing',
-            'words' => $this->game->words($room->level ?? Level::query()->ordered()->firstOrFail())->all(),
+            // A topic turned off since the room was made: Mixed
+            'words' => $this->game->words($room->topic?->is_active ? $room->topic : null, $room->words[0]['word'] ?? null)->all(),
             'round_seconds' => $this->game->roundSeconds(),
             'started_at' => now()->addMilliseconds(self::COUNTDOWN_MS),
             'finished_at' => null,
@@ -373,7 +375,7 @@ class TypingFightRooms
                 'user_id' => $room->playerId($side),
                 'mode' => 'friend',
                 'opponent_id' => $room->playerId($other),
-                'level_id' => $room->level_id,
+                'game_topic_id' => $room->game_topic_id,
                 'round_seconds' => $room->round_seconds,
                 'words' => $room->words,
                 'started_at' => $room->started_at,

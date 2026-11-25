@@ -4,7 +4,7 @@ namespace Tests\Feature\Learning\Student;
 
 use App\Events\FightRoomUpdated;
 use App\Models\Learning\FightRoom;
-use App\Models\Learning\Level;
+use App\Models\Learning\GameTopic;
 use App\Models\Learning\TypingFightGame;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,7 +33,6 @@ class FightRoomTest extends TestCase
         parent::setUp();
         Event::fake([FightRoomUpdated::class]);
         $this->seedRoles();
-        Level::factory()->create(['code' => 'A1', 'sort_order' => 1]);
         $this->host = $this->userWithRole('student');
         $this->friend = $this->userWithRole('student');
     }
@@ -106,6 +105,24 @@ class FightRoomTest extends TestCase
         $this->assertSame($this->host->id, $data['players']['host']['id']);
         $this->assertNull($data['players']['guest']);
         $this->assertSame([], $data['words']);
+        $this->assertNull($data['topic'], 'no topic = Mixed');
+    }
+
+    public function test_a_room_with_a_topic_fights_with_its_words(): void
+    {
+        $animals = GameTopic::where('name_en', 'Animals')->firstOrFail();
+        $code = $this->as($this->host)->postJson(self::URL, ['topic' => $animals->id])
+            ->assertCreated()
+            ->assertJsonPath('data.topic.name_en', 'Animals')
+            ->assertJsonPath('data.topic.icon', 'tabler-paw')
+            ->json('data.code');
+        $this->as($this->friend)->postJson(self::URL."/{$code}/join");
+        $this->as($this->host)->postJson(self::URL."/{$code}/ready");
+
+        $words = $this->as($this->friend)->postJson(self::URL."/{$code}/ready")->json('data.words');
+
+        $this->assertEqualsCanonicalizing($animals->words()->pluck('word')->all(), array_column($words, 'word'));
+        $this->as($this->host)->postJson(self::URL, ['topic' => 99999])->assertUnprocessable()->assertJsonValidationErrors('topic');
     }
 
     public function test_a_friend_joins_with_the_code_and_a_third_student_cannot(): void
