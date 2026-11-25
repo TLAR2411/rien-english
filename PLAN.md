@@ -54,9 +54,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
 | 13 | Learn more, come back daily | T69–T73 | 5/5 |
 | 14 | Website extras | T74–T77 | 4/4 |
-| 15 | Typing Fight game | T78–T82 | 0/5 |
+| 15 | Typing Fight game | T78–T82 | 1/5 |
 
-**Current task:** T78 — Typing Fight game look mockup. (T42 Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.)
+**Current task:** T79 — Typing Fight: fight the computer. (T42 Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.)
 
 ---
 
@@ -412,7 +412,7 @@ Added 2026-11-25 by owner: a typing game with two cartoon boxers. Type a word ri
 
 **Rules:** each fighter has 100 HP; a round lasts up to 90 seconds (KO at 0 HP, else more HP wins). One word at a time with its Khmer meaning. Right word → punch (7+ letters → kick), damage 4 + word length (max 15). Wrong letter → you lose 3 HP and must type the right letter. 3 clean words in a row → special move, double damage. Admin → Settings: game on/off, round seconds, computer speed (easy / normal / hard).
 
-- [ ] **T78 — Game look mockup** an artifact for the owner to approve (like T47): Games card on Home, choose mode + level, fight screen (fighters, HP bars, word, POW), result screen. No code changes. Mockup (5 screens, the fight works): https://claude.ai/artifact/13EzBTFGZGujdLs4PXbgzq — waiting for the owner's approval.
+- [x] **T78 — Game look mockup** an artifact for the owner to approve (like T47): Games card on Home, choose mode + level, fight screen (fighters, HP bars, word, POW), result screen. No code changes. Mockup (5 screens, the fight works): https://claude.ai/artifact/13EzBTFGZGujdLs4PXbgzq — approved by the owner 2026-11-25.
   - ✅ Done when: the owner approves the look.
 - [ ] **T79 — Fight the computer** API `GET student/games/typing-fight/words?level=A1` (40 random letters-only words, 2–12 letters, from published lessons of that level, with Khmer meaning; short built-in list if fewer than 20). Page `/student/games/typing-fight` (focus mode): SVG fighters with CSS animations (idle, punch, kick, hit, KO), HP bars, word with green / red letters, computer opponent at the chosen speed that sometimes makes mistakes, sounds made in code (Web Audio). Works with the phone keyboard at 375 px. Games card on Home and a row in Me. EN + KM text.
   - ✅ Done when: a wrong letter hits your fighter, a right word punches, KO shows the result; Feature tests for the words endpoint (login needed, published lessons only, level filter).
@@ -635,3 +635,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-25 — T77 — IELTS course: `LevelSeeder` GOAL_COURSES adds "IELTS Preparation" (B2, free, published); 7 draft lessons `sample-lessons/ielts-1…7-*.php` (reading: what is IELTS + True/False/Not Given; listening Part 1 with `sample-media/ielts-sports-centre.m4a` made with macOS voices; grammar: complex sentences; vocabulary: trend words; writing: Task 1 table + Task 2 opinion essay), EN + KM; SampleLessonSeederTest checks every reading / listening / vocabulary lesson (not `sole()`), new IELTS course test, word total read from the files; LevelCourseTest: 6 courses — tests: pass (359), build: pass
 - 2026-11-25 — PLAN — owner asked for a typing fight game: added Phase 15 "Typing Fight game" (T78 mockup, T79 fight the computer, T80 save results + streak, T81 Reverb live connection, T82 fight a friend online); owner chose online friend mode, cartoon hits (no blood), lesson words by level, logged-in students only — no code changed — tests: n/a (plan only)
 - 2026-11-25 — T78 — game look mockup made: 5 phone screens (Home card, choose computer / friend + level + speed, friend room with 6-letter code, fight, result with words to learn), our own fighters (blue vs orange), cartoon hits only (POW / WHAM / SUPER stars, shake, flash), fight against the computer works in the mockup, sounds made in code — https://claude.ai/artifact/13EzBTFGZGujdLs4PXbgzq — waiting for approval, not ticked — no code changed
+- 2026-11-25 — T78 — owner approved the game look mockup — no code changed
