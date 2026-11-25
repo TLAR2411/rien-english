@@ -490,6 +490,9 @@ const speedTitle = computed(() => ({ easy: t("Easy"), normal: t("Normal"), hard:
   }
 }
 
+// Both boxers stand in the middle, face to face: the front glove ends 15% before the
+// edge of the drawing, so moving each one 12% toward the middle leaves a small gap
+// between the gloves. `translate` (not `transform`) keeps the punch / hit / KO animations.
 .ring__fighter {
   position: absolute;
   inset-block-end: 10px;
@@ -497,11 +500,13 @@ const speedTitle = computed(() => ({ easy: t("Easy"), normal: t("Normal"), hard:
   aspect-ratio: 120 / 170;
 
   &--you {
-    inset-inline-start: 6%;
+    inset-inline-end: 50%;
+    translate: 12% 0;
   }
 
   &--cpu {
-    inset-inline-end: 6%;
+    inset-inline-start: 50%;
+    translate: -12% 0;
   }
 }
 
