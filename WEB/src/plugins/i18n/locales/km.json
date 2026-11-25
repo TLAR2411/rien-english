@@ -2881,5 +2881,12 @@
   "30 to 300 seconds": "ពី ៣០ ដល់ ៣០០ វិនាទី",
   "Computer speed: Easy": "ល្បឿនកុំព្យូទ័រ៖ ងាយ",
   "Computer speed: Normal": "ល្បឿនកុំព្យូទ័រ៖ មធ្យម",
-  "Computer speed: Hard": "ល្បឿនកុំព្យូទ័រ៖ ពិបាក"
+  "Computer speed: Hard": "ល្បឿនកុំព្យូទ័រ៖ ពិបាក",
+  "Saved to your progress · counts for your streak": "បានរក្សាទុកក្នុងវឌ្ឍនភាពរបស់អ្នក · រាប់បញ្ចូលក្នុងថ្ងៃរៀនជាប់គ្នា",
+  "New best speed!": "ល្បឿនល្អបំផុតថ្មី!",
+  "Your best: {wpm} words a minute · {wins} wins": "ល្អបំផុតរបស់អ្នក៖ {wpm} ពាក្យ/នាទី · ឈ្នះ {wins} ដង",
+  "We could not save this result. Check your internet.": "មិនអាចរក្សាទុកលទ្ធផលនេះបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត។",
+  "Best words a minute": "ពាក្យ/នាទី ល្អបំផុត",
+  "Wins": "ឈ្នះ",
+  "Saving your result...": "កំពុងរក្សាទុកលទ្ធផល..."
 }

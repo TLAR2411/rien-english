@@ -6,11 +6,12 @@ import { useFightSounds } from "@/composables/games/useFightSounds";
 import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
 
 /**
- * The fight screen of Typing Fight (T79): health bars, clock, the ring with both
+ * The fight screen of Typing Fight (T79, T80): health bars, clock, the ring with both
  * fighters, the word to type (with its Khmer meaning) and a keyboard for phones.
- * Starts with a 3-2-1 countdown. Emits "finished" with the result, "quit" when closed.
+ * Starts with a 3-2-1 countdown. Emits "finished" with the result seen here and the keys
+ * typed (the page sends the keys; the server's result is the real one), "quit" when closed.
  *
- * game = { words, round_seconds, cpu_wpm: { easy, normal, hard } }, speed = "easy" | "normal" | "hard"
+ * game = { id, words, round_seconds, cpu: { words, moves } } from the server, speed = "easy" | "normal" | "hard" (label)
  */
 const props = defineProps({
   game: { type: Object, required: true },
@@ -65,7 +66,7 @@ const onEnd = (result) => {
   cpuPlayer.stop();
   sounds.play.bell();
   ending.value = result.result;
-  if (result.knockOut) later(() => showHit(result.result === "win", "K.O.", 0, false), 300);
+  if (result.knock_out) later(() => showHit(result.result === "win", "K.O.", 0, false), 300);
   later(() => emit("finished", result), 1700);
 };
 
@@ -84,8 +85,8 @@ const begin = () => {
   );
   later(() => {
     countdown.value = "";
-    fight.start(props.game.words, props.game.round_seconds);
-    cpuPlayer.start(props.game.cpu_wpm[props.speed], props.speed);
+    fight.start(props.game.words, props.game.round_seconds, props.game.cpu.words);
+    cpuPlayer.start(props.game.cpu.moves);
   }, steps.length * 700);
 };
 

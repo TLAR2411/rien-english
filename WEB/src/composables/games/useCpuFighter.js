@@ -1,42 +1,31 @@
 /**
- * The computer player of Typing Fight (T79). It types one letter at a time at the chosen
- * speed (words a minute, from Admin → Settings) and sometimes types a wrong letter.
- * It only decides *when*; the rules (health, damage) are in useTypingFight.
+ * The computer player of Typing Fight (T79, T80). Its moves are decided by the server when the
+ * game starts: [[ms after the round started, 1 = right letter | 0 = wrong letter], …].
+ * This plays them on time; the rules (health, damage) are in useTypingFight.
+ * The server replays the same moves to work out the result.
  */
-
-// Chance of a wrong letter, by speed
-const MISS_CHANCE = { easy: 0.1, normal: 0.07, hard: 0.04 };
-// Short rests so the computer does not attack non-stop (milliseconds)
-const START_REST = 700;
-const AFTER_WORD_REST = 450;
-const AFTER_MISTAKE_REST = 150;
-
 export function useCpuFighter(fight) {
   let timer = null;
-  let letterMs = 400;
-  let missChance = MISS_CHANCE.normal;
+  let moves = [];
+  let next = 0;
 
-  // ±30% so the computer does not type like a clock
-  const later = (rest = 0) => {
-    timer = setTimeout(step, letterMs * (0.7 + Math.random() * 0.6) + rest);
-  };
-
-  const step = () => {
+  const playDue = () => {
     if (fight.phase.value !== "play") return;
-    if (Math.random() < missChance) {
-      fight.cpuMistake();
-      return later(AFTER_MISTAKE_REST);
+    const now = fight.elapsed();
+    while (next < moves.length && moves[next][0] <= now) {
+      const [, right] = moves[next++];
+      right ? fight.cpuLetter() : fight.cpuMistake();
+      if (fight.phase.value !== "play") return;
     }
-    const finishedWord = fight.cpuLetter();
-    later(finishedWord ? AFTER_WORD_REST : 0);
+    if (next < moves.length) timer = setTimeout(playDue, Math.max(0, moves[next][0] - fight.elapsed()));
   };
 
-  /** Start typing: wpm = words a minute (a word = 5 letters), speed = "easy" | "normal" | "hard". */
-  const start = (wpm, speed) => {
+  /** Start playing the server's moves (call right after fight.start). */
+  const start = (serverMoves) => {
     stop();
-    letterMs = 60000 / (Math.max(1, wpm) * 5);
-    missChance = MISS_CHANCE[speed] ?? MISS_CHANCE.normal;
-    later(START_REST);
+    moves = serverMoves ?? [];
+    next = 0;
+    playDue();
   };
 
   function stop() {

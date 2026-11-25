@@ -40,8 +40,8 @@ class DashboardController extends Controller
             // Saved words to review today (0 = the Home tab hides the button)
             'words_due' => $words->dueCount($student),
             'recent' => DoneLessonResource::collection($progress->doneLessons($student, self::RECENT)),
-            // Typing Fight game on? (Admin → Settings; false = the Home tab hides the game card)
-            'typing_fight' => $typingFight->isOn(),
+            // Typing Fight game: my best speed + wins; null = off in Admin → Settings (the Home tab hides the card)
+            'typing_fight' => $typingFight->isOn() ? $typingFight->best($student) : null,
         ]);
     }
 }

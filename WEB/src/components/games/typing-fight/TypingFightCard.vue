@@ -2,7 +2,11 @@
 import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
 import { typingFightRoute } from "@/utils/studentRoutes";
 
-/** The Typing Fight card on the Home tab: the two fighters, a short line, and "Play". */
+/** The Typing Fight card on the Home tab: the two fighters, a short line, my best, and "Play". */
+defineProps({
+  // { best_wpm, wins, games } from the dashboard (T80)
+  best: { type: Object, default: null },
+});
 </script>
 
 <template>
@@ -16,6 +20,9 @@ import { typingFightRoute } from "@/utils/studentRoutes";
       <div>
         <h2 id="fight-card-title" class="fight-card__title">{{ $t("Typing Fight") }}</h2>
         <p class="fight-card__sub">{{ $t("Type English words fast to win the fight.") }}</p>
+        <p v-if="best?.games" class="fight-card__best">
+          {{ $t("Your best: {wpm} words a minute · {wins} wins", { wpm: best.best_wpm, wins: best.wins }) }}
+        </p>
       </div>
       <RouterLink :to="typingFightRoute()" class="fight-card__play">{{ $t("Play the game") }}</RouterLink>
     </div>
@@ -78,6 +85,13 @@ import { typingFightRoute } from "@/utils/studentRoutes";
 .fight-card__sub {
   color: var(--rien-grey);
   font-size: 14px;
+}
+
+.fight-card__best {
+  margin-block-start: 4px !important;
+  color: var(--rien-grey);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 // Not the main button of Home ("Continue" is): a blue outline

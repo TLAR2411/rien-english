@@ -140,7 +140,7 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
       </RouterLink>
 
       <!-- Typing Fight game (Admin → Settings can turn it off) -->
-      <TypingFightCard v-if="data?.typing_fight" />
+      <TypingFightCard v-if="data?.typing_fight" :best="data.typing_fight" />
 
       <!-- The next 2 lessons -->
       <section v-if="upNext.length" class="next" aria-labelledby="home-next">

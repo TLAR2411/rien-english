@@ -80,8 +80,14 @@ Route::get('lessons/{lesson:slug}/writing', [WritingController::class, 'show']);
 Route::post('lessons/{lesson:slug}/writing', [WritingController::class, 'store'])
     ->middleware('throttle:'.config('learning.writing.submit_per_minute').',1,writing-submit');
 
-// Games: Typing Fight against the computer — words of a level + settings (T79)
+// Games: Typing Fight against the computer (T79, T80) — choose screen, start a game, send the keys typed
+// (the result is worked out on the server)
 Route::get('games/typing-fight', [TypingFightController::class, 'show'])->middleware('throttle:30,1,typing-fight');
+Route::post('games/typing-fight', [TypingFightController::class, 'start'])
+    ->middleware('throttle:'.config('learning.typing_fight.start_per_minute').',1,typing-fight-start');
+Route::post('games/typing-fight/{game}/finish', [TypingFightController::class, 'finish'])
+    ->whereNumber('game')
+    ->middleware('throttle:'.config('learning.typing_fight.submit_per_minute').',1,typing-fight-finish');
 
 // Vocabulary lessons: matching game (words ↔ meanings), graded on the server
 Route::get('lessons/{lesson:slug}/matching', [WordMatchController::class, 'show']);

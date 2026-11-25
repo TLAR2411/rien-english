@@ -1,14 +1,16 @@
 /**
- * Typing Fight rules (T79), in one place. The page and the computer player call it;
+ * Typing Fight rules (T79, T80), to show the fight live. The page and the computer player call it;
  * it changes health and tells the page what happened (onHit) so it can animate.
+ * The final result is worked out again by Laravel from the keys typed (API TypingFightReplay),
+ * with the same rules — keep both the same:
  *
- * Rules:
  * - Both fighters start with 100 HP. The round lasts `roundSeconds`. HP 0 = knock-out.
  *   When time is up, more HP wins (same HP = draw).
  * - Word typed right → attack: punch, or kick for long words (7+ letters).
  *   Damage = 4 + word length, at most 15.
  * - Wrong letter → the one who typed it is hit (−3 HP) and must type the right letter.
  * - 3 words in a row without a wrong letter → a super punch (double damage).
+ * - The words come in the server's order (from the start again when all are typed).
  */
 export const FIGHT = {
   maxHp: 100,
@@ -21,18 +23,9 @@ export const FIGHT = {
 export const damageFor = (word) => Math.min(FIGHT.maxDamage, 4 + word.length);
 export const moveFor = (word) => (word.length >= FIGHT.kickLetters ? "kick" : "punch");
 
-const shuffle = (list) => {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-};
-
 /**
- * @param {(hit: { by: "you" | "cpu", move: string, damage: number }) => void} onHit
- * @param {(result: object) => void} onEnd
+ * @param {(hit: { by: "you" | "cpu", move: string, damage: number, small?: boolean }) => void} onHit
+ * @param {(result: object) => void} onEnd  the result seen in the browser (the server's result replaces it)
  */
 export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
   const phase = ref("ready"); // ready → play → over
@@ -40,26 +33,30 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
 
   const you = reactive({ hp: FIGHT.maxHp, word: null, letter: 0, wrong: false, clean: 0 });
   const cpu = reactive({ hp: FIGHT.maxHp, word: null, letter: 0 });
+  const stats = { words: 0, good: 0, mistakes: 0, missed: new Map() };
 
-  // Numbers for the result screen
-  const stats = reactive({ words: 0, good: 0, mistakes: 0, startedAt: 0, missed: new Map() });
-
-  let deck = [];
-  let cpuDeck = [];
-  let deckIndex = 0;
+  // Every key typed: [ms after the round started, letter] — sent to the server at the end
+  let keys = [];
+  let words = [];
+  let cpuWords = [];
+  let wordIndex = 0;
   let cpuIndex = 0;
-  let clock = null;
   let wordMistakes = 0;
+  let startedAt = 0;
+  let roundMs = 0;
+  let clock = null;
+
+  const now = () => Math.round(performance.now() - startedAt);
 
   const nextWord = () => {
-    you.word = deck[deckIndex++ % deck.length];
+    you.word = words[wordIndex++ % words.length];
     you.letter = 0;
     you.wrong = false;
     wordMistakes = 0;
   };
 
   const nextCpuWord = () => {
-    cpu.word = cpuDeck[cpuIndex++ % cpuDeck.length];
+    cpu.word = cpuWords[cpuIndex++ % cpuWords.length];
     cpu.letter = 0;
   };
 
@@ -69,29 +66,36 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
 
   const isOver = () => you.hp <= 0 || cpu.hp <= 0;
 
-  /** Start a round with the words from the server. */
-  const start = (words, roundSeconds) => {
+  /** Start a round: words = [{ word, meaning_km, meaning_en }], computerWords = ["dog", …], both in the server's order. */
+  const start = (gameWords, roundSeconds, computerWords) => {
     stop();
-    deck = shuffle(words);
-    cpuDeck = shuffle(words);
-    deckIndex = 0;
+    words = gameWords;
+    cpuWords = computerWords.map((word) => ({ word }));
+    wordIndex = 0;
     cpuIndex = 0;
+    keys = [];
     Object.assign(you, { hp: FIGHT.maxHp, clean: 0 });
     cpu.hp = FIGHT.maxHp;
-    Object.assign(stats, { words: 0, good: 0, mistakes: 0, startedAt: Date.now(), missed: new Map() });
+    Object.assign(stats, { words: 0, good: 0, mistakes: 0, missed: new Map() });
     nextWord();
     nextCpuWord();
+    roundMs = roundSeconds * 1000;
     secondsLeft.value = roundSeconds;
+    startedAt = performance.now();
     phase.value = "play";
     clock = setInterval(() => {
-      secondsLeft.value -= 1;
-      if (secondsLeft.value <= 0) end();
-    }, 1000);
+      const left = Math.max(0, Math.ceil((roundMs - now()) / 1000));
+      secondsLeft.value = left;
+      if (left <= 0) end(false);
+    }, 250);
   };
 
   /** The player typed one letter (a–z). */
   const type = (letter) => {
     if (phase.value !== "play" || !you.word) return;
+    const ms = now();
+    if (ms >= roundMs) return end(false);
+    keys.push([ms, letter]);
     const word = you.word.word;
 
     if (letter === word[you.letter]) {
@@ -110,7 +114,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     stats.missed.set(word, you.word);
     hurt(you, FIGHT.missDamage);
     onHit({ by: "cpu", move: "punch", damage: FIGHT.missDamage, small: true });
-    if (isOver()) end();
+    if (isOver()) end(true);
   };
 
   const finishWord = () => {
@@ -126,23 +130,21 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     }
     hurt(cpu, damage);
     onHit({ by: "you", move, damage });
-    if (isOver()) return end();
+    if (isOver()) return end(true);
     nextWord();
   };
 
-  /** The computer typed its next letter right. Returns true when it finished a word. */
+  /** The computer typed its next letter right. */
   const cpuLetter = () => {
-    if (phase.value !== "play") return false;
+    if (phase.value !== "play") return;
     cpu.letter += 1;
-    if (cpu.letter < cpu.word.word.length) return false;
+    if (cpu.letter < cpu.word.word.length) return;
 
     const word = cpu.word.word;
-    const damage = damageFor(word);
-    hurt(you, damage);
-    onHit({ by: "cpu", move: moveFor(word), damage });
-    if (isOver()) end();
+    hurt(you, damageFor(word));
+    onHit({ by: "cpu", move: moveFor(word), damage: damageFor(word) });
+    if (isOver()) end(true);
     else nextCpuWord();
-    return true;
   };
 
   /** The computer typed a wrong letter: it gets hit. */
@@ -150,25 +152,26 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     if (phase.value !== "play") return;
     hurt(cpu, FIGHT.missDamage);
     onHit({ by: "you", move: "punch", damage: FIGHT.missDamage, small: true });
-    if (isOver()) end();
+    if (isOver()) end(true);
   };
 
-  const end = () => {
+  const end = (knockOut) => {
     if (phase.value !== "play") return;
     clearInterval(clock);
     phase.value = "over";
-    const seconds = Math.max(1, Math.round((Date.now() - stats.startedAt) / 1000));
+    const seconds = Math.max(1, Math.round(Math.min(now(), roundMs) / 1000));
     const typed = stats.good + stats.mistakes;
     onEnd({
       result: you.hp > cpu.hp ? "win" : you.hp < cpu.hp ? "lose" : "draw",
-      knockOut: isOver(),
+      knock_out: knockOut,
       seconds,
       gap: Math.abs(you.hp - cpu.hp),
       wpm: Math.round(stats.good / 5 / (seconds / 60)),
-      accuracy: typed ? Math.round((stats.good / typed) * 100) : 100,
+      accuracy: typed ? Math.round((stats.good / typed) * 100) : 0,
       words: stats.words,
       mistakes: stats.mistakes,
       missed: [...stats.missed.values()].slice(0, 5),
+      keys: [...keys],
     });
   };
 
@@ -180,5 +183,8 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
 
   onBeforeUnmount(stop);
 
-  return { phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop };
+  /** ms since the round started (the computer player plays its moves on this clock). */
+  const elapsed = () => (phase.value === "play" ? now() : 0);
+
+  return { phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop, elapsed };
 }

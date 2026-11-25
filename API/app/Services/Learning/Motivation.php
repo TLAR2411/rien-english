@@ -24,6 +24,7 @@ class Motivation
         'word_match_attempts' => 'created_at',
         'mistake_practices' => 'created_at',
         'word_reviews' => 'created_at',
+        'typing_fight_games' => 'finished_at', // T80: a finished Typing Fight (unfinished games have no date)
     ];
 
     /**

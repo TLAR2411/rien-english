@@ -106,6 +106,19 @@ return [
         'min_lesson_words' => 20,
         // Only plain words: letters a–z, 2–12 letters (no spaces, no "rice field")
         'word_pattern' => '/^[a-z]{2,12}$/',
+        // The computer (T80): chance of a wrong letter by speed, and short rests (milliseconds)
+        'cpu_miss_chance' => ['easy' => 0.10, 'normal' => 0.07, 'hard' => 0.04],
+        'cpu_rest_ms' => ['start' => 700, 'after_word' => 450, 'after_mistake' => 150],
+        // Anti-cheat (T80): a word typed faster than this per letter is refused (35 ms ≈ 340 words a minute),
+        // keys may not be later than the time that really passed (+ this much, for a slow internet)
+        'min_ms_per_letter' => 35,
+        'late_slack_ms' => 5000,
+        // Most keys in one game, games one student may start / finish per minute
+        'max_keys' => 3000,
+        'start_per_minute' => (int) env('TYPING_FIGHT_START_PER_MINUTE', 20),
+        'submit_per_minute' => (int) env('TYPING_FIGHT_SUBMIT_PER_MINUTE', 10),
+        // Games started but never finished are deleted after this many days
+        'unfinished_days' => 2,
         // Built-in words when a level has too few lesson words (word => Khmer meaning)
         'fallback_words' => [
             'family' => 'គ្រួសារ', 'mother' => 'ម្តាយ', 'father' => 'ឪពុក', 'school' => 'សាលារៀន',

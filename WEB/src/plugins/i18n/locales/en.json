@@ -2867,5 +2867,12 @@
   "30 to 300 seconds": "30 to 300 seconds",
   "Computer speed: Easy": "Computer speed: Easy",
   "Computer speed: Normal": "Computer speed: Normal",
-  "Computer speed: Hard": "Computer speed: Hard"
+  "Computer speed: Hard": "Computer speed: Hard",
+  "Saved to your progress · counts for your streak": "Saved to your progress · counts for your streak",
+  "New best speed!": "New best speed!",
+  "Your best: {wpm} words a minute · {wins} wins": "Your best: {wpm} words a minute · {wins} wins",
+  "We could not save this result. Check your internet.": "We could not save this result. Check your internet.",
+  "Best words a minute": "Best words a minute",
+  "Wins": "Wins",
+  "Saving your result...": "Saving your result..."
 }

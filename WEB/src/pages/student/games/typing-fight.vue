@@ -1,13 +1,15 @@
 <script setup>
 import FightArena from "@/components/games/typing-fight/FightArena.vue";
 import FightResult from "@/components/games/typing-fight/FightResult.vue";
-import { getTypingFight } from "@/services/games";
+import { finishTypingFight, getTypingFight, startTypingFight } from "@/services/games";
 import { studentDashboardRoute } from "@/utils/studentRoutes";
 
 /**
- * Typing Fight (T79): fight the computer by typing English words from the lessons.
+ * Typing Fight (T79, T80): fight the computer by typing English words from the lessons.
  * 1 Choose the word level and the computer speed → 2 Fight → 3 Result.
- * Words and settings come from the API (Admin → Settings can turn the game off).
+ * The server starts each game (words + the computer's moves). At the end the page sends only
+ * the keys typed; Laravel works out the result, saves it, and it counts for the streak.
+ * Admin → Settings can turn the game off.
  */
 definePage({
   meta: {
@@ -23,15 +25,18 @@ const SPEED_KEY = "rien.typingFight.speed";
 
 const { t, locale } = useI18n({ useScope: "global" });
 
-const step = ref("choose"); // choose → fight → result
-const game = ref(null);
+const step = ref("choose"); // choose → fight → saving → result
+const setup = ref(null); // the choose screen: levels, settings, my best
+const game = ref(null); // the game being played (from the server)
 const isLoading = ref(true);
 const isStarting = ref(false);
 const isOff = ref(false);
 const loadFailed = ref(false);
+const startFailed = ref(false);
 const level = ref(null);
 const speed = ref(readSpeed());
 const result = ref(null);
+const saved = ref(false);
 const round = ref(0); // a new number = a fresh fight screen
 
 function readSpeed() {
@@ -51,39 +56,54 @@ watch(speed, (value) => {
   }
 });
 
-const load = async (code = null) => {
+const load = async () => {
   loadFailed.value = false;
+  isLoading.value = true;
   try {
-    game.value = await getTypingFight(code);
-    level.value = game.value.level;
-    return true;
+    setup.value = await getTypingFight();
+    level.value ??= setup.value.level;
   } catch (error) {
     if (error?.response?.status === 404) isOff.value = true;
     else loadFailed.value = true;
-    return false;
+  } finally {
+    isLoading.value = false;
   }
 };
 
-onMounted(async () => {
-  await load();
-  isLoading.value = false;
-});
+onMounted(load);
 
+/** A new game from the server (new words, new computer moves), then the fight. */
 const start = async () => {
   if (isStarting.value) return;
-  if (level.value !== game.value.level) {
-    isStarting.value = true;
-    const ok = await load(level.value);
+  isStarting.value = true;
+  startFailed.value = false;
+  try {
+    game.value = await startTypingFight({ level: level.value, speed: speed.value });
+    result.value = null;
+    round.value += 1;
+    step.value = "fight";
+  } catch (error) {
+    if (error?.response?.status === 404) isOff.value = true;
+    else {
+      startFailed.value = true;
+      step.value = "choose";
+    }
+  } finally {
     isStarting.value = false;
-    if (!ok) return;
   }
-  result.value = null;
-  round.value += 1;
-  step.value = "fight";
 };
 
-const finished = (value) => {
-  result.value = value;
+/** The fight is over: send the keys; the server's result is the one shown and saved. */
+const finished = async ({ keys, ...seen }) => {
+  step.value = "saving";
+  try {
+    result.value = await finishTypingFight(game.value.id, keys);
+    saved.value = true;
+    if (setup.value) setup.value.best = result.value.best;
+  } catch {
+    result.value = seen;
+    saved.value = false;
+  }
   step.value = "result";
 };
 
@@ -102,10 +122,10 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
       <RouterLink :to="studentDashboardRoute()" class="site-btn">{{ $t("Back to Home") }}</RouterLink>
     </section>
 
-    <section v-else-if="loadFailed && !game" class="choose">
+    <section v-else-if="loadFailed || !setup" class="choose">
       <h1 class="choose__title">{{ $t("Typing Fight") }}</h1>
       <p class="choose__note">{{ $t("We could not load the game. Check your internet and try again.") }}</p>
-      <button type="button" class="site-btn" @click="load()">{{ $t("Try again") }}</button>
+      <button type="button" class="site-btn" @click="load">{{ $t("Try again") }}</button>
     </section>
 
     <!-- 1 Choose the level and the computer speed -->
@@ -127,7 +147,7 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
         <legend class="choose__label">{{ $t("Words from level") }}</legend>
         <div class="chips">
           <button
-            v-for="item in game.levels"
+            v-for="item in setup.levels"
             :key="item.code"
             type="button"
             class="chip"
@@ -152,13 +172,25 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
             @click="speed = value"
           >
             {{ speedTitle(value) }}
-            <small>{{ $t("{n} words a minute", { n: game.cpu_wpm[value] }) }}</small>
+            <small>{{ $t("{n} words a minute", { n: setup.cpu_wpm[value] }) }}</small>
           </button>
         </div>
       </fieldset>
 
       <p class="choose__note">{{ $t("The words come from your lessons at this level.") }}</p>
-      <p v-if="loadFailed" class="choose__error">{{ $t("We could not load the game. Check your internet and try again.") }}</p>
+
+      <dl v-if="setup.best.games" class="best">
+        <div>
+          <dt>{{ $t("Best words a minute") }}</dt>
+          <dd>{{ setup.best.best_wpm }}</dd>
+        </div>
+        <div>
+          <dt>{{ $t("Wins") }}</dt>
+          <dd>{{ setup.best.wins }}</dd>
+        </div>
+      </dl>
+
+      <p v-if="startFailed" class="choose__error">{{ $t("We could not load the game. Check your internet and try again.") }}</p>
 
       <button type="button" class="site-btn choose__start" :disabled="isStarting" @click="start">
         {{ isStarting ? $t("Loading...") : $t("Start fight") }}
@@ -168,8 +200,14 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
     <!-- 2 The fight -->
     <FightArena v-else-if="step === 'fight'" :key="round" :game="game" :speed="speed" @finished="finished" @quit="step = 'choose'" />
 
+    <!-- The server works out the result -->
+    <section v-else-if="step === 'saving'" class="choose choose--saving" aria-live="polite">
+      <VProgressCircular indeterminate color="primary" />
+      <p class="choose__note">{{ $t("Saving your result...") }}</p>
+    </section>
+
     <!-- 3 The result -->
-    <FightResult v-else-if="result" :result="result" @again="start" @change="step = 'choose'" />
+    <FightResult v-else-if="result" :result="result" :saved="saved" @again="start" @change="step = 'choose'" />
   </div>
 </template>
 
@@ -315,5 +353,37 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
 
 .choose__start {
   inline-size: 100%;
+}
+
+.choose--saving {
+  align-items: center;
+  padding-block: 64px;
+}
+
+.best {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+
+  div {
+    display: flex;
+    flex: 1;
+    flex-direction: column-reverse;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--rien-bg-alt);
+  }
+
+  dt {
+    color: var(--rien-grey);
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
 }
 </style>

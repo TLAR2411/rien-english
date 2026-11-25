@@ -5,9 +5,12 @@ import { studentDashboardRoute } from "@/utils/studentRoutes";
 /**
  * Result of one Typing Fight: who won and how, speed, correct letters, words,
  * wrong letters, and the words the student typed wrong (with the meaning, to learn them).
+ * saved = the result came from the server (T80: worked out by Laravel, counts for the streak);
+ * false = the result could not be sent (it shows what the browser saw, with a note).
  */
 const props = defineProps({
   result: { type: Object, required: true },
+  saved: { type: Boolean, default: false },
 });
 defineEmits(["again", "change"]);
 
@@ -23,7 +26,7 @@ const minutes = computed(() => {
 const how = computed(() => {
   const r = props.result;
   if (r.result === "draw") return t("Time is up. You both have the same health.");
-  if (r.knockOut) return r.result === "win" ? t("Knock-out in {time}", { time: minutes.value }) : t("The computer won by knock-out in {time}", { time: minutes.value });
+  if (r.knock_out) return r.result === "win" ? t("Knock-out in {time}", { time: minutes.value }) : t("The computer won by knock-out in {time}", { time: minutes.value });
   return r.result === "win"
     ? t("Time is up. You had {n} more health.", { n: r.gap })
     : t("Time is up. The computer had {n} more health.", { n: r.gap });
@@ -58,6 +61,16 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
         <dd>{{ result.mistakes }}</dd>
       </div>
     </dl>
+
+    <p v-if="saved" class="result__saved">
+      <VIcon icon="tabler-check" size="18" />
+      <span>
+        {{ $t("Saved to your progress · counts for your streak") }}
+        <template v-if="result.new_best_wpm"><br><b>{{ $t("New best speed!") }}</b></template>
+        <template v-else-if="result.best?.best_wpm"><br>{{ $t("Your best: {wpm} words a minute · {wins} wins", { wpm: result.best.best_wpm, wins: result.best.wins }) }}</template>
+      </span>
+    </p>
+    <p v-else class="result__not-saved">{{ $t("We could not save this result. Check your internet.") }}</p>
 
     <section v-if="result.missed.length" class="result__missed" aria-labelledby="fight-missed">
       <h2 id="fight-missed" class="result__label">{{ $t("Learn these words") }}</h2>
@@ -135,6 +148,28 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
     font-weight: 800;
     letter-spacing: -0.01em;
   }
+}
+
+.result__saved {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--rien-green);
+  font-size: 14px;
+  font-weight: 600;
+
+  .v-icon {
+    margin-block-start: 2px;
+  }
+
+  b {
+    color: var(--rien-ink);
+  }
+}
+
+.result__not-saved {
+  color: var(--rien-red);
+  font-size: 14px;
 }
 
 .result__label {

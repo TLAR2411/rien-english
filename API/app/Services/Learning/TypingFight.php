@@ -5,21 +5,30 @@ namespace App\Services\Learning;
 use App\Models\Core\Setting;
 use App\Models\Learning\LessonWord;
 use App\Models\Learning\Level;
+use App\Models\Learning\TypingFightGame;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Typing Fight game (T79): the words to type and the game settings.
+ * Typing Fight game (T79, T80): words, settings, starting and finishing a game.
  *
  * Words come from published lessons of one level: plain words only (a–z, 2–12 letters),
  * each word once, in a random order, with the Khmer meaning. When a level has too few
  * lesson words, the built-in list (config learning.typing_fight.fallback_words) fills the rest.
  *
+ * Start: the server picks the words and decides every move of the computer, and saves them.
+ * Finish: the browser sends only the keys typed; TypingFightReplay works out the result.
+ *
  * Admin → Settings: on / off, round seconds, computer speed (config holds the defaults).
  */
 class TypingFight
 {
-    private const SPEEDS = ['easy', 'normal', 'hard'];
+    public const SPEEDS = ['easy', 'normal', 'hard'];
+
+    public function __construct(private readonly TypingFightReplay $replay) {}
 
     /** Admin → Settings: is the game on for students? */
     public function isOn(): bool
@@ -88,6 +97,172 @@ class TypingFight
     public function isPlainWord(string $word): bool
     {
         return (bool) preg_match(config('learning.typing_fight.word_pattern'), $word);
+    }
+
+    /** Start a game against the computer: the words, and every move of the computer, are decided now. */
+    public function start(User $student, Level $level, string $speed): TypingFightGame
+    {
+        $this->forgetOldUnfinished($student);
+
+        $words = $this->words($level);
+        $roundSeconds = $this->roundSeconds();
+        $cpuWords = $words->pluck('word')->shuffle()->values()->all();
+
+        return TypingFightGame::create([
+            'user_id' => $student->id,
+            'mode' => 'cpu',
+            'level_id' => $level->id,
+            'speed' => $speed,
+            'round_seconds' => $roundSeconds,
+            'words' => $words->all(),
+            'cpu_words' => $cpuWords,
+            'cpu_events' => $this->cpuMoves($cpuWords, $this->cpuWordsPerMinute()[$speed], $speed, $roundSeconds * 1000),
+            'started_at' => now(),
+        ]);
+    }
+
+    /**
+     * The computer's moves for a whole round: [ms after the start, 1 = right letter | 0 = wrong letter].
+     * It types one letter at a time at its speed (±30%), sometimes a wrong letter, with short rests.
+     *
+     * @param  array<int, string>  $cpuWords
+     * @return array<int, array{0: int, 1: int}>
+     */
+    public function cpuMoves(array $cpuWords, int $wpm, string $speed, int $roundMs): array
+    {
+        $letterMs = 60000 / (max(1, $wpm) * 5);
+        $missChance = (float) config("learning.typing_fight.cpu_miss_chance.{$speed}", 0.07);
+        $rest = config('learning.typing_fight.cpu_rest_ms');
+
+        $moves = [];
+        $ms = 0.0;
+        $pause = $rest['start'];
+        $wordIndex = 0;
+        $letter = 0;
+
+        while (true) {
+            $ms += $letterMs * (0.7 + mt_rand() / mt_getrandmax() * 0.6) + $pause;
+            if ($ms >= $roundMs) {
+                break;
+            }
+            if (mt_rand() / mt_getrandmax() < $missChance) {
+                $moves[] = [(int) round($ms), 0];
+                $pause = $rest['after_mistake'];
+
+                continue;
+            }
+            $moves[] = [(int) round($ms), 1];
+            $pause = 0;
+            $letter++;
+            if ($letter >= strlen($cpuWords[$wordIndex % count($cpuWords)])) {
+                $wordIndex++;
+                $letter = 0;
+                $pause = $rest['after_word'];
+            }
+        }
+
+        return $moves;
+    }
+
+    /**
+     * Finish a game: replay the keys with the computer's moves and save the result.
+     *
+     * @param  array<int, array{0: int, 1: string}>  $keys
+     */
+    public function finish(TypingFightGame $game, array $keys): array
+    {
+        $replay = $this->replay->run(
+            collect($game->words)->pluck('word')->all(),
+            $game->cpu_words,
+            $game->cpu_events,
+            $keys,
+            $game->round_seconds * 1000,
+        );
+
+        $this->refuseTooFast($replay['finished_words']);
+
+        $seconds = max(1, (int) round($replay['end_ms'] / 1000));
+        $typed = $replay['letters_right'] + $replay['mistakes'];
+        $before = $this->best($game->user);
+
+        // One finish per game, even when two requests arrive at the same time
+        DB::transaction(function () use ($game, $replay, $seconds, $typed) {
+            $fresh = TypingFightGame::whereKey($game->id)->lockForUpdate()->first();
+            abort_if($fresh->isFinished(), 409, 'This game is already finished.');
+
+            $fresh->update([
+                'finished_at' => now(),
+                'result' => $replay['result'],
+                'knock_out' => $replay['knock_out'],
+                'seconds' => $seconds,
+                'words_typed' => $replay['words_typed'],
+                'letters_right' => $replay['letters_right'],
+                'mistakes' => $replay['mistakes'],
+                'accuracy' => $typed ? (int) round($replay['letters_right'] / $typed * 100) : 0,
+                'wpm' => (int) round($replay['letters_right'] / 5 / ($seconds / 60)),
+                'hp_left' => $replay['hp_left'],
+                'opponent_hp_left' => $replay['opponent_hp_left'],
+            ]);
+        });
+        $game->refresh();
+
+        $best = $this->best($game->user);
+        $meanings = collect($game->words)->keyBy('word');
+
+        return [
+            'result' => $game->result,
+            'knock_out' => $game->knock_out,
+            'seconds' => $game->seconds,
+            'gap' => abs($game->hp_left - $game->opponent_hp_left),
+            'wpm' => $game->wpm,
+            'accuracy' => $game->accuracy,
+            'words' => $game->words_typed,
+            'mistakes' => $game->mistakes,
+            'missed' => collect($replay['missed'])->take(5)->map(fn (string $w) => $meanings->get($w))->filter()->values(),
+            'best' => $best,
+            'new_best_wpm' => $game->wpm > 0 && $game->wpm > $before['best_wpm'],
+        ];
+    }
+
+    /**
+     * The student's best speed and number of wins (finished games only).
+     *
+     * @return array{best_wpm: int, wins: int, games: int}
+     */
+    public function best(User $student): array
+    {
+        $row = TypingFightGame::query()
+            ->where('user_id', $student->id)
+            ->finished()
+            ->selectRaw("COALESCE(MAX(wpm), 0) as best_wpm, COALESCE(SUM(result = 'win'), 0) as wins, COUNT(*) as games")
+            ->first();
+
+        return ['best_wpm' => (int) $row->best_wpm, 'wins' => (int) $row->wins, 'games' => (int) $row->games];
+    }
+
+    /**
+     * Words typed impossibly fast (a script, not a person) → the game is not saved.
+     *
+     * @param  array<int, array{0: int, 1: int, 2: int}>  $finishedWords  [first key ms, last key ms, letters]
+     */
+    private function refuseTooFast(array $finishedWords): void
+    {
+        $minMs = (int) config('learning.typing_fight.min_ms_per_letter');
+        foreach ($finishedWords as [$first, $last, $letters]) {
+            if ($letters >= 3 && $last - $first < ($letters - 1) * $minMs) {
+                throw ValidationException::withMessages(['keys' => 'These words were typed too fast to be real. The game was not saved.']);
+            }
+        }
+    }
+
+    /** Games started but never finished (the student left) are not kept for long. */
+    private function forgetOldUnfinished(User $student): void
+    {
+        TypingFightGame::query()
+            ->where('user_id', $student->id)
+            ->whereNull('finished_at')
+            ->where('started_at', '<', now()->subDays((int) config('learning.typing_fight.unfinished_days')))
+            ->delete();
     }
 
     /** @return Collection<int, array{word: string, meaning_km: string, meaning_en: null}> */

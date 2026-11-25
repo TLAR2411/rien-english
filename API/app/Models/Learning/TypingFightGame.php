@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Models\Learning;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** One Typing Fight game (T80). Made at the start; the result is filled in by Laravel at the end. */
+class TypingFightGame extends Model
+{
+    protected $fillable = [
+        'user_id', 'mode', 'opponent_id', 'level_id', 'speed', 'round_seconds',
+        'words', 'cpu_words', 'cpu_events', 'started_at', 'finished_at',
+        'result', 'knock_out', 'seconds', 'words_typed', 'letters_right', 'mistakes',
+        'accuracy', 'wpm', 'hp_left', 'opponent_hp_left',
+    ];
+
+    protected $casts = [
+        'words' => 'array',
+        'cpu_words' => 'array',
+        'cpu_events' => 'array',
+        'started_at' => 'datetime',
+        'finished_at' => 'datetime',
+        'knock_out' => 'boolean',
+        'round_seconds' => 'integer',
+        'seconds' => 'integer',
+        'words_typed' => 'integer',
+        'letters_right' => 'integer',
+        'mistakes' => 'integer',
+        'accuracy' => 'integer',
+        'wpm' => 'integer',
+        'hp_left' => 'integer',
+        'opponent_hp_left' => 'integer',
+    ];
+
+    public function scopeFinished(Builder $query): Builder
+    {
+        return $query->whereNotNull('finished_at');
+    }
+
+    public function isFinished(): bool
+    {
+        return $this->finished_at !== null;
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function level(): BelongsTo
+    {
+        return $this->belongsTo(Level::class);
+    }
+}
