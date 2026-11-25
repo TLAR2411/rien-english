@@ -9,9 +9,10 @@ import {
   lessonsRoute,
   loginRoute,
   signUpRoute,
+  typingFightGuestRoute,
 } from "@/utils/siteRoutes";
 
-/** Top bar of the public website: logo, Lessons, language, Log in, Sign up. */
+/** Top bar of the public website: logo, Lessons, Typing Fight, language, Log in, Sign up. */
 const auth = useAuthStore();
 const route = useRoute();
 
@@ -68,6 +69,11 @@ watch(
         </template>
         <template v-else>
           <RouterLink
+            :to="typingFightGuestRoute()"
+            class="site-header__link site-header__desktop"
+            >{{ $t("Typing Fight") }}</RouterLink
+          >
+          <RouterLink
             :to="loginRoute(redirect)"
             class="site-header__link site-header__desktop"
             >{{ $t("Log in") }}</RouterLink
@@ -97,6 +103,9 @@ watch(
         <div class="site-container">
           <RouterLink :to="lessonsRoute()" class="site-header__panel-link">{{
             $t("Lessons")
+          }}</RouterLink>
+          <RouterLink :to="typingFightGuestRoute()" class="site-header__panel-link">{{
+            $t("Typing Fight")
           }}</RouterLink>
           <template v-if="!isLoggedIn">
             <RouterLink

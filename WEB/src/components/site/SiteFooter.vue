@@ -2,7 +2,7 @@
 import RienLogo from "@/components/site/RienLogo.vue";
 import { useAuthStore } from "@/stores/authStore";
 import { ABOUT_PERSON } from "@/constants/aboutPage";
-import { aboutRoute, lessonsRoute, loginRoute, privacyRoute, signUpRoute } from "@/utils/siteRoutes";
+import { aboutRoute, lessonsRoute, loginRoute, privacyRoute, signUpRoute, typingFightGuestRoute } from "@/utils/siteRoutes";
 
 const auth = useAuthStore();
 const isLoggedIn = computed(() => auth.isAuthenticated && Boolean(auth.user));
@@ -20,6 +20,7 @@ const year = new Date().getFullYear();
 
       <nav class="site-footer__links" :aria-label="$t('Footer')">
         <RouterLink :to="lessonsRoute()">{{ $t("Lessons") }}</RouterLink>
+        <RouterLink :to="typingFightGuestRoute()">{{ $t("Typing Fight") }}</RouterLink>
         <template v-if="!isLoggedIn">
           <RouterLink :to="signUpRoute()">{{ $t("Sign up free") }}</RouterLink>
           <RouterLink :to="loginRoute()">{{ $t("Log in") }}</RouterLink>

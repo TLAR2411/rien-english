@@ -27,6 +27,7 @@ class SitemapController extends Controller
                 'loc' => "{$site}/lessons/".rawurlencode($lesson->slug),
                 'lastmod' => $lesson->updated_at,
             ]),
+            ['loc' => "{$site}/games/typing-fight", 'lastmod' => null],
             ['loc' => "{$site}/about", 'lastmod' => null],
             ['loc' => "{$site}/privacy", 'lastmod' => null],
         ];

@@ -1,17 +1,25 @@
 <script setup>
 import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
-import { studentDashboardRoute } from "@/utils/studentRoutes";
+import { signUpRoute } from "@/utils/siteRoutes";
+import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
 
 /**
  * Result of one Typing Fight: who won and how, speed, correct letters, words,
  * wrong letters, and the words the student typed wrong (with the meaning, to learn them).
  * saved = the result came from the server (T80: worked out by Laravel, counts for the streak);
  * false = the result could not be sent (it shows what the browser saw, with a note).
+ * guest = a visitor without login (T83): nothing is saved, so they are asked to sign up.
  */
 const props = defineProps({
   result: { type: Object, required: true },
   saved: { type: Boolean, default: false },
+  guest: { type: Boolean, default: false },
+  home: { type: Object, default: () => studentDashboardRoute() },
 });
+
+const router = useRouter();
+// After sign-up the new student comes back to their own game page
+const signUp = computed(() => signUpRoute(router.resolve(typingFightRoute()).fullPath));
 defineEmits(["again", "change"]);
 
 const { t, locale } = useI18n({ useScope: "global" });
@@ -70,6 +78,13 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
         <template v-else-if="result.best?.best_wpm"><br>{{ $t("Your best: {wpm} words a minute · {wins} wins", { wpm: result.best.best_wpm, wins: result.best.wins }) }}</template>
       </span>
     </p>
+    <div v-else-if="guest" class="result__guest">
+      <p>{{ $t("Sign up free to save your score, see your best speed and keep your daily streak.") }}</p>
+      <RouterLink :to="signUp" class="site-link result__guest-link">
+        {{ $t("Sign up free") }}
+        <VIcon icon="tabler-arrow-right" size="18" />
+      </RouterLink>
+    </div>
     <p v-else class="result__not-saved">{{ $t("We could not save this result. Check your internet.") }}</p>
 
     <section v-if="result.missed.length" class="result__missed" aria-labelledby="fight-missed">
@@ -86,7 +101,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
     <div class="result__actions">
       <button type="button" class="site-btn" @click="$emit('again')">{{ $t("Fight again") }}</button>
       <button type="button" class="site-link" @click="$emit('change')">{{ $t("Change level or speed") }}</button>
-      <RouterLink :to="studentDashboardRoute()" class="site-link">{{ $t("Back to Home") }}</RouterLink>
+      <RouterLink :to="home" class="site-link">{{ $t("Back to Home") }}</RouterLink>
     </div>
   </section>
 </template>
@@ -165,6 +180,20 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
   b {
     color: var(--rien-ink);
   }
+}
+
+.result__guest {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--rien-blue-soft);
+  font-size: 15px;
+}
+
+.result__guest-link {
+  justify-self: start;
+  font-weight: 600;
 }
 
 .result__not-saved {

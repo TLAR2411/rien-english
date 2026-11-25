@@ -11,6 +11,9 @@ export const lessonsRoute = (query = {}) => ({ path: "/lessons", query });
 /** Privacy policy page */
 export const privacyRoute = () => ({ path: "/privacy" });
 
+/** Typing Fight for visitors, no login (logged-in students are sent to their own game page) */
+export const typingFightGuestRoute = () => ({ path: "/games/typing-fight" });
+
 /** "About" page: who made the website */
 export const aboutRoute = () => ({ path: "/about" });
 

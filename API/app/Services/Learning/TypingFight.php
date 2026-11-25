@@ -99,24 +99,36 @@ class TypingFight
         return (bool) preg_match(config('learning.typing_fight.word_pattern'), $word);
     }
 
-    /** Start a game against the computer: the words, and every move of the computer, are decided now. */
-    public function start(User $student, Level $level, string $speed): TypingFightGame
+    /**
+     * A new round against the computer: the words, and every move of the computer, are decided now.
+     *
+     * @return array{round_seconds: int, words: array, cpu_words: array<int, string>, cpu_events: array<int, array{0: int, 1: int}>}
+     */
+    public function newRound(Level $level, string $speed): array
     {
-        $this->forgetOldUnfinished($student);
-
         $words = $this->words($level);
         $roundSeconds = $this->roundSeconds();
         $cpuWords = $words->pluck('word')->shuffle()->values()->all();
+
+        return [
+            'round_seconds' => $roundSeconds,
+            'words' => $words->all(),
+            'cpu_words' => $cpuWords,
+            'cpu_events' => $this->cpuMoves($cpuWords, $this->cpuWordsPerMinute()[$speed], $speed, $roundSeconds * 1000),
+        ];
+    }
+
+    /** A student starts a game: the round is saved, so Laravel can work out the result at the end (T80). */
+    public function start(User $student, Level $level, string $speed): TypingFightGame
+    {
+        $this->forgetOldUnfinished($student);
 
         return TypingFightGame::create([
             'user_id' => $student->id,
             'mode' => 'cpu',
             'level_id' => $level->id,
             'speed' => $speed,
-            'round_seconds' => $roundSeconds,
-            'words' => $words->all(),
-            'cpu_words' => $cpuWords,
-            'cpu_events' => $this->cpuMoves($cpuWords, $this->cpuWordsPerMinute()[$speed], $speed, $roundSeconds * 1000),
+            ...$this->newRound($level, $speed),
             'started_at' => now(),
         ]);
     }
