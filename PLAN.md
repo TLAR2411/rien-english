@@ -53,7 +53,7 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 11 | Easy lesson builder (admin) | T55–T62 | 8/8 |
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
 | 13 | Learn more, come back daily | T69–T73 | 5/5 |
-| 14 | Website extras | T74–T76 | 3/3 |
+| 14 | Website extras | T74–T77 | 4/4 |
 
 **Current task:** T42 — Launch checklist (waits for the real server). Phase 9 (paid courses) only when the owner asks.
 
@@ -402,6 +402,8 @@ Added 2026-11-23 by owner.
   - ✅ Done when: the page opens without login in both languages; the sitemap test lists `/about`.
 - [x] **T76 — Fix: sign-up blocked after reading pages** (found while making the Facebook video) Laravel counted every `throttle:N,M` limit in one shared box per visitor (or per student), so a visitor who opened about 5 pages and then signed up in the same minute got "Too many tries". The same could block forgot-password, and quiz / writing / placement submit for a busy student. Every limit now has its own name (`throttle:N,M,name`).
   - ✅ Done when: tests — a visitor can sign up after opening more pages than the sign-up limit; the sign-up limit still works; every numbered limit in the routes has a name.
+- [x] **T77 — IELTS course with sample lessons** (owner asked, 2026-11-25) a free course "IELTS Preparation" at level B2 with 7 draft lessons for IELTS Academic: 1 what the test is (reading), 2 Reading True / False / Not Given (text about the Tonle Sap), 3 Listening Part 1 form filling (computer-voice audio — replace with a real recording), 4 complex sentences (grammar), 5 words for describing trends (vocabulary), 6 Writing Task 1 describe a table, 7 Writing Task 2 opinion essay. All text in English + Khmer; drafts until a teacher checks them. No Speaking lesson yet (the site has no speaking skill).
+  - ✅ Done when: tests — LevelSeeder makes the IELTS course at B2; every IELTS lesson is a draft with Khmer text; reading / listening / vocabulary / writing checks cover all lessons of that skill, not only the first one.
 
 ---
 
@@ -612,3 +614,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-23 — T74 — About page: public page `/about` (`pages/about.vue`, text EN + KM in `constants/aboutPage.js`, photo `assets/images/about/teang-tela.jpg`, all from the owner's CV; no phone, address or references); footer "About" link + "Made by Teang Tela"; `aboutRoute()` in siteRoutes; sitemap.xml lists `/about` (SitemapTest updated) — tests: pass (356), build: pass
 - 2026-11-23 — T74 — fix: Rabbit Technology internship dates are Jul 2024 – Nov 2024 (not Nov 2025), English + Khmer — build: pass
 - 2026-11-23 — T76 — Fix sign-up blocked after reading pages: every `throttle:N,M` in `routes/api.php`, `routes/web.php`, `routes/modules/learning-student.route.php` and `learning-admin.route.php` gets its own name (signup, password-reset, site, quiz-submit, …) so limits no longer share one counter; RegisterTest: sign-up works after reading pages; new RouteRateLimitTest: every numbered limit has a name — tests: pass (358), build: pass
+- 2026-11-25 — T77 — IELTS course: `LevelSeeder` GOAL_COURSES adds "IELTS Preparation" (B2, free, published); 7 draft lessons `sample-lessons/ielts-1…7-*.php` (reading: what is IELTS + True/False/Not Given; listening Part 1 with `sample-media/ielts-sports-centre.m4a` made with macOS voices; grammar: complex sentences; vocabulary: trend words; writing: Task 1 table + Task 2 opinion essay), EN + KM; SampleLessonSeederTest checks every reading / listening / vocabulary lesson (not `sole()`), new IELTS course test, word total read from the files; LevelCourseTest: 6 courses — tests: pass (359), build: pass

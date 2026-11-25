@@ -31,7 +31,7 @@ class SampleLessonSeederTest extends TestCase
             ->where('skill', LessonSkill::Grammar)->ordered()->get();
 
         $this->assertSame(['to-be-am-is-are', 'present-simple', 'a-an-the'], $lessons->where('course.level.code', 'A1')->take(3)->pluck('slug')->all());
-        $this->assertSame(['A1', 'A2', 'B1'], $lessons->pluck('course.level.code')->unique()->sort()->values()->all());
+        $this->assertSame(['A1', 'A2', 'B1', 'B2'], $lessons->pluck('course.level.code')->unique()->sort()->values()->all());
 
         foreach ($lessons as $lesson) {
             foreach (['<h2>Explanation</h2>', '<h2>Form</h2>', '<table>', '<h2>When to use</h2>', '<h2>Common mistakes</h2>'] as $part) {
@@ -89,37 +89,46 @@ class SampleLessonSeederTest extends TestCase
         }
     }
 
-    public function test_reading_lesson_has_a_text_words_to_know_and_a_quiz(): void
+    public function test_reading_lessons_have_a_text_words_to_know_and_a_quiz(): void
     {
-        $lesson = Lesson::with(['words', 'quiz.questions'])->where('skill', LessonSkill::Reading)->sole();
+        $lessons = Lesson::with(['words', 'quiz.questions'])->where('skill', LessonSkill::Reading)->get();
+        $this->assertNotEmpty($lessons);
 
-        foreach (['<h2>Before you read</h2>', '<h2>Read the text</h2>'] as $part) {
-            $this->assertStringContainsString($part, $lesson->content, "{$lesson->slug} is missing {$part}");
+        foreach ($lessons as $lesson) {
+            foreach (['<h2>Before you read</h2>', '<h2>Read the text</h2>'] as $part) {
+                $this->assertStringContainsString($part, $lesson->content, "{$lesson->slug} is missing {$part}");
+            }
+            $this->assertGreaterThanOrEqual(5, $lesson->words->count(), "{$lesson->slug} needs 5+ words to know");
+            foreach ($lesson->words as $word) {
+                $this->assertNotEmpty($word->meaning_en, "{$word->word} needs an English meaning");
+                $this->assertNotEmpty($word->meaning_km, "{$word->word} needs a Khmer meaning");
+            }
+            $this->assertGreaterThanOrEqual(5, $lesson->quiz->questions->count(), "{$lesson->slug} needs 5+ questions");
         }
-        $this->assertGreaterThanOrEqual(5, $lesson->words->count());
-        foreach ($lesson->words as $word) {
-            $this->assertNotEmpty($word->meaning_en, "{$word->word} needs an English meaning");
-            $this->assertNotEmpty($word->meaning_km, "{$word->word} needs a Khmer meaning");
-        }
-        $this->assertGreaterThanOrEqual(5, $lesson->quiz->questions->count());
     }
 
-    public function test_listening_lesson_has_audio_a_transcript_and_a_quiz(): void
+    public function test_listening_lessons_have_audio_a_transcript_and_a_quiz(): void
     {
-        $lesson = Lesson::with('quiz.questions')->where('skill', LessonSkill::Listening)->sole();
+        $lessons = Lesson::with('quiz.questions')->where('skill', LessonSkill::Listening)->get();
+        $this->assertSame(['listening-at-the-market', 'ielts-listening-form-completion'], $lessons->pluck('slug')->all());
 
-        $this->assertSame('learning/audio/samples/at-the-market.m4a', $lesson->getRawOriginal('audio_url'));
-        Storage::disk('public')->assertExists('learning/audio/samples/at-the-market.m4a');
-        $this->assertStringContainsString('<strong>Dara:</strong>', $lesson->transcript);
-        $this->assertStringContainsString('<h2>Before you listen</h2>', $lesson->content);
-        $this->assertGreaterThanOrEqual(5, $lesson->quiz->questions->count());
+        foreach ($lessons as $lesson) {
+            $audio = $lesson->getRawOriginal('audio_url');
+            $this->assertStringStartsWith('learning/audio/samples/', (string) $audio, "{$lesson->slug} needs audio");
+            Storage::disk('public')->assertExists($audio);
+            $this->assertStringContainsString('<p><strong>', $lesson->transcript, "{$lesson->slug} needs a transcript with speakers");
+            $this->assertStringContainsString('<h2>Before you listen</h2>', $lesson->content);
+            $this->assertGreaterThanOrEqual(5, $lesson->quiz->questions->count());
+        }
+
+        $this->assertStringContainsString('<strong>Dara:</strong>', $lessons->first()->transcript);
     }
 
     public function test_writing_lessons_have_a_topic_a_checklist_a_word_target_and_a_sample_answer(): void
     {
         $lessons = Lesson::with(['course.level', 'quiz'])->where('skill', LessonSkill::Writing)->get();
 
-        $this->assertSame(['A1', 'A2', 'B1'], $lessons->pluck('course.level.code')->sort()->values()->all());
+        $this->assertSame(['A1', 'A2', 'B1', 'B2', 'B2'], $lessons->pluck('course.level.code')->sort()->values()->all());
 
         foreach ($lessons as $lesson) {
             $this->assertNotEmpty($lesson->writing_prompt, "{$lesson->slug} needs a topic");
@@ -138,7 +147,9 @@ class SampleLessonSeederTest extends TestCase
 
     public function test_how_to_write_lessons_teach_then_show_a_marked_example(): void
     {
-        foreach (['how-to-write-a-paragraph', 'how-to-write-a-short-essay'] as $slug) {
+        $slugs = ['how-to-write-a-paragraph', 'how-to-write-a-short-essay', 'ielts-writing-task-1-describe-a-table', 'ielts-writing-task-2-opinion-essay'];
+
+        foreach ($slugs as $slug) {
             $content = Lesson::where('slug', $slug)->sole()->content;
 
             $this->assertStringContainsString('<h2>The ', $content, "{$slug} explains the parts");
@@ -148,15 +159,40 @@ class SampleLessonSeederTest extends TestCase
         }
     }
 
-    public function test_vocabulary_lesson_has_flashcard_words_with_khmer_and_examples(): void
+    public function test_vocabulary_lessons_have_flashcard_words_with_khmer_and_examples(): void
     {
-        $lesson = Lesson::with('words')->where('skill', LessonSkill::Vocabulary)->sole();
+        $lessons = Lesson::with('words')->where('skill', LessonSkill::Vocabulary)->get();
+        $this->assertNotEmpty($lessons);
 
-        $this->assertGreaterThanOrEqual(8, $lesson->words->count());
-        foreach ($lesson->words as $word) {
-            $this->assertNotEmpty($word->meaning_km, "{$word->word} needs a Khmer meaning");
-            $this->assertNotEmpty($word->meaning_en, "{$word->word} needs an English meaning");
-            $this->assertNotEmpty($word->example, "{$word->word} needs an example");
+        foreach ($lessons as $lesson) {
+            $this->assertGreaterThanOrEqual(8, $lesson->words->count(), "{$lesson->slug} needs 8+ words");
+            foreach ($lesson->words as $word) {
+                $this->assertNotEmpty($word->meaning_km, "{$word->word} needs a Khmer meaning");
+                $this->assertNotEmpty($word->meaning_en, "{$word->word} needs an English meaning");
+                $this->assertNotEmpty($word->example, "{$word->word} needs an example");
+            }
+        }
+    }
+
+    public function test_ielts_course_is_b2_and_teaches_every_test_skill(): void
+    {
+        $lessons = Lesson::with(['course.level', 'quiz.questions'])
+            ->whereRelation('course', 'slug', 'ielts-preparation')->ordered()->get();
+
+        $this->assertSame(['B2'], $lessons->pluck('course.level.code')->unique()->values()->all());
+        $this->assertSame(range(1, $lessons->count()), $lessons->pluck('sort_order')->all());
+        $this->assertSame(['reading', 'listening', 'grammar', 'vocabulary', 'writing'], $lessons->pluck('skill.value')->unique()->values()->all());
+
+        foreach ($lessons as $lesson) {
+            $this->assertStringStartsWith('ielts-', $lesson->slug);
+            $this->assertFalse($lesson->isPublished(), 'Sample lessons stay drafts until a teacher checks them.');
+            $this->assertNotEmpty($lesson->title_km);
+            $this->assertNotEmpty($lesson->content_km);
+
+            foreach ($lesson->quiz?->questions ?? [] as $question) {
+                $this->assertNotEmpty($question->explanation, "{$lesson->slug}: \"{$question->prompt}\" needs an explanation");
+                $this->assertNotEmpty($question->explanation_km, "{$lesson->slug}: \"{$question->prompt}\" needs a Khmer explanation");
+            }
         }
     }
 
@@ -170,7 +206,7 @@ class SampleLessonSeederTest extends TestCase
         $this->assertSame(self::lessonFileCount(), Lesson::count());
         $this->assertSame($examples, Lesson::withCount('examples')->get()->sum('examples_count'));
         $this->assertSame($words, Lesson::withCount('words')->get()->sum('words_count'));
-        $this->assertSame(26, $words);
+        $this->assertSame(self::wordCountInFiles(), $words);
     }
 
     public function test_seeder_leaves_a_published_lesson_alone(): void
@@ -208,5 +244,14 @@ class SampleLessonSeederTest extends TestCase
     private static function lessonFileCount(): int
     {
         return count(glob(database_path('seeders/Learning/sample-lessons/*.php')));
+    }
+
+    /** How many "words to know" the lesson files list. */
+    private static function wordCountInFiles(): int
+    {
+        return array_sum(array_map(
+            fn ($file) => count((require $file)['words'] ?? []),
+            glob(database_path('seeders/Learning/sample-lessons/*.php')),
+        ));
     }
 }
