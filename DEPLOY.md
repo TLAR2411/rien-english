@@ -149,6 +149,66 @@ Check the list with `php artisan schedule:list`.
 gunzip < db-2026-11-20-020000.sql.gz | mysql -u USER -p learning_english_restore_test
 ```
 
+## 7b. Live connection: Reverb (Typing Fight with a friend)
+
+Playing Typing Fight **with a friend** needs a live connection: **Laravel Reverb**, one more program that must **keep running**. Everything else works without it. If it stops, only "play with a friend" stops.
+
+**1. Values.** Make random values once (`php artisan reverb:install` makes them, or any long random text) and put them in `API/.env`:
+
+```
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=…
+REVERB_APP_KEY=…
+REVERB_APP_SECRET=…        # secret: never in WEB/.env
+REVERB_HOST=api.example.com
+REVERB_PORT=443
+REVERB_SCHEME=https
+REVERB_SERVER_HOST=127.0.0.1
+REVERB_SERVER_PORT=8080
+```
+
+…and the public part in `WEB/.env` (then `npm run build`):
+
+```
+VITE_REVERB_APP_KEY=…      # the same as REVERB_APP_KEY
+VITE_REVERB_HOST=api.example.com
+VITE_REVERB_PORT=443
+VITE_REVERB_SCHEME=https
+```
+
+**2. Keep it running** with Supervisor (`sudo apt install supervisor`), file `/etc/supervisor/conf.d/rien-reverb.conf`:
+
+```ini
+[program:rien-reverb]
+command=php /var/www/rien/API/artisan reverb:start
+user=www-data
+autostart=true
+autorestart=true
+stdout_logfile=/var/www/rien/API/storage/logs/reverb.log
+```
+
+```bash
+sudo supervisorctl reread && sudo supervisorctl update && sudo supervisorctl status
+```
+
+**3. Nginx:** in the **API** `server { … }` block (step 5), add these lines **before** `location / {`, then `sudo nginx -t && sudo systemctl reload nginx`:
+
+```nginx
+    # Live connection (Reverb): the browser connects to wss://api.example.com/app/…
+    location ~ ^/(app|apps)/ {
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "Upgrade";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        proxy_pass http://127.0.0.1:8080;
+    }
+```
+
+**Check:** `sudo supervisorctl status rien-reverb` says `RUNNING`.
+
 ## 8. Errors and logs
 
 - Errors are written to `API/storage/logs/laravel-YYYY-MM-DD.log` (one file per day, kept 14 days).
@@ -180,5 +240,6 @@ gunzip < db-2026-11-20-020000.sql.gz | mysql -u USER -p learning_english_restore
 ```bash
 cd /var/www/rien && git pull
 cd API && composer install --no-dev --optimize-autoloader && php artisan migrate --force && php artisan optimize
+php artisan reverb:restart   # the live connection (step 7b) uses the new code
 cd ../WEB && npm ci && npm run build
 ```

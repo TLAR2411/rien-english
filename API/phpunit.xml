@@ -31,6 +31,14 @@
         <env name="WRITING_AI_DRIVER" value="fake"/>
         <env name="ANTHROPIC_API_KEY" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
+        <!-- Live connection (T81): test keys only; tests never connect to a real Reverb server -->
+        <env name="BROADCAST_CONNECTION" value="reverb" force="true"/>
+        <env name="REVERB_APP_ID" value="test-app" force="true"/>
+        <env name="REVERB_APP_KEY" value="test-key" force="true"/>
+        <env name="REVERB_APP_SECRET" value="test-secret" force="true"/>
+        <env name="REVERB_HOST" value="localhost" force="true"/>
+        <env name="REVERB_PORT" value="8080" force="true"/>
+        <env name="REVERB_SCHEME" value="http" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
     </php>
 </phpunit>

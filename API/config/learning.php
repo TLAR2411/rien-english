@@ -119,6 +119,8 @@ return [
         'submit_per_minute' => (int) env('TYPING_FIGHT_SUBMIT_PER_MINUTE', 10),
         // Visitors without login (T83): rounds one visitor (internet address) may start per minute
         'guest_start_per_minute' => (int) env('TYPING_FIGHT_GUEST_START_PER_MINUTE', 10),
+        // Play with a friend (T81, T82): a room closes this many minutes after it is made
+        'room_minutes' => 10,
         // Games started but never finished are deleted after this many days
         'unfinished_days' => 2,
         // Built-in words when a level has too few lesson words (word => Khmer meaning)

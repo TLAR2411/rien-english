@@ -74,6 +74,21 @@ Or run server, queue, logs, and Vite together:
 composer run dev
 ```
 
+### Live connection (Typing Fight with a friend)
+
+Playing with a friend needs **Laravel Reverb** running next to the API. The rest of the app works without it.
+
+1. In `API/.env`: `BROADCAST_CONNECTION=reverb` and the `REVERB_*` values (see `API/.env.example`; `php artisan reverb:install` makes random keys).
+2. In `WEB/.env`: the same key / host / port / scheme as `VITE_REVERB_*` (see `WEB/.env.example`).
+3. Start it in its own terminal and keep it open:
+
+```bash
+cd API
+php artisan reverb:start --debug
+```
+
+If port 8080 is busy on your computer, use another port (for example `REVERB_PORT=8090` and `REVERB_SERVER_PORT=8090` in `API/.env`, and `VITE_REVERB_PORT=8090` in `WEB/.env`). On the real server see `DEPLOY.md` step 7b.
+
 ## WEB Setup
 
 ```bash
