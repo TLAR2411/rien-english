@@ -26,17 +26,24 @@ export const moveFor = (word) => (word.length >= FIGHT.kickLetters ? "kick" : "p
 /**
  * @param {(hit: { by: "you" | "cpu", move: string, damage: number, small?: boolean }) => void} onHit
  * @param {(result: object) => void} onEnd  the result seen in the browser (the server's result replaces it)
+ * Friend mode (T82, `friend: true`): the other side is a friend, not the computer.
+ * - every finished word goes to onWord(index, keys) (the page sends it to the server)
+ * - health comes from the server (syncHp); a knock-out or the clock never ends the fight here:
+ *   at 0 seconds onTimeUp() is called and the server says when it is over
+ * @param {(index: number, keys: Array<[number, string]>) => void} onWord
+ * @param {() => void} onTimeUp
  */
-export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
-  const phase = ref("ready"); // ready → play → over
+export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = () => {}, onTimeUp = () => {}, friend = false } = {}) {
+  const phase = ref("ready"); // ready → play → over (friend mode: play → wait for the server)
   const secondsLeft = ref(0);
 
-  const you = reactive({ hp: FIGHT.maxHp, word: null, letter: 0, wrong: false, clean: 0 });
+  const you = reactive({ hp: FIGHT.maxHp, word: null, index: 0, letter: 0, wrong: false, clean: 0 });
   const cpu = reactive({ hp: FIGHT.maxHp, word: null, letter: 0 });
   const stats = { words: 0, good: 0, mistakes: 0, missed: new Map() };
 
   // Every key typed: [ms after the round started, letter] — sent to the server at the end
   let keys = [];
+  let wordKeys = []; // the keys of the word being typed (friend mode: sent with it)
   let words = [];
   let cpuWords = [];
   let wordIndex = 0;
@@ -49,10 +56,12 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
   const now = () => Math.round(performance.now() - startedAt);
 
   const nextWord = () => {
+    you.index = wordIndex;
     you.word = words[wordIndex++ % words.length];
     you.letter = 0;
     you.wrong = false;
     wordMistakes = 0;
+    wordKeys = [];
   };
 
   const nextCpuWord = () => {
@@ -66,11 +75,14 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
 
   const isOver = () => you.hp <= 0 || cpu.hp <= 0;
 
-  /** Start a round: words = [{ word, meaning_km, meaning_en }], computerWords = ["dog", …], both in the server's order. */
-  const start = (gameWords, roundSeconds, computerWords) => {
+  /**
+   * Start a round: words = [{ word, meaning_km, meaning_en }], computerWords = ["dog", …], both in the server's order.
+   * alreadyMs: the round started this long ago (friend mode: both clocks follow the server).
+   */
+  const start = (gameWords, roundSeconds, computerWords = [], alreadyMs = 0) => {
     stop();
     words = gameWords;
-    cpuWords = computerWords.map((word) => ({ word }));
+    cpuWords = (computerWords.length ? computerWords : gameWords.map((w) => w.word)).map((word) => ({ word }));
     wordIndex = 0;
     cpuIndex = 0;
     keys = [];
@@ -81,12 +93,16 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     nextCpuWord();
     roundMs = roundSeconds * 1000;
     secondsLeft.value = roundSeconds;
-    startedAt = performance.now();
+    startedAt = performance.now() - Math.max(0, alreadyMs);
     phase.value = "play";
     clock = setInterval(() => {
       const left = Math.max(0, Math.ceil((roundMs - now()) / 1000));
       secondsLeft.value = left;
-      if (left <= 0) end(false);
+      if (left > 0) return;
+      if (!friend) return end(false);
+      clearInterval(clock);
+      phase.value = "wait";
+      onTimeUp();
     }, 250);
   };
 
@@ -94,8 +110,9 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
   const type = (letter) => {
     if (phase.value !== "play" || !you.word) return;
     const ms = now();
-    if (ms >= roundMs) return end(false);
+    if (ms >= roundMs) return friend ? undefined : end(false);
     keys.push([ms, letter]);
+    wordKeys.push([ms, letter]);
     const word = you.word.word;
 
     if (letter === word[you.letter]) {
@@ -114,7 +131,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     stats.missed.set(word, you.word);
     hurt(you, FIGHT.missDamage);
     onHit({ by: "cpu", move: "punch", damage: FIGHT.missDamage, small: true });
-    if (isOver()) end(true);
+    if (isOver() && !friend) end(true);
   };
 
   const finishWord = () => {
@@ -130,7 +147,8 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     }
     hurt(cpu, damage);
     onHit({ by: "you", move, damage });
-    if (isOver()) return end(true);
+    onWord(you.index, wordKeys);
+    if (isOver() && !friend) return end(true);
     nextWord();
   };
 
@@ -186,5 +204,21 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {} } = {}) {
   /** ms since the round started (the computer player plays its moves on this clock). */
   const elapsed = () => (phase.value === "play" ? now() : 0);
 
-  return { phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop, elapsed };
+  /**
+   * Friend mode: health from the server. The wrong letters of the word being typed are not on
+   * the server yet (they go with the word), so they stay counted here.
+   */
+  const syncHp = (yourHp, friendHp) => {
+    you.hp = Math.max(0, yourHp - wordMistakes * FIGHT.missDamage);
+    cpu.hp = Math.max(0, friendHp);
+  };
+
+  /** Friend mode: the friend's word and letter (from their typing, for looks only). */
+  const setOpponent = (index, letter) => {
+    if (!words.length) return;
+    cpu.word = cpuWords[index % cpuWords.length];
+    cpu.letter = Math.min(letter, cpu.word.word.length);
+  };
+
+  return { phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop, elapsed, syncHp, setOpponent };
 }

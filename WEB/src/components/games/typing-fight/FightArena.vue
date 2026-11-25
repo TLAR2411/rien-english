@@ -12,10 +12,15 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * typed (the page sends the keys; the server's result is the real one), "quit" when closed.
  *
  * game = { id, words, round_seconds, cpu: { words, moves } } from the server, speed = "easy" | "normal" | "hard" (label)
+ *
+ * With a friend (T82): duel = useFightRoom(). The countdown ends at the server's start time, each
+ * finished word is sent to the server, the friend's typing shows live, and health and the end
+ * of the fight come from the server (Laravel is the judge). "finished" then has the server's result.
  */
 const props = defineProps({
   game: { type: Object, required: true },
   speed: { type: String, default: "normal" },
+  duel: { type: Object, default: null },
 });
 const emit = defineEmits(["finished", "quit"]);
 
@@ -70,24 +75,92 @@ const onEnd = (result) => {
   later(() => emit("finished", result), 1700);
 };
 
-const fight = useTypingFight({ onHit, onEnd });
+// ── With a friend: words go to the server, the server's health and end win ──
+const duel = props.duel;
+let sending = 0;
+let seenHit = 0;
+
+const syncFromServer = () => {
+  const me = duel.me.value;
+  const friend = duel.opponent.value;
+  if (me && friend && !sending) fight.syncHp(me.hp, friend.hp);
+};
+
+const onWord = (index, keys) => {
+  if (!duel) return;
+  sending += 1;
+  duel.sendWord(index, keys).finally(() => {
+    sending -= 1;
+    syncFromServer();
+  });
+};
+
+const fight = useTypingFight({ onHit, onEnd, onWord, onTimeUp: () => duel?.timeUp(), friend: Boolean(duel) });
 const cpuPlayer = useCpuFighter(fight);
 
-// Countdown 3, 2, 1, Fight! then the round starts
+if (duel) {
+  watch(
+    () => duel.room.value?.seq,
+    () => {
+      const room = duel.room.value;
+      if (!room) return;
+      const hit = room.last_hit;
+      // The friend finished a word: their wrong letters hit themselves, their word hits me
+      if (hit && hit.seq > seenHit && hit.by !== duel.me.value?.id && fight.phase.value !== "ready") {
+        if (hit.mistakes) onHit({ by: "you", move: "punch", damage: hit.mistakes * FIGHT.missDamage, small: true });
+        later(() => onHit({ by: "cpu", move: hit.move, damage: hit.damage }), hit.mistakes ? 260 : 0);
+        fight.setOpponent(duel.opponent.value?.word ?? 0, 0);
+      }
+      if (hit) seenHit = Math.max(seenHit, hit.seq);
+      syncFromServer();
+      if (room.status === "finished") friendFightOver(room);
+    },
+  );
+  watch(
+    () => [duel.opponentTyping.word, duel.opponentTyping.letter],
+    ([word, letter]) => fight.phase.value === "play" && fight.setOpponent(word, letter),
+  );
+}
+
+/** The server ended the fight (knock-out, time up, or a player left). */
+function friendFightOver(room) {
+  if (ending.value) return;
+  fight.stop();
+  const mine = room.results?.[duel.you.value];
+  if (!mine) return;
+  sounds.play.bell();
+  ending.value = mine.result;
+  if (room.knock_out) later(() => showHit(mine.result === "win", "K.O.", 0, false), 300);
+  const friend = room.results[duel.you.value === "host" ? "guest" : "host"];
+  later(
+    () => emit("finished", { ...mine, knock_out: room.knock_out, gap: Math.abs(mine.hp_left - (friend?.hp_left ?? 0)), left: room.left }),
+    1700,
+  );
+}
+
+// Countdown 3, 2, 1, Fight! then the round starts.
+// With a friend the countdown ends at the server's start time, so both start together.
+const STEP_MS = props.duel ? 1000 : 700;
 const begin = () => {
   sounds.unlock();
-  const steps = ["3", "2", "1", t("Fight!")];
-  steps.forEach((step, i) =>
-    later(() => {
-      countdown.value = step;
-      i === steps.length - 1 ? sounds.play.go() : sounds.play.tick();
-    }, i * 700),
-  );
+  const startIn = duel ? duel.room.value.started_at - duel.serverNow() : STEP_MS * 3;
+  const steps = ["3", "2", "1"];
+  steps.forEach((step, i) => {
+    const at = startIn - (steps.length - i) * STEP_MS;
+    if (at >= 0) later(() => ((countdown.value = step), sounds.play.tick()), at);
+  });
   later(() => {
-    countdown.value = "";
-    fight.start(props.game.words, props.game.round_seconds, props.game.cpu.words);
-    cpuPlayer.start(props.game.cpu.moves);
-  }, steps.length * 700);
+    countdown.value = t("Fight!");
+    sounds.play.go();
+    if (duel) {
+      fight.start(props.game.words, props.game.round_seconds, [], Math.max(0, -startIn));
+      syncFromServer();
+    } else {
+      fight.start(props.game.words, props.game.round_seconds, props.game.cpu.words);
+      cpuPlayer.start(props.game.cpu.moves);
+    }
+  }, Math.max(0, startIn));
+  later(() => (countdown.value = ""), Math.max(0, startIn) + 600);
 };
 
 onMounted(begin);
@@ -97,6 +170,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout));
 const type = (letter) => {
   sounds.unlock();
   fight.type(letter);
+  duel?.whisper(fight.you.index, fight.you.letter);
 };
 
 // The real keyboard (computer): letters a–z only
@@ -126,12 +200,16 @@ const meaning = computed(() => {
 const cpuTyped = computed(() => fight.cpu.word?.word.slice(0, fight.cpu.letter) ?? "");
 const cpuLeft = computed(() => fight.cpu.word?.word.slice(fight.cpu.letter) ?? "");
 const speedTitle = computed(() => ({ easy: t("Easy"), normal: t("Normal"), hard: t("Hard") })[props.speed]);
+const opponentLabel = computed(() => (duel ? duel.opponent.value?.name || t("Your friend") : `${t("Computer")} · ${speedTitle.value}`));
+const opponentTypingLabel = computed(() =>
+  duel ? t("{name} is typing", { name: duel.opponent.value?.name || t("Your friend") }) : t("Computer is typing"),
+);
 </script>
 
 <template>
   <section class="arena" :aria-label="$t('Typing Fight')">
     <div class="arena__top">
-      <button type="button" class="arena__icon" :aria-label="$t('Stop the fight')" @click="quit">
+      <button type="button" class="arena__icon" :aria-label="duel ? $t('Leave the fight') : $t('Stop the fight')" @click="quit">
         <VIcon icon="tabler-x" size="22" />
       </button>
       <h1 class="arena__title">{{ $t("Typing Fight") }}</h1>
@@ -159,22 +237,22 @@ const speedTitle = computed(() => ({ easy: t("Easy"), normal: t("Normal"), hard:
         </div>
       </div>
       <div class="clock" :class="{ 'clock--hurry': fight.phase.value === 'play' && fight.secondsLeft.value <= 10 }">
-        <b>{{ fight.phase.value === "play" || fight.phase.value === "over" ? fight.secondsLeft.value : game.round_seconds }}</b>
+        <b>{{ fight.phase.value === "ready" ? game.round_seconds : fight.secondsLeft.value }}</b>
         <span>{{ $t("sec") }}</span>
       </div>
       <div class="hp hp--cpu" :class="{ 'hp--low': fight.cpu.hp <= 25 }">
         <div class="hp__top">
-          <span class="hp__who">{{ $t("Computer") }} · {{ speedTitle }}</span>
+          <span class="hp__who">{{ opponentLabel }}</span>
           <span class="hp__num">{{ fight.cpu.hp }}</span>
         </div>
-        <div class="hp__bar" role="meter" :aria-label="$t('Computer health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="fight.cpu.hp">
+        <div class="hp__bar" role="meter" :aria-label="duel ? $t('Your friend\'s health') : $t('Computer health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="fight.cpu.hp">
           <i class="hp__ghost" :style="{ width: hpPercent(fight.cpu.hp) }" />
           <i class="hp__fill" :style="{ width: hpPercent(fight.cpu.hp) }" />
         </div>
       </div>
     </div>
     <p class="cpu-typing" aria-hidden="true">
-      <span>{{ $t("Computer is typing") }}</span>
+      <span>{{ opponentTypingLabel }}</span>
       <span class="cpu-typing__word"><b>{{ cpuTyped }}</b>{{ cpuLeft }}</span>
     </p>
 

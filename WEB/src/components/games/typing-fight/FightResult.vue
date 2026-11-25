@@ -9,12 +9,16 @@ import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
  * saved = the result came from the server (T80: worked out by Laravel, counts for the streak);
  * false = the result could not be sent (it shows what the browser saw, with a note).
  * guest = a visitor without login (T83): nothing is saved, so they are asked to sign up.
+ * opponentName = a fight with a friend (T82): the texts name the friend; "Fight again" asks for a
+ * rematch in the same room (only while the friend is still there), the second link leaves the room.
  */
 const props = defineProps({
   result: { type: Object, required: true },
   saved: { type: Boolean, default: false },
   guest: { type: Boolean, default: false },
   home: { type: Object, default: () => studentDashboardRoute() },
+  opponentName: { type: String, default: "" },
+  friendHere: { type: Boolean, default: true },
 });
 
 const router = useRouter();
@@ -33,6 +37,15 @@ const minutes = computed(() => {
 
 const how = computed(() => {
   const r = props.result;
+  const name = props.opponentName;
+  if (name) {
+    if (r.left) return r.result === "win" ? t("{name} left the fight.", { name }) : t("You left the fight.");
+    if (r.result === "draw") return t("Time is up. You both have the same health.");
+    if (r.knock_out) return r.result === "win" ? t("Knock-out in {time}", { time: minutes.value }) : t("{name} won by knock-out in {time}", { name, time: minutes.value });
+    return r.result === "win"
+      ? t("Time is up. You had {n} more health.", { n: r.gap })
+      : t("Time is up. {name} had {n} more health.", { name, n: r.gap });
+  }
   if (r.result === "draw") return t("Time is up. You both have the same health.");
   if (r.knock_out) return r.result === "win" ? t("Knock-out in {time}", { time: minutes.value }) : t("The computer won by knock-out in {time}", { time: minutes.value });
   return r.result === "win"
@@ -70,6 +83,8 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
       </div>
     </dl>
 
+    <p v-if="opponentName && !friendHere" class="result__not-saved">{{ $t("{name} has left the room.", { name: opponentName }) }}</p>
+
     <p v-if="saved" class="result__saved">
       <VIcon icon="tabler-check" size="18" />
       <span>
@@ -99,8 +114,10 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
     <p v-else class="result__clean">{{ $t("No wrong letters. Well done!") }}</p>
 
     <div class="result__actions">
-      <button type="button" class="site-btn" @click="$emit('again')">{{ $t("Fight again") }}</button>
-      <button type="button" class="site-link" @click="$emit('change')">{{ $t("Change level or speed") }}</button>
+      <button v-if="!opponentName || friendHere" type="button" class="site-btn" @click="$emit('again')">{{ $t("Fight again") }}</button>
+      <button type="button" class="site-link" @click="$emit('change')">
+        {{ opponentName ? $t("Leave room") : $t("Change level or speed") }}
+      </button>
       <RouterLink :to="home" class="site-link">{{ $t("Back to Home") }}</RouterLink>
     </div>
   </section>

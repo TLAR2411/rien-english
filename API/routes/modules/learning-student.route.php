@@ -7,6 +7,7 @@
 
 use App\Http\Controllers\Api\Learning\Student\AchievementController;
 use App\Http\Controllers\Api\Learning\Student\DashboardController;
+use App\Http\Controllers\Api\Learning\Student\FightRoomController;
 use App\Http\Controllers\Api\Learning\Student\LessonProgressController;
 use App\Http\Controllers\Api\Learning\Student\LevelController;
 use App\Http\Controllers\Api\Learning\Student\MistakeController;
@@ -88,6 +89,20 @@ Route::post('games/typing-fight', [TypingFightController::class, 'start'])
 Route::post('games/typing-fight/{game}/finish', [TypingFightController::class, 'finish'])
     ->whereNumber('game')
     ->middleware('throttle:'.config('learning.typing_fight.submit_per_minute').',1,typing-fight-finish');
+
+// Typing Fight with a friend (T82): rooms joined with a 6-letter code; Laravel checks every word
+Route::post('games/rooms', [FightRoomController::class, 'store'])->middleware('throttle:10,1,fight-room-create');
+Route::prefix('games/rooms/{room}')->where(['room' => '[A-Za-z0-9]{6}'])->group(function () {
+    Route::get('/', [FightRoomController::class, 'show'])->middleware('throttle:90,1,fight-room-show');
+    Route::post('join', [FightRoomController::class, 'join'])->middleware('throttle:20,1,fight-room-join');
+    Route::post('ready', [FightRoomController::class, 'ready'])->middleware('throttle:30,1,fight-room-ready');
+    Route::post('words', [FightRoomController::class, 'word'])->middleware('throttle:150,1,fight-room-word');
+    Route::post('ping', [FightRoomController::class, 'ping'])->middleware('throttle:30,1,fight-room-ping');
+    Route::post('time-up', [FightRoomController::class, 'timeUp'])->middleware('throttle:20,1,fight-room-time-up');
+    Route::post('claim', [FightRoomController::class, 'claim'])->middleware('throttle:20,1,fight-room-claim');
+    Route::post('rematch', [FightRoomController::class, 'rematch'])->middleware('throttle:20,1,fight-room-rematch');
+    Route::post('leave', [FightRoomController::class, 'leave'])->middleware('throttle:20,1,fight-room-leave');
+});
 
 // Vocabulary lessons: matching game (words ↔ meanings), graded on the server
 Route::get('lessons/{lesson:slug}/matching', [WordMatchController::class, 'show']);

@@ -1,6 +1,8 @@
 <script setup>
 import FightArena from "@/components/games/typing-fight/FightArena.vue";
 import FightResult from "@/components/games/typing-fight/FightResult.vue";
+import FightRoomLobby from "@/components/games/typing-fight/FightRoomLobby.vue";
+import { useFightRoom } from "@/composables/games/useFightRoom";
 import {
   finishTypingFight,
   getGuestTypingFight,
@@ -8,8 +10,8 @@ import {
   startGuestTypingFight,
   startTypingFight,
 } from "@/services/games";
-import { homeRoute } from "@/utils/siteRoutes";
-import { studentDashboardRoute } from "@/utils/studentRoutes";
+import { homeRoute, loginRoute } from "@/utils/siteRoutes";
+import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
 
 /**
  * Typing Fight game screen (T79, T80, T83): fight the computer by typing English words from the lessons.
@@ -19,6 +21,8 @@ import { studentDashboardRoute } from "@/utils/studentRoutes";
  *   Laravel works out the result, saves it, and it counts for the streak.
  * - Visitor, no login (guest, pages/games/typing-fight.vue): the same fight, nothing is saved;
  *   the result asks them to sign up to save their score.
+ * - With a friend (T82, students only): make a room or join one with its code (?room=CODE opens it)
+ *   → room (both press Ready) → fight → result → "Fight again" goes back to the room.
  */
 const props = defineProps({
   guest: { type: Boolean, default: false },
@@ -34,7 +38,14 @@ const SPEED_KEY = "rien.typingFight.speed";
 
 const { t, locale } = useI18n({ useScope: "global" });
 
-const step = ref("choose"); // choose → fight → saving → result
+const route = useRoute();
+const router = useRouter();
+
+const step = ref("choose"); // choose → fight → saving → result; with a friend: choose → room → fight → result
+const mode = ref("cpu"); // cpu | friend
+const duel = useFightRoom();
+const joinCode = ref("");
+const isJoining = ref(false);
 const setup = ref(null); // the choose screen: levels, settings, my best
 const game = ref(null); // the game being played (from the server)
 const isLoading = ref(true);
@@ -79,7 +90,80 @@ const load = async () => {
   }
 };
 
-onMounted(load);
+onMounted(async () => {
+  await load();
+  // A shared link: /student/games/typing-fight?room=KX7P2Q opens the friend's room
+  if (!props.guest && route.query.room && !isOff.value) {
+    mode.value = "friend";
+    joinCode.value = String(route.query.room);
+    await joinRoom();
+  }
+});
+
+// ── With a friend (T82) ──
+
+const showRoomInAddress = (code) => router.replace({ ...typingFightRoute(), query: code ? { room: code } : {} });
+
+const makeRoom = async () => {
+  if (isStarting.value) return;
+  isStarting.value = true;
+  if (await duel.create(level.value)) {
+    step.value = "room";
+    showRoomInAddress(duel.room.value.code);
+  }
+  isStarting.value = false;
+};
+
+const joinRoom = async () => {
+  const code = joinCode.value.trim().toUpperCase();
+  if (code.length !== 6 || isJoining.value) return;
+  isJoining.value = true;
+  if (await duel.open(code)) {
+    step.value = "room";
+    showRoomInAddress(code);
+  }
+  isJoining.value = false;
+};
+
+const leaveRoom = async () => {
+  await duel.leave();
+  step.value = "choose";
+  showRoomInAddress(null);
+};
+
+// The room decides the screen: playing → fight, waiting again (rematch) → room
+watch(
+  () => [duel.room.value?.status, step.value],
+  ([status]) => {
+    const room = duel.room.value;
+    if (!room || mode.value !== "friend") return;
+    if (status === "playing" && step.value === "room") {
+      game.value = { words: room.words, round_seconds: room.round_seconds };
+      result.value = null;
+      round.value += 1;
+      step.value = "fight";
+    } else if (status === "waiting" && step.value === "result") {
+      step.value = "room";
+    }
+  },
+);
+
+/** The server ended the friend fight: show its result (saved for both players). */
+const friendFinished = async (value) => {
+  result.value = { ...value, best: null };
+  saved.value = true;
+  step.value = "result";
+  await duel.refresh(); // my best speed and wins, after this fight
+  if (result.value) result.value.best = duel.room.value?.best ?? null;
+};
+
+const joinError = computed(() => {
+  const message = duel.error.value;
+  if (!message) return "";
+  // Messages from the server (room full, closed…) are English sentences: show them in the screen language
+  return message === "not-found" ? t("No room has this code. Check the code with your friend.") : t(message);
+});
+const friendLogin = computed(() => loginRoute(router.resolve(typingFightRoute()).fullPath));
 
 /** A new game from the server (new words, new computer moves), then the fight. */
 const start = async () => {
@@ -159,6 +243,26 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
       </ul>
 
       <fieldset class="choose__group">
+        <legend class="choose__label">{{ $t("Play with") }}</legend>
+        <div class="modes">
+          <button type="button" class="mode" :aria-pressed="mode === 'cpu'" @click="mode = 'cpu'">
+            <span class="mode__icon"><VIcon icon="tabler-robot" size="22" /></span>
+            <span class="mode__text">
+              <b>{{ $t("The computer") }}</b>
+              <span>{{ $t("Play now, any time") }}</span>
+            </span>
+          </button>
+          <button type="button" class="mode" :aria-pressed="mode === 'friend'" @click="mode = 'friend'">
+            <span class="mode__icon"><VIcon icon="tabler-users" size="22" /></span>
+            <span class="mode__text">
+              <b>{{ $t("A friend") }}</b>
+              <span>{{ $t("Online, each on their own phone") }}</span>
+            </span>
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset class="choose__group">
         <legend class="choose__label">{{ $t("Words from level") }}</legend>
         <div class="chips">
           <button
@@ -175,7 +279,7 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
         </div>
       </fieldset>
 
-      <fieldset class="choose__group">
+      <fieldset v-if="mode === 'cpu'" class="choose__group">
         <legend class="choose__label">{{ $t("Computer speed") }}</legend>
         <div class="chips">
           <button
@@ -209,12 +313,44 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
 
       <p v-if="startFailed" class="choose__error">{{ $t("We could not load the game. Check your internet and try again.") }}</p>
 
-      <button type="button" class="site-btn choose__start" :disabled="isStarting" @click="start">
+      <button v-if="mode === 'cpu'" type="button" class="site-btn choose__start" :disabled="isStarting" @click="start">
         {{ isStarting ? $t("Loading...") : $t("Start fight") }}
       </button>
+
+      <!-- With a friend: students only -->
+      <div v-else-if="guest" class="friend-login">
+        <p>{{ $t("Log in to play with a friend, so you both know who is who.") }}</p>
+        <RouterLink :to="friendLogin" class="site-btn">{{ $t("Log in") }}</RouterLink>
+      </div>
+      <template v-else>
+        <button type="button" class="site-btn choose__start" :disabled="isStarting" @click="makeRoom">
+          {{ isStarting ? $t("Loading...") : $t("Make a room") }}
+        </button>
+        <p class="divider">{{ $t("or join a friend") }}</p>
+        <form class="join" @submit.prevent="joinRoom">
+          <label for="fight-join-code" class="join__label">{{ $t("Friend's room code") }}</label>
+          <input
+            id="fight-join-code"
+            v-model="joinCode"
+            class="join__input"
+            maxlength="6"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            :placeholder="$t('CODE')"
+            @input="joinCode = joinCode.replace(/[^a-z0-9]/gi, '').toUpperCase()"
+          />
+          <button type="submit" class="join__btn" :disabled="joinCode.length !== 6 || isJoining">{{ $t("Join") }}</button>
+        </form>
+        <p v-if="joinError" class="choose__error" role="alert">{{ joinError }}</p>
+      </template>
     </section>
 
+    <!-- With a friend: the room (code, both players, Ready) -->
+    <FightRoomLobby v-else-if="step === 'room' && duel.room.value" :duel="duel" @leave="leaveRoom" />
+
     <!-- 2 The fight -->
+    <FightArena v-else-if="step === 'fight' && mode === 'friend'" :key="round" :game="game" :duel="duel" @finished="friendFinished" @quit="leaveRoom" />
     <FightArena v-else-if="step === 'fight'" :key="round" :game="game" :speed="speed" @finished="finished" @quit="step = 'choose'" />
 
     <!-- The server works out the result -->
@@ -224,11 +360,151 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
     </section>
 
     <!-- 3 The result -->
+    <FightResult
+      v-else-if="result && mode === 'friend'"
+      :result="result"
+      saved
+      :home="home"
+      :opponent-name="duel.opponent.value?.name || $t('Your friend')"
+      :friend-here="Boolean(duel.room.value?.players?.[duel.you.value === 'host' ? 'guest' : 'host'])"
+      @again="duel.rematch()"
+      @change="leaveRoom"
+    />
     <FightResult v-else-if="result" :result="result" :saved="saved" :guest="guest" :home="home" @again="start" @change="step = 'choose'" />
   </div>
 </template>
 
 <style lang="scss" scoped>
+.modes {
+  display: grid;
+  gap: 10px;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--rien-line);
+  border-radius: 14px;
+  background: var(--rien-bg);
+  color: var(--rien-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    border-color: var(--rien-blue);
+    background: var(--rien-blue-soft);
+
+    .mode__icon {
+      background: var(--rien-blue);
+      color: #fff;
+    }
+  }
+}
+
+.mode__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 12px;
+  background: var(--rien-bg-alt);
+}
+
+.mode__text {
+  display: grid;
+
+  b {
+    font-size: 15px;
+  }
+
+  span {
+    color: var(--rien-grey);
+    font-size: 13px;
+  }
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--rien-grey);
+  font-size: 13px;
+
+  &::before,
+  &::after {
+    flex: 1;
+    block-size: 1px;
+    background: var(--rien-line);
+    content: "";
+  }
+}
+
+.join {
+  display: flex;
+  gap: 8px;
+}
+
+.join__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.join__input {
+  flex: 1;
+  inline-size: 0;
+  min-inline-size: 0;
+  block-size: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--rien-line);
+  border-radius: 12px;
+  background: var(--rien-bg);
+  color: var(--rien-ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+
+  &:focus {
+    border-color: var(--rien-blue);
+    outline: none;
+  }
+}
+
+.join__btn {
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--rien-blue);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    background: var(--rien-line);
+    color: var(--rien-grey);
+    cursor: default;
+  }
+}
+
+.friend-login {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--rien-blue-soft);
+  font-size: 15px;
+}
+
 .choose {
   display: flex;
   flex-direction: column;
