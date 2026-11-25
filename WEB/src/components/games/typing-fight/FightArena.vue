@@ -1,0 +1,705 @@
+<script setup>
+import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
+import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
+import { useCpuFighter } from "@/composables/games/useCpuFighter";
+import { useFightSounds } from "@/composables/games/useFightSounds";
+import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
+
+/**
+ * The fight screen of Typing Fight (T79): health bars, clock, the ring with both
+ * fighters, the word to type (with its Khmer meaning) and a keyboard for phones.
+ * Starts with a 3-2-1 countdown. Emits "finished" with the result, "quit" when closed.
+ *
+ * game = { words, round_seconds, cpu_wpm: { easy, normal, hard } }, speed = "easy" | "normal" | "hard"
+ */
+const props = defineProps({
+  game: { type: Object, required: true },
+  speed: { type: String, default: "normal" },
+});
+const emit = defineEmits(["finished", "quit"]);
+
+const { t, locale } = useI18n({ useScope: "global" });
+const sounds = useFightSounds();
+
+const youRef = ref(null);
+const cpuRef = ref(null);
+const stageRef = ref(null);
+const effects = ref([]); // POW stars and damage numbers on the ring
+const shaking = ref(false);
+const countdown = ref("");
+const ending = ref(null); // "win" | "lose" | "draw" while the fighters fall / cheer
+let effectId = 0;
+const timers = [];
+
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+/** A star with a word ("POW") and the damage number over the fighter who was hit. */
+const showHit = (onCpu, label, damage, small = false) => {
+  const id = ++effectId;
+  const left = onCpu ? 64 + Math.random() * 6 : 36 - Math.random() * 6;
+  effects.value.push({ id, kind: "pow", label, small, left, top: 30 + Math.random() * 10 });
+  effects.value.push({ id: `${id}d`, kind: "damage", label: `−${damage}`, left: onCpu ? 74 : 20, top: 18 });
+  later(() => (effects.value = effects.value.filter((e) => e.id !== id && e.id !== `${id}d`)), 820);
+};
+
+const shake = () => {
+  shaking.value = false;
+  nextTick(() => (shaking.value = true));
+  later(() => (shaking.value = false), 340);
+};
+
+const LABELS = { punch: "POW", kick: "WHAM", special: "SUPER" };
+
+const onHit = ({ by, move, damage, small }) => {
+  const [attacker, target] = by === "you" ? [youRef, cpuRef] : [cpuRef, youRef];
+  attacker.value?.act(move);
+  target.value?.act("hit");
+  showHit(by === "you", small ? "BAM" : LABELS[move], damage, small);
+  if (small) sounds.play.hurt();
+  else sounds.play[move]();
+  // Big hits shake the ring: a kick, a super punch, or any word the computer finishes
+  if (!small && (move !== "punch" || by === "cpu")) shake();
+};
+
+const onEnd = (result) => {
+  cpuPlayer.stop();
+  sounds.play.bell();
+  ending.value = result.result;
+  if (result.knockOut) later(() => showHit(result.result === "win", "K.O.", 0, false), 300);
+  later(() => emit("finished", result), 1700);
+};
+
+const fight = useTypingFight({ onHit, onEnd });
+const cpuPlayer = useCpuFighter(fight);
+
+// Countdown 3, 2, 1, Fight! then the round starts
+const begin = () => {
+  sounds.unlock();
+  const steps = ["3", "2", "1", t("Fight!")];
+  steps.forEach((step, i) =>
+    later(() => {
+      countdown.value = step;
+      i === steps.length - 1 ? sounds.play.go() : sounds.play.tick();
+    }, i * 700),
+  );
+  later(() => {
+    countdown.value = "";
+    fight.start(props.game.words, props.game.round_seconds);
+    cpuPlayer.start(props.game.cpu_wpm[props.speed], props.speed);
+  }, steps.length * 700);
+};
+
+onMounted(begin);
+
+onBeforeUnmount(() => timers.forEach(clearTimeout));
+
+const type = (letter) => {
+  sounds.unlock();
+  fight.type(letter);
+};
+
+// The real keyboard (computer): letters a–z only
+const onKeydown = (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const key = event.key?.toLowerCase();
+  if (!/^[a-z]$/.test(key ?? "")) return;
+  if (fight.phase.value !== "play") return;
+  event.preventDefault();
+  type(key);
+};
+useEventListener(window, "keydown", onKeydown);
+
+const quit = () => {
+  fight.stop();
+  cpuPlayer.stop();
+  emit("quit");
+};
+
+const hpPercent = (hp) => `${(Math.max(0, hp) / FIGHT.maxHp) * 100}%`;
+const letters = computed(() => [...(fight.you.word?.word ?? "")]);
+const meaning = computed(() => {
+  const word = fight.you.word;
+  if (!word) return "";
+  return locale.value === "en" && word.meaning_en ? word.meaning_en : word.meaning_km || word.meaning_en || "";
+});
+const cpuTyped = computed(() => fight.cpu.word?.word.slice(0, fight.cpu.letter) ?? "");
+const cpuLeft = computed(() => fight.cpu.word?.word.slice(fight.cpu.letter) ?? "");
+const speedTitle = computed(() => ({ easy: t("Easy"), normal: t("Normal"), hard: t("Hard") })[props.speed]);
+</script>
+
+<template>
+  <section class="arena" :aria-label="$t('Typing Fight')">
+    <div class="arena__top">
+      <button type="button" class="arena__icon" :aria-label="$t('Stop the fight')" @click="quit">
+        <VIcon icon="tabler-x" size="22" />
+      </button>
+      <h1 class="arena__title">{{ $t("Typing Fight") }}</h1>
+      <button
+        type="button"
+        class="arena__icon"
+        :aria-label="sounds.muted.value ? $t('Sound off') : $t('Sound on')"
+        :aria-pressed="!sounds.muted.value"
+        @click="sounds.muted.value = !sounds.muted.value"
+      >
+        <VIcon :icon="sounds.muted.value ? 'tabler-volume-off' : 'tabler-volume'" size="22" />
+      </button>
+    </div>
+
+    <!-- Health bars and the clock -->
+    <div class="hud">
+      <div class="hp hp--you" :class="{ 'hp--low': fight.you.hp <= 25 }">
+        <div class="hp__top">
+          <span class="hp__who">{{ $t("You") }}</span>
+          <span class="hp__num">{{ fight.you.hp }}</span>
+        </div>
+        <div class="hp__bar" role="meter" :aria-label="$t('Your health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="fight.you.hp">
+          <i class="hp__ghost" :style="{ width: hpPercent(fight.you.hp) }" />
+          <i class="hp__fill" :style="{ width: hpPercent(fight.you.hp) }" />
+        </div>
+      </div>
+      <div class="clock" :class="{ 'clock--hurry': fight.phase.value === 'play' && fight.secondsLeft.value <= 10 }">
+        <b>{{ fight.phase.value === "play" || fight.phase.value === "over" ? fight.secondsLeft.value : game.round_seconds }}</b>
+        <span>{{ $t("sec") }}</span>
+      </div>
+      <div class="hp hp--cpu" :class="{ 'hp--low': fight.cpu.hp <= 25 }">
+        <div class="hp__top">
+          <span class="hp__who">{{ $t("Computer") }} · {{ speedTitle }}</span>
+          <span class="hp__num">{{ fight.cpu.hp }}</span>
+        </div>
+        <div class="hp__bar" role="meter" :aria-label="$t('Computer health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="fight.cpu.hp">
+          <i class="hp__ghost" :style="{ width: hpPercent(fight.cpu.hp) }" />
+          <i class="hp__fill" :style="{ width: hpPercent(fight.cpu.hp) }" />
+        </div>
+      </div>
+    </div>
+    <p class="cpu-typing" aria-hidden="true">
+      <span>{{ $t("Computer is typing") }}</span>
+      <span class="cpu-typing__word"><b>{{ cpuTyped }}</b>{{ cpuLeft }}</span>
+    </p>
+
+    <!-- The ring -->
+    <div class="ring">
+      <span class="ring__rope ring__rope--1" />
+      <span class="ring__rope ring__rope--2" />
+      <span class="ring__rope ring__rope--3" />
+      <span class="ring__post ring__post--left" />
+      <span class="ring__post ring__post--right" />
+      <span class="ring__floor" />
+      <div ref="stageRef" class="ring__stage" :class="{ 'ring__stage--shake': shaking }">
+        <FightFighter
+          ref="youRef"
+          team="blue"
+          class="ring__fighter ring__fighter--you"
+          :ko="ending === 'lose'"
+          :win="ending === 'win'"
+        />
+        <FightFighter
+          ref="cpuRef"
+          team="orange"
+          mirror
+          class="ring__fighter ring__fighter--cpu"
+          :ko="ending === 'win'"
+          :win="ending === 'lose'"
+        />
+        <template v-for="effect in effects" :key="effect.id">
+          <div
+            v-if="effect.kind === 'pow'"
+            class="pow"
+            :class="{ 'pow--small': effect.small, 'pow--super': effect.label === 'SUPER' }"
+            :style="{ left: `${effect.left}%`, top: `${effect.top}%` }"
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <polygon
+                points="50,2 60,32 92,18 72,46 98,62 66,66 74,96 50,76 26,96 34,66 2,62 28,46 8,18 40,32"
+                stroke="#1d1d1f"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <b>{{ effect.label }}</b>
+          </div>
+          <div v-else-if="effect.label !== '−0'" class="damage" :style="{ left: `${effect.left}%`, top: `${effect.top}%` }">
+            {{ effect.label }}
+          </div>
+        </template>
+      </div>
+      <div v-if="countdown" :key="countdown" class="countdown" :class="{ 'countdown--go': countdown.length > 1 }" aria-live="assertive">
+        {{ countdown }}
+      </div>
+    </div>
+
+    <!-- The word to type -->
+    <div class="target">
+      <p class="target__word" :aria-label="fight.you.word?.word">
+        <span
+          v-for="(letter, i) in letters"
+          :key="`${fight.you.word?.word}-${i}`"
+          :class="{
+            'is-done': i < fight.you.letter,
+            'is-current': i === fight.you.letter,
+            'is-wrong': i === fight.you.letter && fight.you.wrong,
+          }"
+        >{{ letter }}</span>
+      </p>
+      <p class="target__meaning" :class="{ 'site-km': locale !== 'en' || !fight.you.word?.meaning_en }">{{ meaning }}</p>
+      <p class="target__combo">
+        <span>{{ $t("Clean words") }}</span>
+        <i v-for="n in FIGHT.combo" :key="n" :class="{ 'is-on': n <= fight.you.clean }" />
+      </p>
+    </div>
+
+    <FightKeyboard class="arena__keyboard" @key="type" />
+  </section>
+</template>
+
+<style lang="scss" scoped>
+.arena {
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 480px;
+  margin-inline: auto;
+  user-select: none;
+}
+
+.arena__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 4px;
+}
+
+.arena__title {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.arena__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--rien-ink);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--rien-bg-alt);
+  }
+}
+
+// ── Health bars ──
+.hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 10px;
+}
+
+.hp {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.hp__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hp__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp__num {
+  color: var(--rien-grey);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hp--you .hp__who {
+  color: var(--rien-blue);
+}
+
+.hp--cpu {
+  .hp__who {
+    color: var(--rien-orange-text);
+  }
+
+  .hp__top {
+    flex-direction: row-reverse;
+  }
+
+  .hp__bar i {
+    inset-inline: auto 0;
+  }
+}
+
+.hp__bar {
+  position: relative;
+  block-size: 12px;
+  border-radius: 6px;
+  background: var(--rien-line);
+  overflow: hidden;
+
+  i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: 6px;
+  }
+}
+
+.hp__ghost {
+  background: #f3b4b4;
+  transition: width 0.6s ease 0.35s;
+}
+
+.hp__fill {
+  transition: width 0.18s ease, background-color 0.2s;
+
+  .hp--you & {
+    background: var(--rien-blue);
+  }
+
+  .hp--cpu & {
+    background: var(--rien-orange);
+  }
+
+  .hp--low & {
+    background: var(--rien-red);
+  }
+}
+
+.clock {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+
+  b {
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    margin-block-start: 2px;
+    color: var(--rien-grey);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &--hurry b {
+    color: var(--rien-red);
+  }
+}
+
+.cpu-typing {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 22px;
+  color: var(--rien-grey);
+  font-size: 12px;
+}
+
+.cpu-typing__word {
+  color: #c7c7cc;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+
+  b {
+    color: var(--rien-orange-text);
+  }
+}
+
+// ── The ring ──
+.ring {
+  position: relative;
+  block-size: clamp(170px, 30vh, 216px);
+  border-radius: 18px;
+  background: var(--rien-bg-alt);
+  overflow: hidden;
+}
+
+.ring__rope {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 3px;
+  border-radius: 2px;
+
+  &--1 {
+    inset-block-start: 21%;
+    background: rgba(37, 99, 235, 0.35);
+  }
+
+  &--2 {
+    inset-block-start: 35%;
+    background: rgba(29, 29, 31, 0.1);
+  }
+
+  &--3 {
+    inset-block-start: 49%;
+    background: rgba(224, 112, 32, 0.3);
+  }
+}
+
+.ring__post {
+  position: absolute;
+  inset-block: 16% 19%;
+  inline-size: 8px;
+  border-radius: 4px;
+  background: #d1d1d6;
+
+  &--left {
+    inset-inline-start: 10px;
+  }
+
+  &--right {
+    inset-inline-end: 10px;
+  }
+}
+
+.ring__floor {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 21%;
+  background: #ebebef;
+}
+
+.ring__stage {
+  position: absolute;
+  inset: 0;
+
+  &--shake {
+    animation: ring-shake 0.32s ease;
+  }
+}
+
+.ring__fighter {
+  position: absolute;
+  inset-block-end: 10px;
+  block-size: 85%;
+  aspect-ratio: 120 / 170;
+
+  &--you {
+    inset-inline-start: 6%;
+  }
+
+  &--cpu {
+    inset-inline-end: 6%;
+  }
+}
+
+.pow {
+  position: absolute;
+  z-index: 3;
+  inline-size: 96px;
+  block-size: 96px;
+  margin: -48px 0 0 -48px;
+  pointer-events: none;
+  animation: pow-pop 0.62s ease-out forwards;
+
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: #ffd166;
+  }
+
+  &--super svg {
+    fill: var(--rien-amber);
+  }
+
+  b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--rien-ink);
+    font-size: 19px;
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  &--small {
+    inline-size: 64px;
+    block-size: 64px;
+    margin: -32px 0 0 -32px;
+
+    b {
+      font-size: 14px;
+    }
+  }
+}
+
+.damage {
+  position: absolute;
+  z-index: 4;
+  color: var(--rien-red);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  pointer-events: none;
+  text-shadow: 0 1px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff;
+  animation: damage-rise 0.8s ease-out forwards;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--rien-blue);
+  font-size: 88px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  animation: countdown-pop 0.6s ease-out;
+
+  &--go {
+    color: var(--rien-orange);
+    font-size: 56px;
+  }
+}
+
+// ── The word ──
+.target {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-block: 18px 14px;
+}
+
+.target__word {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: clamp(32px, 9vw, 40px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+
+  span {
+    position: relative;
+    padding-inline: 1px;
+    color: #c7c7cc;
+
+    &.is-done {
+      color: var(--rien-green);
+    }
+
+    &.is-current {
+      color: var(--rien-ink);
+
+      &::after {
+        position: absolute;
+        inset-inline: 2px;
+        inset-block-end: -3px;
+        block-size: 3px;
+        border-radius: 2px;
+        background: var(--rien-blue);
+        content: "";
+        animation: caret-blink 1s steps(2) infinite;
+      }
+    }
+
+    &.is-wrong {
+      color: var(--rien-red);
+      animation: letter-nope 0.28s ease;
+
+      &::after {
+        background: var(--rien-red);
+      }
+    }
+  }
+}
+
+.target__meaning {
+  min-block-size: 1.7em;
+  color: var(--rien-grey);
+  font-size: 17px;
+}
+
+.target__combo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 4px !important;
+  color: var(--rien-grey);
+  font-size: 12px;
+  font-weight: 600;
+
+  i {
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 50%;
+    background: var(--rien-line);
+    transition: background-color 0.15s, transform 0.15s;
+
+    &.is-on {
+      background: var(--rien-amber);
+      transform: scale(1.15);
+    }
+  }
+}
+
+@keyframes ring-shake {
+  20% { transform: translate(-5px, 2px); }
+  40% { transform: translate(5px, -2px); }
+  60% { transform: translate(-3px, 1px); }
+  80% { transform: translate(2px, 0); }
+}
+
+@keyframes pow-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-12deg); }
+  25% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  45% { transform: scale(1) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+
+@keyframes damage-rise {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-34px); }
+}
+
+@keyframes countdown-pop {
+  0% { opacity: 0; transform: scale(1.6); }
+  30% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes caret-blink {
+  50% { opacity: 0.2; }
+}
+
+@keyframes letter-nope {
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>

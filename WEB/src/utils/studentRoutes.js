@@ -43,6 +43,9 @@ export const meRoute = () => ({ name: "student-me" });
 /** Placement test: find the starting level (new students go here after sign-up) */
 export const placementRoute = () => ({ name: "student-placement" });
 
+/** Typing Fight game: type English words to win a cartoon boxing match */
+export const typingFightRoute = () => ({ name: "student-games-typing-fight" });
+
 /** My Writing: every writing with the teacher's feedback */
 export const myWritingRoute = () => ({ name: "student-my-writing" });
 

@@ -1,0 +1,192 @@
+<script setup>
+import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
+import { studentDashboardRoute } from "@/utils/studentRoutes";
+
+/**
+ * Result of one Typing Fight: who won and how, speed, correct letters, words,
+ * wrong letters, and the words the student typed wrong (with the meaning, to learn them).
+ */
+const props = defineProps({
+  result: { type: Object, required: true },
+});
+defineEmits(["again", "change"]);
+
+const { t, locale } = useI18n({ useScope: "global" });
+
+const title = computed(() => ({ win: t("You win!"), lose: t("Good try!"), draw: t("Draw!") })[props.result.result]);
+
+const minutes = computed(() => {
+  const s = props.result.seconds;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+});
+
+const how = computed(() => {
+  const r = props.result;
+  if (r.result === "draw") return t("Time is up. You both have the same health.");
+  if (r.knockOut) return r.result === "win" ? t("Knock-out in {time}", { time: minutes.value }) : t("The computer won by knock-out in {time}", { time: minutes.value });
+  return r.result === "win"
+    ? t("Time is up. You had {n} more health.", { n: r.gap })
+    : t("Time is up. The computer had {n} more health.", { n: r.gap });
+});
+
+const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.meaning_en : word.meaning_km || word.meaning_en || "");
+</script>
+
+<template>
+  <section class="result" aria-live="polite">
+    <header class="result__head">
+      <FightFighter :team="result.result === 'lose' ? 'orange' : 'blue'" :mirror="result.result === 'lose'" class="result__art" :win="result.result !== 'draw'" />
+      <h1 class="result__title">{{ title }}</h1>
+      <p class="result__how">{{ how }}</p>
+    </header>
+
+    <dl class="result__stats">
+      <div>
+        <dt>{{ $t("Words a minute") }}</dt>
+        <dd>{{ result.wpm }}</dd>
+      </div>
+      <div>
+        <dt>{{ $t("Correct letters") }}</dt>
+        <dd>{{ result.accuracy }}%</dd>
+      </div>
+      <div>
+        <dt>{{ $t("Words typed") }}</dt>
+        <dd>{{ result.words }}</dd>
+      </div>
+      <div>
+        <dt>{{ $t("Wrong letters") }}</dt>
+        <dd>{{ result.mistakes }}</dd>
+      </div>
+    </dl>
+
+    <section v-if="result.missed.length" class="result__missed" aria-labelledby="fight-missed">
+      <h2 id="fight-missed" class="result__label">{{ $t("Learn these words") }}</h2>
+      <ul>
+        <li v-for="word in result.missed" :key="word.word">
+          <b>{{ word.word }}</b>
+          <span :class="{ 'site-km': locale !== 'en' || !word.meaning_en }">{{ meaningOf(word) }}</span>
+        </li>
+      </ul>
+    </section>
+    <p v-else class="result__clean">{{ $t("No wrong letters. Well done!") }}</p>
+
+    <div class="result__actions">
+      <button type="button" class="site-btn" @click="$emit('again')">{{ $t("Fight again") }}</button>
+      <button type="button" class="site-link" @click="$emit('change')">{{ $t("Change level or speed") }}</button>
+      <RouterLink :to="studentDashboardRoute()" class="site-link">{{ $t("Back to Home") }}</RouterLink>
+    </div>
+  </section>
+</template>
+
+<style lang="scss" scoped>
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-inline-size: 480px;
+  margin-inline: auto;
+}
+
+.result__head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.result__art {
+  inline-size: 96px;
+  margin-block-end: 4px;
+}
+
+.result__title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.result__how {
+  color: var(--rien-grey);
+}
+
+.result__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--rien-bg-alt);
+  }
+
+  dt {
+    color: var(--rien-grey);
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+}
+
+.result__label {
+  margin-block-end: 8px !important;
+  color: var(--rien-grey);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.result__missed ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--rien-line);
+    border-radius: 12px;
+  }
+
+  span {
+    color: var(--rien-grey);
+    text-align: end;
+  }
+}
+
+.result__clean {
+  color: var(--rien-green);
+  font-weight: 600;
+  text-align: center;
+}
+
+.result__actions {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+
+  .site-btn {
+    inline-size: 100%;
+  }
+
+  button.site-link {
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+</style>

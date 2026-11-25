@@ -90,6 +90,37 @@ return [
         'submit_per_minute' => (int) env('MATCHING_SUBMIT_PER_MINUTE', 10),
     ],
 
+    'typing_fight' => [
+        // Typing Fight game (T79). On / off, round seconds and computer speeds are in
+        // Admin → Settings; these are the defaults when a setting is missing.
+        'defaults' => [
+            'enabled' => true,
+            'round_seconds' => 90,
+            'cpu_wpm' => ['easy' => 20, 'normal' => 30, 'hard' => 45],
+        ],
+        // Allowed range for the round time (seconds)
+        'round_seconds_min' => 30,
+        'round_seconds_max' => 300,
+        // Words in one game, and the fewest lesson words before the built-in list fills the rest
+        'words_per_game' => 40,
+        'min_lesson_words' => 20,
+        // Only plain words: letters a–z, 2–12 letters (no spaces, no "rice field")
+        'word_pattern' => '/^[a-z]{2,12}$/',
+        // Built-in words when a level has too few lesson words (word => Khmer meaning)
+        'fallback_words' => [
+            'family' => 'គ្រួសារ', 'mother' => 'ម្តាយ', 'father' => 'ឪពុក', 'school' => 'សាលារៀន',
+            'book' => 'សៀវភៅ', 'water' => 'ទឹក', 'rice' => 'បាយ', 'friend' => 'មិត្តភក្តិ',
+            'house' => 'ផ្ទះ', 'teacher' => 'គ្រូបង្រៀន', 'happy' => 'សប្បាយចិត្ត', 'morning' => 'ពេលព្រឹក',
+            'market' => 'ផ្សារ', 'river' => 'ទន្លេ', 'apple' => 'ផ្លែប៉ោម', 'chair' => 'កៅអី',
+            'small' => 'តូច', 'dog' => 'ឆ្កែ', 'cat' => 'ឆ្មា', 'kitchen' => 'ផ្ទះបាយ',
+            'yesterday' => 'ម្សិលមិញ', 'weather' => 'អាកាសធាតុ', 'village' => 'ភូមិ', 'travel' => 'ធ្វើដំណើរ',
+            'cheap' => 'ថោក', 'hospital' => 'មន្ទីរពេទ្យ', 'bicycle' => 'កង់', 'beautiful' => 'ស្អាត',
+            'hungry' => 'ឃ្លាន', 'birthday' => 'ថ្ងៃកំណើត', 'homework' => 'កិច្ចការផ្ទះ', 'culture' => 'វប្បធម៌',
+            'future' => 'អនាគត', 'success' => 'ជោគជ័យ', 'journey' => 'ដំណើរ', 'knowledge' => 'ចំណេះដឹង',
+            'education' => 'ការអប់រំ', 'technology' => 'បច្ចេកវិទ្យា', 'compare' => 'ប្រៀបធៀប', 'improve' => 'កែលម្អ',
+        ],
+    ],
+
     'reports' => [
         // "Report a mistake": reports one person (or one internet address) may send per minute,
         // and the longest message (characters)

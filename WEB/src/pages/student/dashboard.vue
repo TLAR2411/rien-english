@@ -1,4 +1,5 @@
 <script setup>
+import TypingFightCard from "@/components/games/typing-fight/TypingFightCard.vue";
 import { SKILLS, findOption } from "@/constants/learning";
 import { getLearningPath, getStudentDashboard } from "@/services/site";
 import { useAuthStore } from "@/stores/authStore";
@@ -6,7 +7,7 @@ import { mistakesRoute, placementRoute, studentLessonRoute, studentLessonsRoute,
 
 /**
  * The Home tab: one big "Continue" (the lesson to do now), the streak,
- * today's goal, "Review words" and "Practice my mistakes" (when there are some), and the next
+ * today's goal, "Review words" and "Practice my mistakes" (when there are some), the Typing Fight game, and the next
  * 2 lessons. New students who have not taken the placement test are invited
  * to find their level first.
  */
@@ -137,6 +138,9 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
         </span>
         <VIcon icon="tabler-chevron-right" size="20" />
       </RouterLink>
+
+      <!-- Typing Fight game (Admin → Settings can turn it off) -->
+      <TypingFightCard v-if="data?.typing_fight" />
 
       <!-- The next 2 lessons -->
       <section v-if="upNext.length" class="next" aria-labelledby="home-next">

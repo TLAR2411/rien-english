@@ -9,6 +9,7 @@ use App\Http\Resources\Learning\Student\DoneLessonResource;
 use App\Services\Learning\MistakeBook;
 use App\Services\Learning\Motivation;
 use App\Services\Learning\StudentProgress;
+use App\Services\Learning\TypingFight;
 use App\Services\Learning\WordReviewer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class DashboardController extends Controller
 
     private const RECENT = 5;
 
-    public function __invoke(Request $request, StudentProgress $progress, Motivation $motivation, MistakeBook $mistakes, WordReviewer $words): JsonResponse
+    public function __invoke(Request $request, StudentProgress $progress, Motivation $motivation, MistakeBook $mistakes, WordReviewer $words, TypingFight $typingFight): JsonResponse
     {
         $student = $request->user();
         $next = $progress->nextLesson($student);
@@ -39,6 +40,8 @@ class DashboardController extends Controller
             // Saved words to review today (0 = the Home tab hides the button)
             'words_due' => $words->dueCount($student),
             'recent' => DoneLessonResource::collection($progress->doneLessons($student, self::RECENT)),
+            // Typing Fight game on? (Admin → Settings; false = the Home tab hides the game card)
+            'typing_fight' => $typingFight->isOn(),
         ]);
     }
 }

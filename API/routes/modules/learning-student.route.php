@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Learning\Student\QuizAttemptController;
 use App\Http\Controllers\Api\Learning\Student\QuizController;
 use App\Http\Controllers\Api\Learning\Student\SavedWordController;
 use App\Http\Controllers\Api\Learning\Student\TelegramController;
+use App\Http\Controllers\Api\Learning\Student\TypingFightController;
 use App\Http\Controllers\Api\Learning\Student\WordMatchController;
 use App\Http\Controllers\Api\Learning\Student\WordReviewController;
 use App\Http\Controllers\Api\Learning\Student\WritingController;
@@ -78,6 +79,9 @@ Route::get('writings/{writing}', [WritingController::class, 'mine']);
 Route::get('lessons/{lesson:slug}/writing', [WritingController::class, 'show']);
 Route::post('lessons/{lesson:slug}/writing', [WritingController::class, 'store'])
     ->middleware('throttle:'.config('learning.writing.submit_per_minute').',1,writing-submit');
+
+// Games: Typing Fight against the computer — words of a level + settings (T79)
+Route::get('games/typing-fight', [TypingFightController::class, 'show'])->middleware('throttle:30,1,typing-fight');
 
 // Vocabulary lessons: matching game (words ↔ meanings), graded on the server
 Route::get('lessons/{lesson:slug}/matching', [WordMatchController::class, 'show']);
