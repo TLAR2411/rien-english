@@ -54,8 +54,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 12 | Faster quiz making (admin) | T63–T68 | 6/6 |
 | 13 | Learn more, come back daily | T69–T73 | 5/5 |
 | 14 | Website extras | T74–T77 | 4/4 |
+| 15 | Typing Fight game | T78–T82 | 0/5 |
 
-**Current task:** T42 — Launch checklist (waits for the real server). Phase 9 (paid courses) only when the owner asks.
+**Current task:** T78 — Typing Fight game look mockup. (T42 Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.)
 
 ---
 
@@ -405,6 +406,23 @@ Added 2026-11-23 by owner.
 - [x] **T77 — IELTS course with sample lessons** (owner asked, 2026-11-25) a free course "IELTS Preparation" at level B2 with 7 draft lessons for IELTS Academic: 1 what the test is (reading), 2 Reading True / False / Not Given (text about the Tonle Sap), 3 Listening Part 1 form filling (computer-voice audio — replace with a real recording), 4 complex sentences (grammar), 5 words for describing trends (vocabulary), 6 Writing Task 1 describe a table, 7 Writing Task 2 opinion essay. All text in English + Khmer; drafts until a teacher checks them. No Speaking lesson yet (the site has no speaking skill).
   - ✅ Done when: tests — LevelSeeder makes the IELTS course at B2; every IELTS lesson is a draft with Khmer text; reading / listening / vocabulary / writing checks cover all lessons of that skill, not only the first one.
 
+## Phase 15 — Typing Fight game
+
+Added 2026-11-25 by owner: a typing game with two cartoon boxers. Type a word right → your fighter punches; type a wrong letter → your fighter gets hit. Play against the computer or a friend online (each on their own phone or computer, join with a room code). Owner's choices: cartoon hits only (POW stars, shake, flash — no blood); words come from published lesson vocabulary, by level; logged-in students only. The fighters are our own design (Rien Blue vs Rien Orange students in boxing gloves) — nothing copied from another game. Laravel is the judge: it checks the keys typed and works out damage, score and winner.
+
+**Rules:** each fighter has 100 HP; a round lasts up to 90 seconds (KO at 0 HP, else more HP wins). One word at a time with its Khmer meaning. Right word → punch (7+ letters → kick), damage 4 + word length (max 15). Wrong letter → you lose 3 HP and must type the right letter. 3 clean words in a row → special move, double damage. Admin → Settings: game on/off, round seconds, computer speed (easy / normal / hard).
+
+- [ ] **T78 — Game look mockup** an artifact for the owner to approve (like T47): Games card on Home, choose mode + level, fight screen (fighters, HP bars, word, POW), result screen. No code changes.
+  - ✅ Done when: the owner approves the look.
+- [ ] **T79 — Fight the computer** API `GET student/games/typing-fight/words?level=A1` (40 random letters-only words, 2–12 letters, from published lessons of that level, with Khmer meaning; short built-in list if fewer than 20). Page `/student/games/typing-fight` (focus mode): SVG fighters with CSS animations (idle, punch, kick, hit, KO), HP bars, word with green / red letters, computer opponent at the chosen speed that sometimes makes mistakes, sounds made in code (Web Audio). Works with the phone keyboard at 375 px. Games card on Home and a row in Me. EN + KM text.
+  - ✅ Done when: a wrong letter hits your fighter, a right word punches, KO shows the result; Feature tests for the words endpoint (login needed, published lessons only, level filter).
+- [ ] **T80 — Save results + streak** table `typing_fight_results` (user, mode cpu / friend, opponent, level, won, words, mistakes, accuracy, wpm). `start` gives a game token + words; `finish` sends the keys typed for each word and Laravel works out mistakes, accuracy, WPM and the winner. A game counts for the streak (`Motivation::LEARNING`). Games page shows best WPM and wins.
+  - ✅ Done when: the score is worked out on the server (the browser never sends its own score); a game counts for the streak; Feature tests.
+- [ ] **T81 — Live connection setup (Reverb)** `REVERB_*` in `.env.example`, `BROADCAST_CONNECTION=reverb`, broadcasting auth behind `auth:api`, presence channel `fight.{code}` (only the two players of the room). WEB: `laravel-echo` + `pusher-js`, `utils/echo.js` with the login token, `VITE_REVERB_*`. README / DEPLOY: run `php artisan reverb:start` and keep it running on the server.
+  - ✅ Done when: a room player can join the channel and anyone else cannot (tests).
+- [ ] **T82 — Fight a friend online** table `fight_rooms` (6-letter code, host, guest, level, status waiting / playing / finished, same words for both, HP of each, winner, closes after 10 minutes). API `student/games/rooms`: create, join, ready (3-2-1 countdown), send a word with the keys typed, rematch. Laravel checks each word, updates HP with a row lock and broadcasts `FightUpdated`; words typed impossibly fast are refused. The other player's typing shows live (whisper, looks only). Leave for 15 seconds → the other player wins. Results saved (mode friend). WEB: "Play with a friend" (big code + Share), "Join" (type the code).
+  - ✅ Done when: two students in two browsers see the same HP and the winner is saved; Feature tests (create, join, full room, old room, damage + KO, wrong word index refused, non-members refused).
+
 ---
 
 ## Appendix A — Grammar Lesson Template
@@ -615,3 +633,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-11-23 — T74 — fix: Rabbit Technology internship dates are Jul 2024 – Nov 2024 (not Nov 2025), English + Khmer — build: pass
 - 2026-11-23 — T76 — Fix sign-up blocked after reading pages: every `throttle:N,M` in `routes/api.php`, `routes/web.php`, `routes/modules/learning-student.route.php` and `learning-admin.route.php` gets its own name (signup, password-reset, site, quiz-submit, …) so limits no longer share one counter; RegisterTest: sign-up works after reading pages; new RouteRateLimitTest: every numbered limit has a name — tests: pass (358), build: pass
 - 2026-11-25 — T77 — IELTS course: `LevelSeeder` GOAL_COURSES adds "IELTS Preparation" (B2, free, published); 7 draft lessons `sample-lessons/ielts-1…7-*.php` (reading: what is IELTS + True/False/Not Given; listening Part 1 with `sample-media/ielts-sports-centre.m4a` made with macOS voices; grammar: complex sentences; vocabulary: trend words; writing: Task 1 table + Task 2 opinion essay), EN + KM; SampleLessonSeederTest checks every reading / listening / vocabulary lesson (not `sole()`), new IELTS course test, word total read from the files; LevelCourseTest: 6 courses — tests: pass (359), build: pass
+- 2026-11-25 — PLAN — owner asked for a typing fight game: added Phase 15 "Typing Fight game" (T78 mockup, T79 fight the computer, T80 save results + streak, T81 Reverb live connection, T82 fight a friend online); owner chose online friend mode, cartoon hits (no blood), lesson words by level, logged-in students only — no code changed — tests: n/a (plan only)
