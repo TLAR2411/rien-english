@@ -9,6 +9,7 @@
 
 use App\Http\Controllers\Api\Learning\Admin\CourseController;
 use App\Http\Controllers\Api\Learning\Admin\DashboardController;
+use App\Http\Controllers\Api\Learning\Admin\GameTopicController;
 use App\Http\Controllers\Api\Learning\Admin\LessonController;
 use App\Http\Controllers\Api\Learning\Admin\LessonExampleController;
 use App\Http\Controllers\Api\Learning\Admin\LessonWordController;
@@ -32,6 +33,8 @@ $crud = function (string $name, string $controller, string $parameter) {
 
 $crud('levels', LevelController::class, 'level');
 $crud('courses', CourseController::class, 'course');
+// Typing Fight topics and their words (T84)
+$crud('game-topics', GameTopicController::class, 'game_topic');
 
 Route::patch('lessons/{lesson}/move', [LessonController::class, 'move']);
 Route::patch('lessons/{lesson}/status', [LessonController::class, 'status']);

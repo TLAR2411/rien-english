@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Resources\Learning;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin \App\Models\Learning\GameTopic */
+class GameTopicResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name_en' => $this->name_en,
+            'name_km' => $this->name_km,
+            'icon' => $this->icon,
+            'is_active' => $this->is_active,
+            'sort_order' => $this->sort_order,
+            'words_count' => $this->whenCounted('words'),
+            'words' => $this->whenLoaded('words', fn () => $this->words->map->only(['word', 'meaning_km', 'meaning_en'])->values()),
+        ];
+    }
+}
