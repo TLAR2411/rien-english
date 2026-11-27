@@ -59,7 +59,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
 <template>
   <section class="result" aria-live="polite">
     <header class="result__head">
-      <FightFighter :team="result.result === 'lose' ? 'orange' : 'blue'" :mirror="result.result === 'lose'" class="result__art" :win="result.result !== 'draw'" />
+      <FightFighter :team="result.result === 'lose' ? 'red' : 'blue'" :mirror="result.result === 'lose'" class="result__art" :win="result.result !== 'draw'" />
       <h1 class="result__title">{{ title }}</h1>
       <p class="result__how">{{ how }}</p>
     </header>

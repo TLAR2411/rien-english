@@ -10,6 +10,7 @@ import {
   buildFrame,
   idleDelta,
   limbPoints,
+  sleepDelta,
   winDelta,
 } from "@/components/games/typing-fight/fighterRig";
 
@@ -17,11 +18,13 @@ import {
  * One boxer of the Typing Fight game (our own drawing: a young boxer in a tank top and gloves).
  * The body has joints (see fighterRig.js), so it moves like a person: bounces on the knees,
  * blinks, throws a jab or a cross, kicks, snaps back when hit, falls on a KO, jumps on a win.
- * - team: "blue" (the player) or "orange" (the other side)
+ * - team: "blue" (the player) or "red" (the other side)
  * - mirror: face left instead of right
- * - ko / win: fall down after a knock-out / jump with arms up after a win
+ * - ko: thrown down in slow motion, then asleep on the floor ("Z z z")
+ * - win: jump with arms up
  * - idle: false = stand still (small pictures)
- * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit").
+ * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "ultimate").
+ * fighterRef.hold(ms) freezes the boxer for a moment (the "hit stop" of a big blow).
  */
 const props = defineProps({
   team: { type: String, default: "blue" },
@@ -33,7 +36,7 @@ const props = defineProps({
 
 const TEAMS = {
   blue: { main: "#2563eb", dark: "#1d4ed8", deep: "#1e3a8a" },
-  orange: { main: "#e07020", dark: "#b4541a", deep: "#8a3f12" },
+  red: { main: "#dc2626", dark: "#b91c1c", deep: "#7f1d1d" },
 };
 const INK = "#1d1d1f";
 const SKIN = "#c98b5e";
@@ -42,12 +45,21 @@ const BLINK_EVERY_MS = 3600;
 
 const colors = computed(() => TEAMS[props.team] ?? TEAMS.blue);
 const frame = shallowRef(buildFrame(GUARD));
-const face = ref("normal"); // normal | fierce | hurt | happy | ko
+const face = ref("normal"); // normal | fierce | hurt | happy | ko | sleep
 const blinking = ref(false);
 const flash = ref(false);
 
-// Each boxer has its own clock, so two boxers never move at the same time
-const clockStart = performance.now() - (props.mirror ? 450 : 0);
+// The boxer's own clock. It stops during hold(), so every move waits too.
+let frozenUntil = 0;
+let frozenTotal = 0;
+const clock = () => {
+  const real = performance.now();
+
+  return real - frozenTotal - Math.max(0, frozenUntil - real);
+};
+
+// Each boxer starts at a different time, so two boxers never move together
+const clockStart = clock() - (props.mirror ? 450 : 0);
 const blinkOffset = Math.random() * BLINK_EVERY_MS;
 const calm = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 let move = null; // { name, start }
@@ -62,8 +74,10 @@ const poseAt = (now) => {
 
   if (koStart !== null) {
     const p = (now - koStart) / KO.ms;
+    if (p < 1) return { pose: addPose(GUARD, atKeys(KO.keys, p)), face: p < 0.5 ? "hurt" : "ko", busy: true };
+    const asleep = addPose(GUARD, atKeys(KO.keys, 1));
 
-    return { pose: addPose(GUARD, atKeys(KO.keys, p)), face: p < 0.2 ? "hurt" : "ko", busy: p < 1 };
+    return { pose: calm ? asleep : addPose(asleep, sleepDelta(seconds)), face: "sleep", busy: !calm };
   }
 
   if (props.win) {
@@ -87,8 +101,15 @@ const poseAt = (now) => {
   return { pose, face: look, busy: Boolean(move) || (props.idle && !calm) };
 };
 
-const tick = (now) => {
+const tick = () => {
   raf = 0;
+  const real = performance.now();
+  if (real < frozenUntil) {
+    raf = requestAnimationFrame(tick);
+
+    return;
+  }
+  const now = clock();
   const { pose, face: look, busy } = poseAt(now);
   frame.value = buildFrame(pose);
   face.value = look;
@@ -108,7 +129,7 @@ const act = (name) => {
     nextPunch = nextPunch === "jab" ? "cross" : "jab";
   }
   if (!MOVES[real] || koStart !== null) return;
-  move = { name: real, start: performance.now() };
+  move = { name: real, start: clock() };
   if (real === "hit") {
     flash.value = true;
     clearTimeout(flashTimer);
@@ -117,10 +138,20 @@ const act = (name) => {
   wake();
 };
 
+/** Freeze for `ms` (a big blow lands), then go on from the same place. */
+const hold = (ms) => {
+  if (calm) return;
+  const real = performance.now();
+  if (real < frozenUntil) frozenTotal -= frozenUntil - real;
+  frozenTotal += ms;
+  frozenUntil = real + ms;
+  wake();
+};
+
 watch(
   () => props.ko,
   (down) => {
-    koStart = down ? performance.now() - (calm ? KO.ms : 0) : null;
+    koStart = down ? clock() - (calm ? KO.ms : 0) : null;
     move = null;
     wake();
   },
@@ -130,7 +161,7 @@ watch(
 watch(
   () => props.win,
   (won) => {
-    winStart = won ? performance.now() : null;
+    winStart = won ? clock() : null;
     wake();
   },
   { immediate: true },
@@ -145,7 +176,7 @@ onBeforeUnmount(() => {
   clearTimeout(flashTimer);
 });
 
-defineExpose({ act });
+defineExpose({ act, hold });
 
 const deg = (n) => n.toFixed(1);
 const at = (p) => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`;
@@ -157,6 +188,13 @@ const shadow = computed(() => {
   const down = Math.max(0, -lean - 20);
 
   return { cx: 58 + shiftX - down * 0.12, rx: 30 - lift * 0.8 + down * 0.25 };
+});
+// "Z z z" over the head of a sleeping boxer
+const sleepAt = computed(() => {
+  const { headCenter, shiftX, lift } = frame.value;
+  const x = headCenter.x + shiftX + 4;
+
+  return { x: props.mirror ? 120 - x : x, y: headCenter.y - lift - 14 };
 });
 const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: along(leg.root, leg.joint, 0.42) });
 </script>
@@ -228,6 +266,9 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
             <template v-if="face === 'ko'">
               <path d="M6.5 -21 l3 3 m0 -3 l-3 3" :stroke="INK" stroke-width="1.6" />
             </template>
+            <template v-else-if="face === 'sleep'">
+              <path d="M5.8 -19.4 Q8.2 -17.4 10.4 -19.4" fill="none" :stroke="INK" stroke-width="1.6" />
+            </template>
             <template v-else-if="face === 'hurt'">
               <path d="M6.2 -21.4 L9.6 -19.6 L6.6 -17.8" fill="none" :stroke="INK" stroke-width="1.6" />
               <path d="M5.5 -24.6 L10.5 -23" :stroke="INK" stroke-width="1.8" />
@@ -245,6 +286,7 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
             <!-- Mouth -->
             <path v-if="face === 'happy'" d="M6.8 -11.8 Q9.8 -8 12.6 -11.6 Z" fill="#fff" :stroke="INK" stroke-width="1.5" />
             <ellipse v-else-if="face === 'hurt' || face === 'ko'" cx="10" cy="-10.6" rx="1.8" ry="2.2" :fill="INK" />
+            <ellipse v-else-if="face === 'sleep'" cx="10" cy="-10.8" rx="1.2" ry="1.4" :fill="INK" />
             <path v-else-if="face === 'fierce'" d="M7.8 -10.8 Q10 -9.2 12.4 -11" fill="none" :stroke="INK" stroke-width="1.8" />
             <path v-else d="M8.4 -10.6 L12 -10.9" :stroke="INK" stroke-width="1.6" />
           </g>
@@ -258,6 +300,13 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
             <path d="M3.5 -4.6 Q7.5 -7 11.5 -4.8" fill="none" stroke="#fff" stroke-width="2.2" opacity=".55" />
           </g>
         </g>
+      </g>
+
+      <!-- Asleep after a knock-out -->
+      <g v-if="face === 'sleep'" class="fighter__zzz" :transform="`translate(${deg(sleepAt.x)} ${deg(sleepAt.y)})`">
+        <text x="0" y="0">Z</text>
+        <text x="10" y="-12">z</text>
+        <text x="18" y="-22">z</text>
       </g>
     </svg>
   </div>
@@ -276,6 +325,34 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
   animation: fighter-flash 0.3s steps(2);
 }
 
+.fighter__zzz text {
+  animation: fighter-zzz 2.4s ease-in-out infinite;
+  fill: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  opacity: 0;
+  paint-order: stroke;
+  stroke: #1d1d1f;
+  stroke-linejoin: round;
+  stroke-width: 3px;
+
+  &:nth-child(2) {
+    animation-delay: 0.8s;
+    font-size: 13px;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 1.6s;
+    font-size: 10px;
+  }
+}
+
+@keyframes fighter-zzz {
+  0% { opacity: 0; transform: translate(0, 4px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(6px, -10px); }
+}
+
 @keyframes fighter-flash {
   0%,
   50% { filter: brightness(1.7) saturate(0.4); }
@@ -284,6 +361,11 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
 @media (prefers-reduced-motion: reduce) {
   .fighter--hit .fighter__svg {
     animation: none;
+  }
+
+  .fighter__zzz text {
+    animation: none;
+    opacity: 1;
   }
 }
 </style>

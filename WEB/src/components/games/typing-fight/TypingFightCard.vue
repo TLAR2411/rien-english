@@ -14,7 +14,7 @@ defineProps({
     <div class="fight-card__art" aria-hidden="true">
       <span class="fight-card__tag">{{ $t("Game") }}</span>
       <FightFighter team="blue" class="fight-card__fighter" />
-      <FightFighter team="orange" mirror class="fight-card__fighter" />
+      <FightFighter team="red" mirror class="fight-card__fighter" />
     </div>
     <div class="fight-card__info">
       <div>
@@ -53,8 +53,8 @@ defineProps({
   inset-inline-start: 12px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--rien-orange-soft);
-  color: var(--rien-orange-text);
+  background: var(--rien-red-soft);
+  color: var(--rien-red-text);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;

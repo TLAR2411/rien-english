@@ -1,5 +1,7 @@
 <script setup>
+import FightCrowd from "@/components/games/typing-fight/FightCrowd.vue";
 import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
+import { ULTIMATE } from "@/components/games/typing-fight/fighterRig";
 import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
 import { useCpuFighter } from "@/composables/games/useCpuFighter";
 import { useFightSounds } from "@/composables/games/useFightSounds";
@@ -16,6 +18,10 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * With a friend (T82): duel = useFightRoom(). The countdown ends at the server's start time, each
  * finished word is sent to the server, the friend's typing shows live, and health and the end
  * of the fight come from the server (Laravel is the judge). "finished" then has the server's result.
+ *
+ * The end of a fight with a winner: the ring goes dark, the winner powers up and plays the
+ * ultimate (three blows, then one big slow uppercut with a freeze and a white flash), the loser is
+ * thrown down and sleeps on the floor, and the crowd roars. People behind the ring cheer every hit.
  */
 const props = defineProps({
   game: { type: Object, required: true },
@@ -34,6 +40,15 @@ const effects = ref([]); // POW stars and damage numbers on the ring
 const shaking = ref(false);
 const countdown = ref("");
 const ending = ref(null); // "win" | "lose" | "draw" while the fighters fall / cheer
+const finale = ref(""); // "" | "charge" (dark ring, winner powers up) | "impact" (the last blow landed)
+const powerSide = ref(null); // "you" | "cpu": the winner who plays the ultimate
+const koSide = ref(null); // the one knocked down
+const winSide = ref(null); // the one cheering at the end
+const impactFlash = ref(false);
+const quake = ref(false);
+const koStamp = ref(false);
+const cheer = ref(0); // goes up on every hit: the crowd jumps
+const roar = ref(false);
 let effectId = 0;
 const timers = [];
 
@@ -61,18 +76,71 @@ const onHit = ({ by, move, damage, small }) => {
   attacker.value?.act(move);
   target.value?.act("hit");
   showHit(by === "you", small ? "BAM" : LABELS[move], damage, small);
+  cheer.value += 1;
   if (small) sounds.play.hurt();
-  else sounds.play[move]();
+  else {
+    sounds.play[move]();
+    sounds.play.cheer();
+  }
   // Big hits shake the ring: a kick, a super punch, or any word the computer finishes
   if (!small && (move !== "punch" || by === "cpu")) shake();
 };
 
+// The end of the fight: when each part starts (ms after the bell)
+const POWER_UP_AT = 500;
+const blowAt = (part) => POWER_UP_AT + ULTIMATE.ms * part;
+const HIT_STOP_MS = 200;
+const ASLEEP_FOR_MS = 3000; // the loser sleeps on the floor this long before the result
+const BLOW_LABELS = ["POW", "BAM", "WHAM"];
+
+/** The winner's ultimate on the loser, then `done()`. A draw just ends. */
+const finish = (result, done) => {
+  sounds.play.bell();
+  ending.value = result;
+  if (result === "draw") return later(done, 1700);
+
+  const youWon = result === "win";
+  const [winner, loser] = youWon ? [youRef, cpuRef] : [cpuRef, youRef];
+  powerSide.value = youWon ? "you" : "cpu";
+
+  later(() => {
+    finale.value = "charge";
+    sounds.play.charge();
+    winner.value?.act("ultimate");
+  }, POWER_UP_AT);
+
+  ULTIMATE.hits.slice(0, -1).forEach((part, i) =>
+    later(() => {
+      loser.value?.act("hit");
+      showHit(youWon, BLOW_LABELS[i % BLOW_LABELS.length], 0, true);
+      sounds.play.punch();
+      cheer.value += 1;
+    }, blowAt(part)),
+  );
+
+  // The big one: freeze, white flash, the ring shakes, the loser flies, the crowd roars
+  later(() => {
+    koSide.value = youWon ? "cpu" : "you";
+    winner.value?.hold(HIT_STOP_MS);
+    loser.value?.hold(HIT_STOP_MS);
+    finale.value = "impact";
+    impactFlash.value = true;
+    quake.value = true;
+    roar.value = true;
+    sounds.play.finalHit();
+    sounds.play.roar();
+    later(() => (impactFlash.value = false), 450);
+    later(() => (quake.value = false), 700);
+    later(() => (koStamp.value = true), HIT_STOP_MS + 150);
+  }, blowAt(ULTIMATE.hits.at(-1)));
+
+  later(() => (winSide.value = powerSide.value), POWER_UP_AT + ULTIMATE.ms + HIT_STOP_MS);
+  later(done, blowAt(ULTIMATE.hits.at(-1)) + ASLEEP_FOR_MS);
+};
+
 const onEnd = (result) => {
   cpuPlayer.stop();
-  sounds.play.bell();
-  ending.value = result.result;
-  if (result.knock_out) later(() => showHit(result.result === "win", "K.O.", 0, false), 300);
-  later(() => emit("finished", result), 1700);
+  finish(result.result, () => emit("finished", result));
 };
 
 // ── With a friend: words go to the server, the server's health and end win ──
@@ -128,13 +196,9 @@ function friendFightOver(room) {
   fight.stop();
   const mine = room.results?.[duel.you.value];
   if (!mine) return;
-  sounds.play.bell();
-  ending.value = mine.result;
-  if (room.knock_out) later(() => showHit(mine.result === "win", "K.O.", 0, false), 300);
   const friend = room.results[duel.you.value === "host" ? "guest" : "host"];
-  later(
-    () => emit("finished", { ...mine, knock_out: room.knock_out, gap: Math.abs(mine.hp_left - (friend?.hp_left ?? 0)), left: room.left }),
-    1700,
+  finish(mine.result, () =>
+    emit("finished", { ...mine, knock_out: room.knock_out, gap: Math.abs(mine.hp_left - (friend?.hp_left ?? 0)), left: room.left }),
   );
 }
 
@@ -257,28 +321,32 @@ const opponentTypingLabel = computed(() =>
     </p>
 
     <!-- The ring -->
-    <div class="ring">
+    <div class="ring" :class="{ 'ring--finale': finale }">
+      <FightCrowd class="ring__crowd" :cheer="cheer" :roar="roar" />
       <span class="ring__rope ring__rope--1" />
       <span class="ring__rope ring__rope--2" />
       <span class="ring__rope ring__rope--3" />
       <span class="ring__post ring__post--left" />
       <span class="ring__post ring__post--right" />
       <span class="ring__floor" />
-      <div ref="stageRef" class="ring__stage" :class="{ 'ring__stage--shake': shaking }">
+      <span class="ring__dim" />
+      <div ref="stageRef" class="ring__stage" :class="{ 'ring__stage--shake': shaking, 'ring__stage--quake': quake }">
         <FightFighter
           ref="youRef"
           team="blue"
           class="ring__fighter ring__fighter--you"
-          :ko="ending === 'lose'"
-          :win="ending === 'win'"
+          :class="{ 'ring__fighter--power': finale === 'charge' && powerSide === 'you' }"
+          :ko="koSide === 'you'"
+          :win="winSide === 'you'"
         />
         <FightFighter
           ref="cpuRef"
-          team="orange"
+          team="red"
           mirror
           class="ring__fighter ring__fighter--cpu"
-          :ko="ending === 'win'"
-          :win="ending === 'lose'"
+          :class="{ 'ring__fighter--power': finale === 'charge' && powerSide === 'cpu' }"
+          :ko="koSide === 'cpu'"
+          :win="winSide === 'cpu'"
         />
         <template v-for="effect in effects" :key="effect.id">
           <div
@@ -302,6 +370,9 @@ const opponentTypingLabel = computed(() =>
           </div>
         </template>
       </div>
+      <p v-if="finale === 'charge'" class="finale-banner">{{ $t("Final hit!") }}</p>
+      <p v-if="koStamp" class="ko-stamp" :class="`ko-stamp--${koSide}`">K.O.</p>
+      <span v-if="impactFlash" class="ring__flash" />
       <div v-if="countdown" :key="countdown" class="countdown" :class="{ 'countdown--go': countdown.length > 1 }" aria-live="assertive">
         {{ countdown }}
       </div>
@@ -411,7 +482,7 @@ const opponentTypingLabel = computed(() =>
 
 .hp--cpu {
   .hp__who {
-    color: var(--rien-orange-text);
+    color: var(--rien-red-text);
   }
 
   .hp__top {
@@ -451,11 +522,12 @@ const opponentTypingLabel = computed(() =>
   }
 
   .hp--cpu & {
-    background: var(--rien-orange);
+    background: var(--rien-red);
   }
 
   .hp--low & {
     background: var(--rien-red);
+    animation: hp-low 0.8s ease-in-out infinite;
   }
 }
 
@@ -500,7 +572,7 @@ const opponentTypingLabel = computed(() =>
   letter-spacing: 0.04em;
 
   b {
-    color: var(--rien-orange-text);
+    color: var(--rien-red-text);
   }
 }
 
@@ -531,7 +603,7 @@ const opponentTypingLabel = computed(() =>
 
   &--3 {
     inset-block-start: 49%;
-    background: rgba(224, 112, 32, 0.3);
+    background: rgba(220, 38, 38, 0.3);
   }
 }
 
@@ -559,6 +631,30 @@ const opponentTypingLabel = computed(() =>
   background: #ebebef;
 }
 
+// People behind the ropes (top half of the ring)
+.ring__crowd {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 54%;
+}
+
+// The final hit: the ring goes dark with light lines, only the boxers stay bright
+.ring__dim {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 62%, rgba(255, 255, 255, 0.07) 0deg 3deg, transparent 3deg 14deg),
+    radial-gradient(circle at 50% 62%, rgba(15, 15, 25, 0.3), rgba(15, 15, 25, 0.88) 75%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+
+  .ring--finale & {
+    opacity: 1;
+  }
+}
+
 .ring__stage {
   position: absolute;
   inset: 0;
@@ -566,6 +662,69 @@ const opponentTypingLabel = computed(() =>
   &--shake {
     animation: ring-shake 0.32s ease;
   }
+
+  &--quake {
+    animation: ring-quake 0.7s ease-out;
+  }
+}
+
+.ring__fighter--power {
+  animation: power-glow 0.35s ease-in-out infinite alternate;
+}
+
+.finale-banner {
+  position: absolute;
+  margin: 0;
+  inset-inline: 0;
+  inset-block-start: 10%;
+  z-index: 5;
+  color: #ffd166;
+  font-size: 30px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 2px 0 var(--rien-ink), 0 0 18px rgba(255, 209, 102, 0.6);
+  text-transform: uppercase;
+  animation: banner-in 1.4s ease-out forwards;
+}
+
+// Over the loser sleeping on the floor, so the winner's face stays clear
+.ko-stamp {
+  position: absolute;
+  margin: 0;
+  inset-block-start: 30%;
+  inline-size: 50%;
+
+  &--cpu {
+    inset-inline-start: 50%;
+  }
+
+  &--you {
+    inset-inline-start: 0;
+  }
+
+  z-index: 5;
+  color: #ffd166;
+  font-size: 54px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 3px 0 var(--rien-red), 0 6px 0 var(--rien-ink);
+  animation: ko-stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.ring__flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fff;
+  pointer-events: none;
+  animation: impact-flash 0.45s ease-out forwards;
 }
 
 // Both boxers stand in the middle, face to face: the front glove ends 15% before the
@@ -657,7 +816,7 @@ const opponentTypingLabel = computed(() =>
   animation: countdown-pop 0.6s ease-out;
 
   &--go {
-    color: var(--rien-orange);
+    color: var(--rien-red);
     font-size: 56px;
   }
 }
@@ -748,6 +907,40 @@ const opponentTypingLabel = computed(() =>
   40% { transform: translate(5px, -2px); }
   60% { transform: translate(-3px, 1px); }
   80% { transform: translate(2px, 0); }
+}
+
+@keyframes ring-quake {
+  10% { transform: translate(-10px, 4px) scale(1.04); }
+  20% { transform: translate(9px, -4px) scale(1.04); }
+  35% { transform: translate(-7px, 3px) scale(1.02); }
+  50% { transform: translate(5px, -2px); }
+  70% { transform: translate(-2px, 1px); }
+}
+
+@keyframes power-glow {
+  from { filter: drop-shadow(0 0 3px rgba(255, 209, 102, 0.9)); }
+  to { filter: drop-shadow(0 0 6px #ffd166) drop-shadow(0 0 16px rgba(255, 209, 102, 0.8)); }
+}
+
+@keyframes banner-in {
+  0% { opacity: 0; transform: translateX(-40%) skewX(-12deg); }
+  20% { opacity: 1; transform: translateX(0) skewX(-12deg); }
+  80% { opacity: 1; transform: translateX(3%) skewX(-12deg); }
+  100% { opacity: 0; transform: translateX(40%) skewX(-12deg); }
+}
+
+@keyframes ko-stamp {
+  0% { opacity: 0; transform: scale(2.4) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-4deg); }
+}
+
+@keyframes impact-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes hp-low {
+  50% { opacity: 0.55; }
 }
 
 @keyframes pow-pop {

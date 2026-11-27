@@ -32,6 +32,39 @@ const CROSS = { shiftX: 6, hipX: 6, lean: 12, front: { x: -9, y: 9 }, back: { x:
 const UPPERCUT_LOAD = { shiftX: 8, hipY: 6, lean: 3, front: { x: 4, y: 12 }, back: { x: -2, y: 2 } };
 const UPPERCUT = { shiftX: 11, hipX: 3, hipY: -3, lean: -3, head: -6, front: { x: 12, y: -18 } };
 
+// ── The final hit (the end of a fight with a winner) ──
+
+const CHARGE = { shiftX: -8, hipY: 9, lean: -4, head: 4, front: { x: -12, y: 10 }, back: { x: -10, y: 12 } };
+const BIG_LOAD = { shiftX: 16, hipY: 12, lean: 6, front: { x: 2, y: 16 }, back: { x: -2, y: 2 } };
+const BIG_UPPERCUT = {
+  shiftX: 20, lift: 10, hipX: 3, hipY: -6, lean: -10, head: -8,
+  front: { x: 10, y: -28 }, back: { x: -4, y: -2 }, frontFoot: { x: 4, y: -6 },
+};
+const stepped = (pose, shiftX) => ({ ...pose, shiftX });
+
+/**
+ * The winner's ultimate: charge up, dash in with jab, cross, jab, then one big slow uppercut.
+ * `hits` = when each blow lands (part of `ms`); the last one is the knock-down.
+ */
+export const ULTIMATE = {
+  ms: 2600,
+  hits: [0.36, 0.5, 0.64, 0.8],
+  face: "fierce",
+  keys: [
+    k(0),
+    k(0.22, CHARGE, "out"),
+    k(0.3, { ...CHARGE, hipY: 10 }),
+    k(0.36, stepped(JAB, 12), "out"),
+    k(0.43, { shiftX: 12 }),
+    k(0.5, stepped(CROSS, 14), "out"),
+    k(0.57, { shiftX: 14 }),
+    k(0.64, stepped(JAB, 16), "out"),
+    k(0.74, BIG_LOAD),
+    k(0.8, BIG_UPPERCUT, "out"),
+    k(0.9, { ...BIG_UPPERCUT, shiftX: 18, lift: 4 }),
+    k(1),
+  ],
+};
 /** Short moves played over the guard. `ms` = how long, `face` = the face during the move. */
 export const MOVES = {
   jab: { ms: 260, face: "fierce", keys: [k(0), k(0.35, JAB, "out"), k(1)] },
@@ -61,27 +94,36 @@ export const MOVES = {
       k(1),
     ],
   },
+  ultimate: ULTIMATE,
 };
 
-/** Knock-out: stagger back, knees go, fall on the back (played once, then stays down). */
+/** Lying on the back, knees up (the end of a knock-out). */
+const LYING = {
+  shiftX: -14, hipX: 20, hipY: 46, lean: -96, head: 0,
+  front: { x: -5, y: 11 }, back: { x: -28, y: 21.5 }, frontFoot: { x: 34, y: 1 }, backFoot: { x: 72, y: 0 },
+};
+
+/** Knock-out: thrown back through the air in slow motion, a bounce on the floor, then asleep there. */
 export const KO = {
-  ms: 1000,
+  ms: 1700,
   keys: [
     k(0),
-    k(0.28, { shiftX: -6, hipX: -3, hipY: 10, lean: -20, head: -28, front: { x: -4, y: 10 }, back: { x: -6, y: 12 } }, "out"),
-    k(0.84, {
-      shiftX: -6, hipX: 20, hipY: 46, lean: -100, head: 4,
-      front: { x: -5, y: 11 }, back: { x: -28, y: 21 }, frontFoot: { x: 34, y: 1 }, backFoot: { x: 72, y: 0 },
-    }, "in"),
-    k(0.92, {
-      shiftX: -6, hipX: 20, hipY: 42, lean: -93, head: -2,
-      front: { x: -5, y: 8 }, back: { x: -28, y: 18 }, frontFoot: { x: 34, y: 1 }, backFoot: { x: 72, y: 0 },
+    k(0.2, {
+      shiftX: -16, lift: 16, hipY: -2, lean: -38, head: -35,
+      front: { x: -14, y: -14 }, back: { x: -16, y: -10 }, frontFoot: { x: 10, y: -10 }, backFoot: { x: -4, y: -6 },
     }, "out"),
-    k(1, {
-      shiftX: -6, hipX: 20, hipY: 46, lean: -96, head: 0,
-      front: { x: -5, y: 11 }, back: { x: -28, y: 21.5 }, frontFoot: { x: 34, y: 1 }, backFoot: { x: 72, y: 0 },
-    }, "in"),
+    k(0.52, LYING, "in"),
+    k(0.62, { ...LYING, lift: 5, lean: -90, head: -4, front: { x: -5, y: 6 } }, "out"),
+    k(0.74, LYING, "in"),
+    k(1, LYING),
   ],
+};
+
+/** Asleep on the floor: the chest goes up and down slowly. */
+export const sleepDelta = (seconds) => {
+  const breath = Math.sin((seconds * Math.PI * 2) / 2.4);
+
+  return { lean: 1.2 * breath, head: 1.5 * breath, front: { y: -0.8 * breath } };
 };
 
 const WIN = { lean: -8, head: -8, front: { x: -9, y: -34 }, back: { x: -9, y: -32 } };
@@ -183,6 +225,13 @@ const withBoot = (leg) => {
   return { ...leg, boot: (leg.angle - 90) * lifted };
 };
 
+/** The middle of the head: 19 up and 2 forward from the neck, turned with the head. */
+const onHead = (neck, turn) => {
+  const r = rad(turn);
+
+  return { x: neck.x + 2 * Math.cos(r) + 19 * Math.sin(r), y: neck.y + 2 * Math.sin(r) - 19 * Math.cos(r) };
+};
+
 /** All joints of a pose, ready to draw. */
 export const buildFrame = (pose) => {
   const lean = rad(pose.lean);
@@ -204,6 +253,7 @@ export const buildFrame = (pose) => {
     lean: pose.lean,
     neck,
     headAngle: pose.lean + pose.head,
+    headCenter: onHead(neck, pose.lean + pose.head),
     // Elbows bend down (+1), knees bend forward (−1)
     armFront: reach(frontShoulder, to(frontShoulder, pose.front), BONES.upperArm, BONES.foreArm, 1),
     armBack: reach(backShoulder, to(backShoulder, pose.back), BONES.upperArm, BONES.foreArm, 1),

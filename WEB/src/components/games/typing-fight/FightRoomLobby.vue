@@ -94,7 +94,7 @@ const ready = async () => {
         <span class="lobby__vs-word">VS</span>
         <div class="slot" :class="{ 'slot--empty': !friend }">
           <div class="slot__pic" :class="friend ? 'slot__pic--friend' : 'slot__pic--wait'">
-            <FightFighter v-if="friend" team="orange" mirror :idle="false" />
+            <FightFighter v-if="friend" team="red" mirror :idle="false" />
             <VIcon v-else icon="tabler-plus" size="26" />
           </div>
           <b>{{ friend ? friendName : $t("Waiting...") }}</b>
@@ -274,7 +274,7 @@ const ready = async () => {
   }
 
   &--friend {
-    background: var(--rien-orange-soft);
+    background: var(--rien-red-soft);
   }
 
   &--wait {
