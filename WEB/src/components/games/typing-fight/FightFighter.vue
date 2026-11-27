@@ -208,7 +208,6 @@ const sleepAt = computed(() => {
 
   return { x: props.mirror ? 120 - x : x, y: headCenter.y - lift - 14 };
 });
-const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: along(leg.root, leg.joint, 0.42) });
 </script>
 
 <template>
@@ -236,8 +235,6 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
             <path d="M-5.5 -5 H3 Q6 -5 7 -2 L12 0 Q15 1 15 4 V6 H-6 Z" fill="#2c2c2e" :stroke="INK" stroke-width="1.6" />
             <path d="M-5.5 5.5 H14.5" stroke="#fff" stroke-width="1.6" />
           </g>
-          <polyline :points="shortsLeg(frame.legBack)" fill="none" :stroke="INK" stroke-width="15.6" />
-          <polyline :points="shortsLeg(frame.legBack)" fill="none" :stroke="colors.deep" stroke-width="12" />
 
           <!-- Body: tank top -->
           <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean)})`">
@@ -258,13 +255,16 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
             <path d="M-5.5 -5 H3 Q6 -5 7 -2 L12 0 Q15 1 15 4 V6 H-6 Z" fill="#3a3a3c" :stroke="INK" stroke-width="1.6" />
             <path d="M-5.5 5.5 H14.5" stroke="#fff" stroke-width="1.6" />
           </g>
-          <polyline :points="shortsLeg(frame.legFront)" fill="none" :stroke="INK" stroke-width="15.6" />
-          <polyline :points="shortsLeg(frame.legFront)" fill="none" :stroke="colors.dark" stroke-width="12" />
 
-          <!-- Shorts with a white waistband -->
+          <!-- Boxing shorts: one shape with two short, wide legs and a white waistband -->
           <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean * 0.3)})`">
-            <path d="M-12.5 -9 H12.5 L13.5 5 Q0 8.5 -13.5 5 Z" :fill="colors.dark" :stroke="INK" stroke-width="2" />
-            <rect x="-12.5" y="-9" width="25" height="4" fill="#fff" :stroke="INK" stroke-width="1.6" />
+            <path
+              d="M-12.5 -9 H12.5 L15 9 Q9 11.5 3 9.5 L0 4 L-3 9.5 Q-9 11.5 -15 9 Z"
+              :fill="colors.dark"
+              :stroke="INK"
+              stroke-width="2"
+            />
+            <path d="M-12.5 -9 H12.5 V-5.5 H-12.5 Z" fill="#fff" :stroke="INK" stroke-width="1.6" />
           </g>
 
           <!-- Head: neck, face, short hair, headband -->

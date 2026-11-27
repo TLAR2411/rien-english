@@ -182,6 +182,27 @@ class FightRoomTest extends TestCase
             ->assertJsonPath('data.last_hit.damage', 7);
     }
 
+    public function test_a_super_combo_stuns_the_friend(): void
+    {
+        $room = $this->fight(['cat']);
+        foreach ([0, 1, 2] as $i) {
+            $this->word($room, $this->host, $i, $this->keysFor('cat'))->assertOk();
+        }
+
+        // 1 second later the friend is still stunned: the word counts as typed but does no damage
+        $this->word($room, $this->friend, 0, $this->keysFor('cat'))
+            ->assertOk()
+            ->assertJsonPath('data.players.guest.word', 1)
+            ->assertJsonPath('data.players.host.hp', 100)
+            ->assertJsonPath('data.last_hit.damage', 0);
+
+        // After the stun the friend hits again
+        $this->travel(2)->seconds();
+        $this->word($room, $this->friend, 1, $this->keysFor('cat'))
+            ->assertOk()
+            ->assertJsonPath('data.players.host.hp', 93);
+    }
+
     public function test_wrong_letters_hit_the_one_who_typed_them(): void
     {
         $room = $this->fight(['cat']);

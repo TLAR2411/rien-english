@@ -249,7 +249,9 @@ if (duel) {
       // The friend finished a word: their wrong letters hit themselves, their word hits me
       if (hit && hit.seq > seenHit && hit.by !== duel.me.value?.id && fight.phase.value !== "ready") {
         if (hit.mistakes) onHit({ by: "you", move: "punch", damage: hit.mistakes * FIGHT.missDamage, small: true });
-        later(() => onHit({ by: "cpu", move: hit.move, damage: hit.damage }), hit.mistakes ? 260 : 0);
+        // damage 0 = typed while stunned by my super combo: no hit
+        if (hit.damage > 0) later(() => onHit({ by: "cpu", move: hit.move, damage: hit.damage }), hit.mistakes ? 260 : 0);
+        if (hit.move === "special") fight.stunYou(); // my friend's super combo: I cannot type for a moment
         fight.setOpponent(duel.opponent.value?.word ?? 0, 0);
       }
       if (hit) seenHit = Math.max(seenHit, hit.seq);
@@ -395,8 +397,11 @@ const opponentTypingLabel = computed(() =>
       </div>
     </div>
     <p class="cpu-typing" aria-hidden="true">
-      <span>{{ opponentTypingLabel }}</span>
-      <span class="cpu-typing__word"><b>{{ cpuTyped }}</b>{{ cpuLeft }}</span>
+      <span v-if="fight.cpu.stunned" class="cpu-typing__stunned">{{ $t("Stunned!") }}</span>
+      <template v-else>
+        <span>{{ opponentTypingLabel }}</span>
+        <span class="cpu-typing__word"><b>{{ cpuTyped }}</b>{{ cpuLeft }}</span>
+      </template>
     </p>
 
     <!-- The ring -->
@@ -461,7 +466,8 @@ const opponentTypingLabel = computed(() =>
     </div>
 
     <!-- The word to type -->
-    <div class="target">
+    <div class="target" :class="{ 'target--stunned': fight.you.stunned }">
+      <p v-if="fight.you.stunned" class="target__stunned" role="status">{{ $t("Stunned! Wait a moment...") }}</p>
       <p class="target__word" :aria-label="fight.you.word?.word">
         <span
           v-for="(letter, i) in letters"
@@ -646,6 +652,13 @@ const opponentTypingLabel = computed(() =>
   min-block-size: 22px;
   color: var(--rien-grey);
   font-size: 12px;
+}
+
+.cpu-typing__stunned {
+  color: var(--rien-amber);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .cpu-typing__word {
@@ -917,10 +930,28 @@ const opponentTypingLabel = computed(() =>
 
 // ── The word ──
 .target {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 2px;
   padding-block: 18px 14px;
+
+  // Hit by the friend's super combo: the word waits
+  &--stunned > :not(.target__stunned) {
+    opacity: 0.3;
+  }
+}
+
+.target__stunned {
+  position: absolute;
+  inset-block-start: 4px;
+  z-index: 1;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--rien-red-soft);
+  color: var(--rien-red-text);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .target__word {

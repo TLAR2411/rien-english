@@ -9,7 +9,9 @@
  * - Word typed right → attack: punch, or kick for long words (7+ letters).
  *   Damage = 4 + word length, at most 15.
  * - Wrong letter → the one who typed it is hit (−3 HP) and must type the right letter.
- * - 3 words in a row without a wrong letter → a super punch (double damage).
+ * - 3 words in a row without a wrong letter → a super combo (double damage), and the other side is
+ *   stunned for `stunMs`: the computer's moves wait (its clock stops) and then go on; a stunned
+ *   friend cannot type (their own browser stops the keys; the server gives no damage meanwhile).
  * - The words come in the server's order (from the start again when all are typed).
  */
 export const FIGHT = {
@@ -18,6 +20,7 @@ export const FIGHT = {
   kickLetters: 7,
   maxDamage: 15,
   combo: 3,
+  stunMs: 2800, // TypingFightReplay::STUN_MS on the server
 };
 
 export const damageFor = (word) => Math.min(FIGHT.maxDamage, 4 + word.length);
@@ -37,8 +40,8 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   const phase = ref("ready"); // ready → play → over (friend mode: play → wait for the server)
   const secondsLeft = ref(0);
 
-  const you = reactive({ hp: FIGHT.maxHp, word: null, index: 0, letter: 0, wrong: false, clean: 0 });
-  const cpu = reactive({ hp: FIGHT.maxHp, word: null, letter: 0 });
+  const you = reactive({ hp: FIGHT.maxHp, word: null, index: 0, letter: 0, wrong: false, clean: 0, stunned: false });
+  const cpu = reactive({ hp: FIGHT.maxHp, word: null, letter: 0, stunned: false });
   const stats = { words: 0, good: 0, mistakes: 0, missed: new Map() };
 
   // Every key typed: [ms after the round started, letter] — sent to the server at the end
@@ -52,6 +55,12 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   let startedAt = 0;
   let roundMs = 0;
   let clock = null;
+
+  // Stuns by a super combo: until when (ms on the round clock); the computer's moves are pushed back `cpuDelay` ms
+  let youStunnedUntil = 0;
+  let cpuStunnedUntil = 0;
+  let cpuDelay = 0;
+  const stunTimers = new Map();
 
   const now = () => Math.round(performance.now() - startedAt);
 
@@ -75,6 +84,24 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
 
   const isOver = () => you.hp <= 0 || cpu.hp <= 0;
 
+  /** Show `side` as stunned for `ms` (the page dims the word / shows "stunned"). */
+  const showStunned = (side, ms) => {
+    side.stunned = true;
+    clearTimeout(stunTimers.get(side));
+    stunTimers.set(side, setTimeout(() => (side.stunned = false), ms));
+  };
+
+  /**
+   * My super combo landed at `at` ms: the other side is stunned. The computer's clock stops (a stun during
+   * a stun only makes it longer) — the same as TypingFightReplay::stun() on the server.
+   */
+  const stunOpponent = (at) => {
+    const until = at + FIGHT.stunMs;
+    if (!friend) cpuDelay += until - Math.max(cpuStunnedUntil, at);
+    cpuStunnedUntil = until;
+    showStunned(cpu, until - at);
+  };
+
   /**
    * Start a round: words = [{ word, meaning_km, meaning_en }], computerWords = ["dog", …], both in the server's order.
    * alreadyMs: the round started this long ago (friend mode: both clocks follow the server).
@@ -86,8 +113,11 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     wordIndex = 0;
     cpuIndex = 0;
     keys = [];
-    Object.assign(you, { hp: FIGHT.maxHp, clean: 0 });
-    cpu.hp = FIGHT.maxHp;
+    Object.assign(you, { hp: FIGHT.maxHp, clean: 0, stunned: false });
+    Object.assign(cpu, { hp: FIGHT.maxHp, stunned: false });
+    youStunnedUntil = 0;
+    cpuStunnedUntil = 0;
+    cpuDelay = 0;
     Object.assign(stats, { words: 0, good: 0, mistakes: 0, missed: new Map() });
     nextWord();
     nextCpuWord();
@@ -111,6 +141,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     if (phase.value !== "play" || !you.word) return;
     const ms = now();
     if (ms >= roundMs) return friend ? undefined : end(false);
+    if (ms < youStunnedUntil) return; // stunned by my friend's super combo: keys do nothing
     keys.push([ms, letter]);
     wordKeys.push([ms, letter]);
     const word = you.word.word;
@@ -119,7 +150,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
       you.letter += 1;
       you.wrong = false;
       stats.good += 1;
-      if (you.letter >= word.length) finishWord();
+      if (you.letter >= word.length) finishWord(ms);
       return;
     }
 
@@ -134,7 +165,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     if (isOver() && !friend) end(true);
   };
 
-  const finishWord = () => {
+  const finishWord = (ms) => {
     const word = you.word.word;
     let damage = damageFor(word);
     let move = moveFor(word);
@@ -144,6 +175,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
       damage *= 2;
       move = "special";
       you.clean = 0;
+      stunOpponent(ms);
     }
     hurt(cpu, damage);
     onHit({ by: "you", move, damage });
@@ -196,6 +228,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   /** Stop without a result (the player left). */
   function stop() {
     clearInterval(clock);
+    stunTimers.forEach(clearTimeout);
     phase.value = "ready";
   }
 
@@ -203,6 +236,15 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
 
   /** ms since the round started (the computer player plays its moves on this clock). */
   const elapsed = () => (phase.value === "play" ? now() : 0);
+
+  /** How far the computer's moves are pushed back by stuns (ms). */
+  const computerDelay = () => cpuDelay;
+
+  /** Friend mode: my friend's super combo hit me — I cannot type for a moment. */
+  const stunYou = () => {
+    youStunnedUntil = now() + FIGHT.stunMs;
+    showStunned(you, FIGHT.stunMs);
+  };
 
   /**
    * Friend mode: health from the server. The wrong letters of the word being typed are not on
@@ -220,5 +262,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     cpu.letter = Math.min(letter, cpu.word.word.length);
   };
 
-  return { phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop, elapsed, syncHp, setOpponent };
+  return {
+    phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop, elapsed, computerDelay, stunYou, syncHp, setOpponent,
+  };
 }

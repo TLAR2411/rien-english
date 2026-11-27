@@ -11,7 +11,8 @@ namespace App\Services\Learning;
  * - Both fighters start with 100 HP. HP 0 = knock-out; when time is up, more HP wins.
  * - Word typed right → damage = 4 + word length (at most 15).
  * - Wrong letter → the one who typed it loses 3 HP and must type the right letter.
- * - 3 words in a row without a wrong letter → double damage (super punch).
+ * - 3 words in a row without a wrong letter → double damage (super combo), and the other side is
+ *   stunned for STUN_MS: the computer's moves wait (its clock stops) and then go on.
  * The same rules are in WEB/src/composables/games/useTypingFight.js (to show the fight live).
  */
 class TypingFightReplay
@@ -24,9 +25,25 @@ class TypingFightReplay
 
     public const COMBO = 3;
 
+    /** How long a super combo stuns the other side (the ultimate on screen, until the flying knee lands). */
+    public const STUN_MS = 2800;
+
     public static function damageFor(string $word): int
     {
         return min(self::MAX_DAMAGE, 4 + strlen($word));
+    }
+
+    /**
+     * A stun starts at $at. The stunned side's clock stops until $at + STUN_MS (a stun during a stun
+     * only makes it longer). Gives back [stunned until, how far its moves are now pushed back].
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function stun(int $at, int $stunnedUntil, int $delay): array
+    {
+        $until = $at + self::STUN_MS;
+
+        return [$until, $delay + $until - max($stunnedUntil, $at)];
     }
 
     /**
@@ -52,24 +69,30 @@ class TypingFightReplay
         $missed = [];
         $finishedWords = []; // [first key ms, last key ms, letters] of every word typed to the end
 
-        // The computer
+        // The computer: a stun pushes its moves back ($cpuDelay ms)
         $cpuIndex = 0;
         $cpuLetter = 0;
+        $cpuDelay = 0;
+        $cpuStunnedUntil = 0;
 
-        // Time order; when a key and a computer move have the same time, the key goes first
-        $events = [];
-        foreach ($keys as $i => [$ms, $key]) {
-            $events[] = [(int) $ms, 0, $i, 'key', $key];
-        }
-        foreach ($cpuEvents as $i => [$ms, $right]) {
-            $events[] = [(int) $ms, 1, $i, 'cpu', (int) $right];
-        }
-        usort($events, fn ($a, $b) => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
+        // Both lists in time order (the same time keeps the order sent)
+        $keys = $this->byTime($keys);
+        $cpuEvents = $this->byTime($cpuEvents);
 
         $endMs = $roundMs;
         $knockOut = false;
+        $k = 0;
+        $c = 0;
 
-        foreach ($events as [$ms, , , $who, $value]) {
+        // Merge the two lists in time order; when a key and a computer move have the same time, the key goes first
+        while ($k < count($keys) || $c < count($cpuEvents)) {
+            $keyMs = $k < count($keys) ? (int) $keys[$k][0] : PHP_INT_MAX;
+            $cpuMs = $c < count($cpuEvents) ? (int) $cpuEvents[$c][0] + $cpuDelay : PHP_INT_MAX;
+            if ($keyMs <= $cpuMs) {
+                [$ms, $who, $value] = [$keyMs, 'key', $keys[$k++][1]];
+            } else {
+                [$ms, $who, $value] = [$cpuMs, 'cpu', (int) $cpuEvents[$c++][1]];
+            }
             if ($ms >= $roundMs) {
                 break;
             }
@@ -87,6 +110,7 @@ class TypingFightReplay
                         if ($clean >= self::COMBO) {
                             $damage *= 2;
                             $clean = 0;
+                            [$cpuStunnedUntil, $cpuDelay] = self::stun($ms, $cpuStunnedUntil, $cpuDelay);
                         }
                         $cpu -= $damage;
                         $finishedWords[] = [$wordStart, $ms, strlen($word)];
@@ -134,5 +158,20 @@ class TypingFightReplay
             'missed' => array_keys($missed),
             'finished_words' => $finishedWords,
         ];
+    }
+
+    /**
+     * A list of [ms, …] in time order; the same time keeps the order sent.
+     *
+     * @param  array<int, array{0: int, 1: mixed}>  $list
+     * @return array<int, array{0: int, 1: mixed}>
+     */
+    private function byTime(array $list): array
+    {
+        $list = array_values($list);
+        $order = array_keys($list);
+        usort($order, fn ($a, $b) => [(int) $list[$a][0], $a] <=> [(int) $list[$b][0], $b]);
+
+        return array_map(fn ($i) => $list[$i], $order);
     }
 }
