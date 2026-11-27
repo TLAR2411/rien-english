@@ -3,6 +3,7 @@ import {
   GUARD,
   KO,
   MOVES,
+  STRIKES,
   WIN_IN_MS,
   addPose,
   along,
@@ -17,13 +18,15 @@ import {
 /**
  * One boxer of the Typing Fight game (our own drawing: a young boxer in a tank top and gloves).
  * The body has joints (see fighterRig.js), so it moves like a person: bounces on the knees,
- * blinks, throws a jab or a cross, kicks, snaps back when hit, falls on a KO, jumps on a win.
+ * blinks, fights Kun Khmer style (jab, cross, elbows, knee in the clinch, push kick, round kick),
+ * snaps back when hit, falls on a KO, jumps on a win. Braided armbands (prathap dai) and a headband.
  * - team: "blue" (the player) or "red" (the other side)
  * - mirror: face left instead of right
  * - ko: thrown down in slow motion, then asleep on the floor ("Z z z")
  * - win: jump with arms up
  * - idle: false = stand still (small pictures)
- * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "ultimate").
+ * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "salute" | "ultimate");
+ * act() gives back the strike shown ("elbow", "knee"…), so the parent can label it.
  * fighterRef.hold(ms) freezes the boxer for a moment (the "hit stop" of a big blow).
  */
 const props = defineProps({
@@ -63,7 +66,7 @@ const clockStart = clock() - (props.mirror ? 450 : 0);
 const blinkOffset = Math.random() * BLINK_EVERY_MS;
 const calm = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 let move = null; // { name, start }
-let nextPunch = "jab";
+const strikeTurn = { punch: 0, kick: 0 };
 let koStart = null;
 let winStart = null;
 let raf = 0;
@@ -121,14 +124,15 @@ const wake = () => {
   if (!raf) raf = requestAnimationFrame(tick);
 };
 
-/** Play one move. A new move cuts the one before it; punches take turns: jab, cross, jab… */
+/** Play one move. A new move cuts the one before it; a punch or kick takes the next strike in STRIKES. */
 const act = (name) => {
   let real = name;
-  if (name === "punch") {
-    real = nextPunch;
-    nextPunch = nextPunch === "jab" ? "cross" : "jab";
+  const list = STRIKES[name];
+  if (list) {
+    real = list[strikeTurn[name] % list.length];
+    strikeTurn[name] += 1;
   }
-  if (!MOVES[real] || koStart !== null) return;
+  if (!MOVES[real] || koStart !== null) return null;
   move = { name: real, start: clock() };
   if (real === "hit") {
     flash.value = true;
@@ -136,6 +140,8 @@ const act = (name) => {
     flashTimer = setTimeout(() => (flash.value = false), MOVES.hit.ms);
   }
   wake();
+
+  return real;
 };
 
 /** Freeze for `ms` (a big blow lands), then go on from the same place. */
@@ -180,6 +186,7 @@ defineExpose({ act, hold });
 
 const deg = (n) => n.toFixed(1);
 const at = (p) => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`;
+const bandAt = (arm) => `${at(along(arm.root, arm.joint, 0.42))} rotate(${deg(arm.upper)})`;
 const gloveAt = (arm) => `${at(arm.end)} rotate(${deg(arm.angle)})`;
 const bootAt = (leg) => `${at(leg.end)} rotate(${deg(leg.boot)})`;
 // Shadow on the floor: smaller in the air, longer when lying down
@@ -209,6 +216,9 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
           <!-- Far arm (behind the body) -->
           <polyline :points="limbPoints(frame.armBack)" fill="none" :stroke="INK" stroke-width="10" />
           <polyline :points="limbPoints(frame.armBack)" fill="none" :stroke="SKIN_BACK" stroke-width="6.4" />
+          <g :transform="bandAt(frame.armBack)">
+            <rect x="-2" y="-5.6" width="4" height="11.2" rx="1.5" :fill="colors.deep" :stroke="INK" stroke-width="1.3" />
+          </g>
           <g :transform="gloveAt(frame.armBack)">
             <rect x="-2.5" y="-4.5" width="5" height="9" rx="2" fill="#fff" :stroke="INK" stroke-width="1.6" />
             <ellipse cx="7" cy="0" rx="8.6" ry="7.8" :fill="colors.deep" :stroke="INK" stroke-width="2" />
@@ -294,6 +304,10 @@ const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: al
           <!-- Near arm (in front of the body) -->
           <polyline :points="limbPoints(frame.armFront)" fill="none" :stroke="INK" stroke-width="10" />
           <polyline :points="limbPoints(frame.armFront)" fill="none" :stroke="SKIN" stroke-width="6.4" />
+          <g :transform="bandAt(frame.armFront)">
+            <rect x="-2" y="-5.6" width="4" height="11.2" rx="1.5" :fill="colors.main" :stroke="INK" stroke-width="1.3" />
+            <path d="M-2 -2.5 L2 0 M-2 2.5 L2 0" stroke="#fff" stroke-width="1" opacity=".7" />
+          </g>
           <g :transform="gloveAt(frame.armFront)">
             <rect x="-2.5" y="-4.5" width="5" height="9" rx="2" fill="#fff" :stroke="INK" stroke-width="1.6" />
             <ellipse cx="7" cy="0" rx="9" ry="8.2" :fill="colors.dark" :stroke="INK" stroke-width="2" />

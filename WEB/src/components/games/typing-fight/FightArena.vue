@@ -20,8 +20,9 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * of the fight come from the server (Laravel is the judge). "finished" then has the server's result.
  *
  * The end of a fight with a winner: the ring goes dark, the winner powers up and plays the
- * ultimate (three blows, then one big slow uppercut with a freeze and a white flash), the loser is
+ * ultimate (two elbows and a knee, then one big slow flying knee with a freeze and a white flash), the loser is
  * thrown down and sleeps on the floor, and the crowd roars. People behind the ring cheer every hit.
+ * The boxers fight Kun Khmer style (elbows, knees, kicks — see fighterRig.js) and bow before the fight.
  */
 const props = defineProps({
   game: { type: Object, required: true },
@@ -69,17 +70,20 @@ const shake = () => {
   later(() => (shaking.value = false), 340);
 };
 
-const LABELS = { punch: "POW", kick: "WHAM", special: "SUPER" };
+// The word in the star: the Kun Khmer strike shown, in English (students learn body words too)
+const LABELS = {
+  jab: "POW", cross: "POW", elbow: "ELBOW", elbowBack: "ELBOW", knee: "KNEE", kick: "KICK", teep: "PUSH", special: "SUPER",
+};
 
 const onHit = ({ by, move, damage, small }) => {
   const [attacker, target] = by === "you" ? [youRef, cpuRef] : [cpuRef, youRef];
-  attacker.value?.act(move);
+  const strike = attacker.value?.act(move) ?? move;
   target.value?.act("hit");
-  showHit(by === "you", small ? "BAM" : LABELS[move], damage, small);
+  showHit(by === "you", small ? "BAM" : LABELS[strike] ?? "POW", damage, small);
   cheer.value += 1;
   if (small) sounds.play.hurt();
   else {
-    sounds.play[move]();
+    (sounds.play[strike] ?? sounds.play[move])();
     sounds.play.cheer();
   }
   // Big hits shake the ring: a kick, a super punch, or any word the computer finishes
@@ -91,7 +95,7 @@ const POWER_UP_AT = 500;
 const blowAt = (part) => POWER_UP_AT + ULTIMATE.ms * part;
 const HIT_STOP_MS = 200;
 const ASLEEP_FOR_MS = 3000; // the loser sleeps on the floor this long before the result
-const BLOW_LABELS = ["POW", "BAM", "WHAM"];
+const BLOW_LABELS = ["ELBOW", "ELBOW", "KNEE"]; // the ultimate: two elbows, a knee, then the flying knee
 
 /** The winner's ultimate on the loser, then `done()`. A draw just ends. */
 const finish = (result, done) => {
@@ -208,6 +212,9 @@ const STEP_MS = props.duel ? 1000 : 700;
 const begin = () => {
   sounds.unlock();
   const startIn = duel ? duel.room.value.started_at - duel.serverNow() : STEP_MS * 3;
+  // Both boxers bow to honour their teacher first (like the kun kru of Kun Khmer)
+  youRef.value?.act("salute");
+  cpuRef.value?.act("salute");
   const steps = ["3", "2", "1"];
   steps.forEach((step, i) => {
     const at = startIn - (steps.length - i) * STEP_MS;
@@ -808,7 +815,7 @@ const opponentTypingLabel = computed(() =>
   z-index: 5;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.4); // light, so the bow before the fight shows through
   color: var(--rien-blue);
   font-size: 88px;
   font-weight: 900;

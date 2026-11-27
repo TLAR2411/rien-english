@@ -29,21 +29,38 @@ const k = (at, pose = {}, ease = "smooth") => ({ at, pose, ease });
 
 const JAB = { shiftX: 5, hipX: 4, lean: 7, head: -2, front: { x: 21, y: 8 }, back: { x: -2, y: 2 } };
 const CROSS = { shiftX: 6, hipX: 6, lean: 12, front: { x: -9, y: 9 }, back: { x: 28, y: 14 }, backFoot: { x: 4, y: -3 } };
-const UPPERCUT_LOAD = { shiftX: 8, hipY: 6, lean: 3, front: { x: 4, y: 12 }, back: { x: -2, y: 2 } };
-const UPPERCUT = { shiftX: 11, hipX: 3, hipY: -3, lean: -3, head: -6, front: { x: 12, y: -18 } };
+
+// ── Kun Khmer (Khmer boxing) strikes: elbows and knees at close range, kicks from the hip ──
+
+/** Front elbow: the arm folds, the elbow swings across at head height, the body turns into it. */
+const ELBOW = { shiftX: 8, hipX: 5, lean: 14, head: -3, front: { x: -17, y: -3 }, back: { x: -3, y: 3 } };
+/** Back elbow: the same with the far arm, the back heel turns. */
+const ELBOW_BACK = { shiftX: 9, hipX: 6, lean: 16, front: { x: -8, y: 8 }, back: { x: -9, y: 1 }, backFoot: { x: 4, y: -3 } };
+/** Hands pull the other boxer's neck down (the clinch) … */
+const CLINCH = { shiftX: 6, hipX: 4, lean: 2, front: { x: 14, y: -4 }, back: { x: 20, y: -1 } };
+/** … and the knee drives up into the body. */
+const KNEE = {
+  ...CLINCH, shiftX: 8, hipX: 7, hipY: -2, lean: -6, front: { x: 13, y: 4 }, back: { x: 19, y: 6 },
+  frontFoot: { x: -1, y: -27 }, backFoot: { x: 2, y: -2 },
+};
+/** Push kick: the front foot pushes straight out at the belly, the body leans back. */
+const TEEP = { shiftX: 3, hipX: -4, lean: -16, head: 4, front: { x: -4, y: -2 }, back: { x: -2, y: 2 }, frontFoot: { x: 27, y: -58 } };
+const TEEP_LOAD = { hipX: -2, lean: -6, frontFoot: { x: 2, y: -30 } };
 
 // ── The final hit (the end of a fight with a winner) ──
 
 const CHARGE = { shiftX: -8, hipY: 9, lean: -4, head: 4, front: { x: -12, y: 10 }, back: { x: -10, y: 12 } };
-const BIG_LOAD = { shiftX: 16, hipY: 12, lean: 6, front: { x: 2, y: 16 }, back: { x: -2, y: 2 } };
-const BIG_UPPERCUT = {
-  shiftX: 20, lift: 10, hipX: 3, hipY: -6, lean: -10, head: -8,
-  front: { x: 10, y: -28 }, back: { x: -4, y: -2 }, frontFoot: { x: 4, y: -6 },
+const FLY_LOAD = { ...CLINCH, shiftX: 14, hipY: 12, lean: 8 };
+/** Flying knee: jump, both hands pull down, the knee goes up to the chin. */
+const FLYING_KNEE = {
+  shiftX: 20, lift: 22, hipX: 6, hipY: -8, lean: -4, head: -6,
+  front: { x: 14, y: 4 }, back: { x: 18, y: 6 }, frontFoot: { x: 1, y: -39 }, backFoot: { x: 4, y: -9 },
 };
 const stepped = (pose, shiftX) => ({ ...pose, shiftX });
 
 /**
- * The winner's ultimate: charge up, dash in with jab, cross, jab, then one big slow uppercut.
+ * The winner's ultimate, Kun Khmer style: charge up, front elbow, back elbow, a knee in the
+ * clinch, then one big slow flying knee.
  * `hits` = when each blow lands (part of `ms`); the last one is the knock-down.
  */
 export const ULTIMATE = {
@@ -54,36 +71,50 @@ export const ULTIMATE = {
     k(0),
     k(0.22, CHARGE, "out"),
     k(0.3, { ...CHARGE, hipY: 10 }),
-    k(0.36, stepped(JAB, 12), "out"),
+    k(0.36, stepped(ELBOW, 12), "out"),
     k(0.43, { shiftX: 12 }),
-    k(0.5, stepped(CROSS, 14), "out"),
-    k(0.57, { shiftX: 14 }),
-    k(0.64, stepped(JAB, 16), "out"),
-    k(0.74, BIG_LOAD),
-    k(0.8, BIG_UPPERCUT, "out"),
-    k(0.9, { ...BIG_UPPERCUT, shiftX: 18, lift: 4 }),
+    k(0.5, stepped(ELBOW_BACK, 14), "out"),
+    k(0.56, stepped(CLINCH, 14)),
+    k(0.64, stepped(KNEE, 16), "out"),
+    k(0.73, FLY_LOAD),
+    k(0.8, FLYING_KNEE, "out"),
+    k(0.9, { ...FLYING_KNEE, shiftX: 18, lift: 12 }),
     k(1),
   ],
 };
+
+/** Before the fight: a short bow with the gloves together, to honour the teacher (like the kun kru). */
+const BOW = { hipY: 6, lean: 20, head: 14, front: { x: -9, y: -7 }, back: { x: 2, y: -2 } };
+const BOW_UP = { lean: -2, head: -4, front: { x: -9, y: -9 }, back: { x: 2, y: -4 } };
+
 /** Short moves played over the guard. `ms` = how long, `face` = the face during the move. */
 export const MOVES = {
   jab: { ms: 260, face: "fierce", keys: [k(0), k(0.35, JAB, "out"), k(1)] },
   cross: { ms: 300, face: "fierce", keys: [k(0), k(0.4, CROSS, "out"), k(1)] },
+  elbow: { ms: 300, face: "fierce", keys: [k(0), k(0.4, ELBOW, "out"), k(1)] },
+  elbowBack: { ms: 320, face: "fierce", keys: [k(0), k(0.42, ELBOW_BACK, "out"), k(1)] },
+  knee: { ms: 420, face: "fierce", keys: [k(0), k(0.25, CLINCH, "out"), k(0.5, KNEE, "out"), k(0.7, CLINCH), k(1)] },
+  teep: { ms: 380, face: "fierce", keys: [k(0), k(0.25, TEEP_LOAD, "out"), k(0.45, TEEP, "out"), k(0.7, TEEP_LOAD), k(1)] },
   kick: {
     ms: 400,
     face: "fierce",
     keys: [
       k(0),
-      k(0.28, { shiftX: 2, hipX: -2, lean: -4, frontFoot: { x: 8, y: -34 }, front: { x: -3, y: -2 } }, "out"),
-      k(0.5, { shiftX: 4, hipX: -5, lean: -13, frontFoot: { x: 34, y: -62 }, back: { x: -2, y: 3 } }, "out"),
+      k(0.28, { shiftX: 2, hipX: -3, lean: -8, frontFoot: { x: 10, y: -44 }, front: { x: -12, y: 10 } }, "out"),
+      // Round kick to the head: the body leans far back and the arm on the kicking side swings down
+      k(0.5, { shiftX: 4, hipX: -6, lean: -22, head: 6, frontFoot: { x: 30, y: -80 }, front: { x: -30, y: 26 }, back: { x: -2, y: 3 } }, "out"),
       k(0.75, { shiftX: 2, frontFoot: { x: 8, y: -24 } }),
       k(1),
     ],
   },
+  // Super: elbow, elbow, then a knee in the clinch
   special: {
-    ms: 560,
+    ms: 640,
     face: "fierce",
-    keys: [k(0), k(0.14, JAB, "out"), k(0.24), k(0.4, CROSS, "out"), k(0.55, UPPERCUT_LOAD), k(0.72, UPPERCUT, "out"), k(1)],
+    keys: [
+      k(0), k(0.16, ELBOW, "out"), k(0.26), k(0.42, ELBOW_BACK, "out"),
+      k(0.56, CLINCH), k(0.74, KNEE, "out"), k(0.86, CLINCH), k(1),
+    ],
   },
   hit: {
     ms: 340,
@@ -94,7 +125,17 @@ export const MOVES = {
       k(1),
     ],
   },
+  salute: { ms: 2000, face: "normal", keys: [k(0), k(0.3, BOW), k(0.5, BOW), k(0.75, BOW_UP), k(0.85, BOW_UP), k(1)] },
   ultimate: ULTIMATE,
+};
+
+/**
+ * Which strike to show for each kind of hit of the game rules (the rules only know
+ * punch / kick / special). The boxer takes the next one in the list each time.
+ */
+export const STRIKES = {
+  punch: ["jab", "elbow", "cross", "elbowBack"],
+  kick: ["knee", "kick", "teep"],
 };
 
 /** Lying on the back, knees up (the end of a knock-out). */
@@ -215,7 +256,7 @@ const reach = (root, target, l1, l2, bend) => {
   const joint = { x: root.x + l1 * Math.cos(base + bend * open), y: root.y + l1 * Math.sin(base + bend * open) };
   const end = { x: root.x + dist * Math.cos(base), y: root.y + dist * Math.sin(base) };
 
-  return { root, joint, end, angle: angle(joint, end) };
+  return { root, joint, end, angle: angle(joint, end), upper: angle(root, joint) };
 };
 
 /** A foot on the floor stays flat; a lifted foot turns with the shin. */

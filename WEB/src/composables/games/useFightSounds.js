@@ -172,6 +172,8 @@ export function useFightSounds() {
       tone(880, 0.25, 0.12, "triangle", 0.05);
     },
     hurt: () => thump(220, 0.4, 0.12),
+    elbow: () => thump(240, 0.6, 0.12),
+    knee: () => thump(120, 0.75, 0.22),
     tick: () => tone(660, 0.1, 0.15),
     go: () => tone(990, 0.25, 0.2, "triangle"),
     cheer: () => crowd(0.7, 0.3),
