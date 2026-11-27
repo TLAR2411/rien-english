@@ -153,8 +153,7 @@ const superCombo = (by) => {
   bannerText.value = t("Super combo!");
   const landsAt = ultimate(by, 0, schedule, (target) => {
     target.value?.act("bigHit", true);
-    sounds.play.cheer();
-    sounds.play.cheer();
+    sounds.play.roar(0.5);
   });
   schedule(() => {
     finale.value = "";

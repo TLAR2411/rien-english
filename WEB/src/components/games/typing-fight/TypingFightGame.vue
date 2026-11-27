@@ -370,6 +370,14 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
         </form>
         <p v-if="joinError" class="choose__error" role="alert">{{ joinError }}</p>
       </template>
+
+      <!-- The crowd recording is CC BY 4.0: it must name the author and the licence -->
+      <p class="choose__credit">
+        {{ $t("Crowd sound") }}:
+        <a href="https://opengameart.org/content/free-crowd-cheering-sounds" target="_blank" rel="noopener">Gregor Quendel</a>
+        ({{ $t("shortened") }}),
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+      </p>
     </section>
 
     <!-- With a friend: the room (code, both players, Ready) -->
@@ -720,6 +728,17 @@ const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("
 
 .choose__start {
   inline-size: 100%;
+}
+
+.choose__credit {
+  color: var(--rien-grey);
+  font-size: 11px;
+  text-align: center;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
 }
 
 .choose--saving {

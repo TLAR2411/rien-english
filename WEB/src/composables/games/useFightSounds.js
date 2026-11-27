@@ -1,9 +1,17 @@
+import crowdCheerUrl from "@/assets/sounds/typing-fight/crowd-cheer.mp3";
+import crowdRoarUrl from "@/assets/sounds/typing-fight/crowd-roar.mp3";
+
 /**
- * Typing Fight sounds, made in code with the Web Audio API (no sound files to download).
+ * Typing Fight sounds. Hits, the bell and the countdown are made in code (Web Audio API).
+ * The crowd is a real recording: two short clips cut from "Free Crowd Cheering Sounds" by
+ * Gregor Quendel (CC BY 4.0, https://opengameart.org/content/free-crowd-cheering-sounds) —
+ * the credit is shown on the game's choose screen.
  * The browser only plays sound after a tap or key press, so the first sound waits for that.
  * Sound on / off is remembered on this device.
  */
 const STORAGE_KEY = "rien.typingFight.muted";
+const RECORDINGS = { cheer: crowdCheerUrl, roar: crowdRoarUrl };
+const CHEER_GAP_S = 0.45; // cheers closer together than this are skipped (fast typing)
 
 const readMuted = () => {
   try {
@@ -16,6 +24,8 @@ const readMuted = () => {
 export function useFightSounds() {
   const muted = ref(readMuted());
   let context = null;
+  const recordings = {}; // name → AudioBuffer when loaded (a Promise while loading)
+  let lastCheerAt = -1;
 
   watch(muted, (value) => {
     try {
@@ -30,6 +40,7 @@ export function useFightSounds() {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return null;
       context = new AudioContext();
+      loadRecordings(context);
     }
     if (context.state === "suspended") context.resume().catch(() => {});
     return context;
@@ -87,59 +98,30 @@ export function useFightSounds() {
     osc.stop(t + duration);
   };
 
-  /**
-   * People shouting together: noise shaped like an "aah" voice, plus a few "woo!" voices
-   * that slide up. Short = a cheer after a hit, long = the roar at the end.
-   */
-  const crowd = (duration, volume) => {
-    const a = audio();
-    if (!a || muted.value) return;
-    const t = a.currentTime;
-
-    const out = a.createGain();
-    out.gain.setValueAtTime(0.0001, t);
-    out.gain.exponentialRampToValueAtTime(volume, t + Math.min(0.25, duration * 0.3));
-    out.gain.setValueAtTime(volume, t + duration * 0.5);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    out.connect(a.destination);
-
-    const noise = a.createBufferSource();
-    noise.buffer = noiseBuffer(a, duration);
-    [
-      [700, 3, 1],
-      [1150, 4, 0.7],
-      [2600, 5, 0.35],
-    ].forEach(([freq, q, level]) => {
-      const band = a.createBiquadFilter();
-      const gain = a.createGain();
-      band.type = "bandpass";
-      band.Q.value = q;
-      band.frequency.setValueAtTime(freq * 0.9, t);
-      band.frequency.linearRampToValueAtTime(freq * 1.1, t + duration * 0.4);
-      gain.gain.value = level;
-      noise.connect(band).connect(gain).connect(out);
+  /** Download the crowd clips once (they load during the 3-2-1 countdown). */
+  const loadRecordings = (a) => {
+    Object.entries(RECORDINGS).forEach(([name, url]) => {
+      if (recordings[name]) return;
+      recordings[name] = fetch(url)
+        .then((response) => response.arrayBuffer())
+        .then((data) => a.decodeAudioData(data))
+        .then((buffer) => (recordings[name] = buffer))
+        .catch(() => (recordings[name] = null)); // no crowd sound; tried again next time
     });
-    noise.start(t);
+  };
 
-    for (let i = 0; i < 6; i++) {
-      const start = t + Math.random() * 0.15;
-      const freq = 260 + Math.random() * 260;
-      const osc = a.createOscillator();
-      const soft = a.createBiquadFilter();
-      const gain = a.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(freq, start);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.5, start + 0.25);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.2, start + duration * 0.8);
-      soft.type = "lowpass";
-      soft.frequency.value = 1400;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.04, start + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration * 0.85);
-      osc.connect(soft).connect(gain).connect(out);
-      osc.start(start);
-      osc.stop(t + duration);
-    }
+  /** Play a crowd clip, a little faster or slower each time so it never sounds the same. */
+  const recording = (name, volume) => {
+    const a = audio();
+    const buffer = recordings[name];
+    if (!a || muted.value || !(buffer instanceof AudioBuffer)) return;
+    const source = a.createBufferSource();
+    const gain = a.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    gain.gain.value = volume;
+    source.connect(gain).connect(a.destination);
+    source.start();
   };
 
   /** A rising "whoosh" while the winner powers up. */
@@ -176,8 +158,13 @@ export function useFightSounds() {
     knee: () => thump(120, 0.75, 0.22),
     tick: () => tone(660, 0.1, 0.15),
     go: () => tone(990, 0.25, 0.2, "triangle"),
-    cheer: () => crowd(0.7, 0.3),
-    roar: () => crowd(3, 0.5),
+    cheer: () => {
+      const now = context?.currentTime ?? 0;
+      if (lastCheerAt >= 0 && now - lastCheerAt < CHEER_GAP_S) return;
+      lastCheerAt = now;
+      recording("cheer", 0.5);
+    },
+    roar: (volume = 0.8) => recording("roar", volume),
     charge: () => charge(1.1),
     finalHit: () => {
       thump(90, 1, 0.6);
