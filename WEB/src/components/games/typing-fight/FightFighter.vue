@@ -8,6 +8,7 @@ import {
   HABITS,
   KO,
   MOVES,
+  STEPS,
   STRIKES,
   WIN_IN_MS,
   addPose,
@@ -27,8 +28,8 @@ import {
  * boxing shorts, bare feet with ankle wraps, armbands and a headband — parts in ./fighter/).
  * The body has joints (see fighterRig.js), so it moves like a person: bounces on the knees,
  * blinks, fights Kun Khmer style (jab, cross, elbows, knee in the clinch, push kick, round kick),
- * snaps back when hit (head or body), falls on a KO, jumps on a win. While waiting it does small
- * things now and then (steps in and out, a fake jab, lifts the knee, taps the gloves), and one move
+ * snaps back when hit (head or body), falls on a KO, jumps on a win. While waiting it keeps moving
+ * (mostly a step in or a step back; sometimes a fake jab, knee up, glove tap), and one move
  * blends into the next. The headband tails swing when the head moves fast.
  * - team: "blue" (the player) or "red" (the other side)
  * - mirror: face left instead of right
@@ -62,7 +63,9 @@ const SKIN_BACK = "#b07650"; // arm and leg on the far side, a little darker
 const SKIN_SHADE = "#a26a43"; // muscle lines
 const BLINK_EVERY_MS = 3600;
 const BLEND_MS = 110; // a cut move fades into the next one this fast
-const HABIT_GAP_MS = [1800, 4200]; // time between two small habits (random in this range)
+const HABIT_GAP_MS = [500, 1500]; // time between two small habits (random in this range)
+const AFTER_MOVE_MS = 400; // no habit this soon after a real move
+const STEP_CHANCE = 0.75; // most habits are a step in or a step back
 const TIRED_FADE_MS = 700;
 
 const colors = computed(() => TEAMS[props.team] ?? TEAMS.blue);
@@ -90,7 +93,7 @@ let carry = null; // { delta, start }: what was left of a cut move, fading out
 const strikeTurn = { punch: 0, kick: 0, hit: 0 };
 const randomGap = () => HABIT_GAP_MS[0] + Math.random() * (HABIT_GAP_MS[1] - HABIT_GAP_MS[0]);
 let nextHabitAt = clock() + randomGap();
-let lastHabit = null;
+let lastStep = null;
 let tiredLevel = 0;
 let lastNow = null;
 let koStart = null;
@@ -149,10 +152,14 @@ const cutMove = (now) => {
 
 /** A small habit while waiting (never the same one twice in a row). */
 const startHabit = (now) => {
-  const choices = HABITS.filter((name) => name !== lastHabit);
-  lastHabit = choices[Math.floor(Math.random() * choices.length)];
-  move = { name: lastHabit, start: now };
-  nextHabitAt = now + MOVES[lastHabit].ms + randomGap();
+  let name;
+  if (Math.random() < STEP_CHANCE) {
+    // Step in and step back take turns, like the rhythm of a real boxer
+    name = lastStep === STEPS[0] ? STEPS[1] : STEPS[0];
+    lastStep = name;
+  } else name = HABITS[Math.floor(Math.random() * HABITS.length)];
+  move = { name, start: now };
+  nextHabitAt = now + MOVES[name].ms + randomGap();
 };
 
 // The headband tails lag behind the head: a spring pushed by how fast the head moves
@@ -215,7 +222,7 @@ const act = (name, force = false) => {
   cutMove(now);
   move = { name: real, start: now };
   // No habit right after a real move
-  nextHabitAt = Math.max(nextHabitAt, now + MOVES[real].ms + HABIT_GAP_MS[0]);
+  nextHabitAt = Math.max(nextHabitAt, now + MOVES[real].ms + AFTER_MOVE_MS);
   if (real.startsWith("hit")) {
     flash.value = true;
     clearTimeout(flashTimer);

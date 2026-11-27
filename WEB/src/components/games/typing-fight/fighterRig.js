@@ -170,7 +170,9 @@ const KNEE_CHECK = { ms: 760, face: "normal", keys: [k(0), k(0.3, KNEE_UP, "out"
 const TAP = { front: { x: -6, y: -1 }, back: { x: 6, y: -2 } };
 const GLOVE_TAP = { ms: 560, face: "normal", keys: [k(0), k(0.25, TAP, "out"), k(0.42, { front: { x: -2 }, back: { x: 2 } }), k(0.62, TAP, "out"), k(1)] };
 
-export const HABITS = ["stepIn", "stepBack", "feint", "kneeCheck", "gloveTap", "stepBack", "stepIn"];
+/** Footwork (most of the habits: a boxer keeps moving his feet) and the other small habits. */
+export const STEPS = ["stepIn", "stepBack"];
+export const HABITS = ["feint", "kneeCheck", "gloveTap"];
 
 /** Short moves played over the guard. `ms` = how long, `face` = the face during the move. */
 export const MOVES = {
