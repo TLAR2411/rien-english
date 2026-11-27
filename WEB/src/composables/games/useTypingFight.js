@@ -9,11 +9,12 @@
  * - Word typed right → attack: punch, or kick for long words (7+ letters).
  *   Damage = 4 + word length, at most 15.
  * - Wrong letter → the one who typed it is hit (−3 HP) and must type the right letter.
- * - 3 words in a row without a wrong letter → a super combo (double damage), and the other side is
- *   stunned for `stunMs`: the computer's moves wait (its clock stops) and then go on; a stunned
- *   friend cannot type (their own browser stops the keys; the server gives no damage meanwhile).
+ * - 3 words in a row without a wrong letter → a super combo (double damage): my ultimate.
  * - Against the computer: 3 wrong letters in a row (no right letter between) → the computer's
- *   ultimate: double the damage of its word, and the student is stunned (keys do nothing meanwhile).
+ *   ultimate: double the damage of its word.
+ * - An ultimate pauses the fight for both sides for `ultimateMs` (the round clock keeps going): my keys
+ *   do nothing and my next word is hidden, the computer's moves wait. With a friend each browser stops
+ *   its own typing, and the server gives no damage for a word finished during the pause.
  * - The words come in the server's order (from the start again when all are typed).
  */
 export const FIGHT = {
@@ -22,7 +23,7 @@ export const FIGHT = {
   kickLetters: 7,
   maxDamage: 15,
   combo: 3,
-  stunMs: 2800, // TypingFightReplay::STUN_MS on the server
+  ultimateMs: 2800, // TypingFightReplay::ULTIMATE_MS on the server
   wrongInRow: 3, // TypingFightReplay::WRONG_IN_ROW
 };
 
@@ -43,8 +44,9 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   const phase = ref("ready"); // ready → play → over (friend mode: play → wait for the server)
   const secondsLeft = ref(0);
 
-  const you = reactive({ hp: FIGHT.maxHp, word: null, index: 0, letter: 0, wrong: false, clean: 0, stunned: false });
-  const cpu = reactive({ hp: FIGHT.maxHp, word: null, letter: 0, stunned: false });
+  // wait: "" | "stunned" (hit by an ultimate) | "ultimate" (doing one) — the page shows it
+  const you = reactive({ hp: FIGHT.maxHp, word: null, index: 0, letter: 0, wrong: false, clean: 0, wait: "" });
+  const cpu = reactive({ hp: FIGHT.maxHp, word: null, letter: 0, wait: "" });
   const stats = { words: 0, good: 0, mistakes: 0, missed: new Map() };
 
   // Every key typed: [ms after the round started, letter] — sent to the server at the end
@@ -60,11 +62,11 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   let roundMs = 0;
   let clock = null;
 
-  // Stuns by a super combo: until when (ms on the round clock); the computer's moves are pushed back `cpuDelay` ms
-  let youStunnedUntil = 0;
-  let cpuStunnedUntil = 0;
+  // Ultimates pause the fight: until when (ms on the round clock); the computer's moves are pushed back `cpuDelay` ms
+  let youPausedUntil = 0;
+  let cpuPausedUntil = 0;
   let cpuDelay = 0;
-  const stunTimers = new Map();
+  const waitTimers = new Map();
 
   const now = () => Math.round(performance.now() - startedAt);
 
@@ -88,22 +90,24 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
 
   const isOver = () => you.hp <= 0 || cpu.hp <= 0;
 
-  /** Show `side` as stunned for `ms` (the page dims the word / shows "stunned"). */
-  const showStunned = (side, ms) => {
-    side.stunned = true;
-    clearTimeout(stunTimers.get(side));
-    stunTimers.set(side, setTimeout(() => (side.stunned = false), ms));
+  /** Show what `side` waits for ("stunned" / "ultimate") for `ms`. */
+  const showWait = (side, wait, ms) => {
+    side.wait = wait;
+    clearTimeout(waitTimers.get(side));
+    waitTimers.set(side, setTimeout(() => (side.wait = ""), ms));
   };
 
   /**
-   * My super combo landed at `at` ms: the other side is stunned. The computer's clock stops (a stun during
-   * a stun only makes it longer) — the same as TypingFightReplay::stun() on the server.
+   * An ultimate at `at` ms (`by` "you" | "cpu") pauses the fight for both. The computer's clock stops
+   * (a pause during a pause only makes it longer) — the same as TypingFightReplay::pause() on the server.
    */
-  const stunOpponent = (at) => {
-    const until = at + FIGHT.stunMs;
-    if (!friend) cpuDelay += until - Math.max(cpuStunnedUntil, at);
-    cpuStunnedUntil = until;
-    showStunned(cpu, until - at);
+  const pauseFight = (at, by) => {
+    const until = at + FIGHT.ultimateMs;
+    if (!friend) cpuDelay += until - Math.max(cpuPausedUntil, at);
+    cpuPausedUntil = until;
+    youPausedUntil = until;
+    showWait(you, by === "you" ? "ultimate" : "stunned", FIGHT.ultimateMs);
+    showWait(cpu, by === "cpu" ? "ultimate" : "stunned", FIGHT.ultimateMs);
   };
 
   /**
@@ -117,10 +121,10 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     wordIndex = 0;
     cpuIndex = 0;
     keys = [];
-    Object.assign(you, { hp: FIGHT.maxHp, clean: 0, stunned: false });
-    Object.assign(cpu, { hp: FIGHT.maxHp, stunned: false });
-    youStunnedUntil = 0;
-    cpuStunnedUntil = 0;
+    Object.assign(you, { hp: FIGHT.maxHp, clean: 0, wait: "" });
+    Object.assign(cpu, { hp: FIGHT.maxHp, wait: "" });
+    youPausedUntil = 0;
+    cpuPausedUntil = 0;
     cpuDelay = 0;
     wrongInRow = 0;
     Object.assign(stats, { words: 0, good: 0, mistakes: 0, missed: new Map() });
@@ -146,7 +150,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     if (phase.value !== "play" || !you.word) return;
     const ms = now();
     if (ms >= roundMs) return friend ? undefined : end(false);
-    if (ms < youStunnedUntil) return; // stunned by an ultimate: keys do nothing
+    if (ms < youPausedUntil) return; // an ultimate is on: keys do nothing
     keys.push([ms, letter]);
     wordKeys.push([ms, letter]);
     const word = you.word.word;
@@ -177,7 +181,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     wrongInRow = 0;
     const damage = damageFor(cpu.word.word) * 2;
     hurt(you, damage);
-    stunYou(ms);
+    pauseFight(ms, "cpu");
     onHit({ by: "cpu", move: "special", damage, reason: "mistakes" });
   };
 
@@ -191,7 +195,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
       damage *= 2;
       move = "special";
       you.clean = 0;
-      stunOpponent(ms);
+      pauseFight(ms, "you");
     }
     hurt(cpu, damage);
     onHit({ by: "you", move, damage });
@@ -244,7 +248,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   /** Stop without a result (the player left). */
   function stop() {
     clearInterval(clock);
-    stunTimers.forEach(clearTimeout);
+    waitTimers.forEach(clearTimeout);
     phase.value = "ready";
   }
 
@@ -253,14 +257,11 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   /** ms since the round started (the computer player plays its moves on this clock). */
   const elapsed = () => (phase.value === "play" ? now() : 0);
 
-  /** How far the computer's moves are pushed back by stuns (ms). */
+  /** How far the computer's moves are pushed back by ultimates (ms). */
   const computerDelay = () => cpuDelay;
 
-  /** An ultimate hit me (my friend's super combo, or the computer's): I cannot type for a moment. */
-  function stunYou(at = now()) {
-    youStunnedUntil = at + FIGHT.stunMs;
-    showStunned(you, FIGHT.stunMs);
-  }
+  /** Friend mode: my friend's super combo (their ultimate) pauses the fight. */
+  const friendUltimate = () => pauseFight(now(), "cpu");
 
   /**
    * Friend mode: health from the server. The wrong letters of the word being typed are not on
@@ -279,6 +280,6 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   };
 
   return {
-    phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop, elapsed, computerDelay, stunYou, syncHp, setOpponent,
+    phase, secondsLeft, you, cpu, start, type, cpuLetter, cpuMistake, stop, elapsed, computerDelay, friendUltimate, syncHp, setOpponent,
   };
 }

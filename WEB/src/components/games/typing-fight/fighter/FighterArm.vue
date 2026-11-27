@@ -1,8 +1,8 @@
 <script setup>
-import { along } from "@/components/games/typing-fight/fighterRig";
+import { MUSCLES, along, limbShape } from "@/components/games/typing-fight/fighterRig";
 
 /**
- * One arm of a Typing Fight boxer: upper arm and forearm (thicker at the top), a white armband
+ * One arm of a Typing Fight boxer: muscled upper arm (shoulder, biceps) and forearm, a white armband
  * with two hanging tails (prathap dai), a hand wrap and the boxing glove.
  * arm = an arm of buildFrame() (root = shoulder, joint = elbow, end = wrist).
  */
@@ -16,8 +16,8 @@ const props = defineProps({
 const INK = "#1d1d1f";
 const xy = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
 
-const upper = computed(() => `M${xy(props.arm.root)} L${xy(props.arm.joint)}`);
-const fore = computed(() => `M${xy(props.arm.joint)} L${xy(props.arm.end)}`);
+const upper = computed(() => limbShape(props.arm.root, props.arm.joint, MUSCLES.upperArm));
+const fore = computed(() => limbShape(props.arm.joint, props.arm.end, MUSCLES.foreArm));
 const bandAt = computed(() => along(props.arm.root, props.arm.joint, 0.3));
 const band = computed(() => `translate(${xy(bandAt.value)}) rotate(${props.arm.upper.toFixed(1)})`);
 // The tails always hang down, whatever the arm does
@@ -31,10 +31,9 @@ const glovePlace = computed(() => `translate(${xy(props.arm.end)}) rotate(${prop
 
 <template>
   <g>
-    <path :d="upper" :stroke="INK" stroke-width="12.4" />
-    <path :d="fore" :stroke="INK" stroke-width="10.6" />
-    <path :d="upper" :stroke="skin" stroke-width="8.8" />
-    <path :d="fore" :stroke="skin" stroke-width="7" />
+    <!-- Forearm first, the upper arm over it at the elbow -->
+    <path :d="fore" :fill="skin" :stroke="INK" stroke-width="1.8" />
+    <path :d="upper" :fill="skin" :stroke="INK" stroke-width="1.8" />
 
     <!-- Armband with tails -->
     <path :d="tails" fill="none" :stroke="INK" stroke-width="2.8" />

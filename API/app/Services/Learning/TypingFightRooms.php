@@ -19,8 +19,9 @@ use Throwable;
  * - each finished word is sent with its keys; Laravel checks it, works out the damage
  *   (same rules as against the computer, TypingFightReplay) and changes the health of both
  *   players under a row lock, so two words at the same time never mix
- * - a super combo (3 clean words) stuns the other player for TypingFightReplay::STUN_MS: their
- *   browser stops their typing, and a word they finish while stunned does no damage
+ * - a super combo (3 clean words) is an ultimate: it pauses the fight for both players for
+ *   TypingFightReplay::ULTIMATE_MS — their browsers stop the typing, and a word finished during the
+ *   pause does no damage
  * - knock-out, time up (more health wins) or a player gone for 15 seconds ends the fight;
  *   the result is saved for both players (typing_fight_games, mode friend) and counts for the streak
  * Every change is sent to both players at once through Reverb (FightRoomUpdated). If Reverb is
@@ -33,6 +34,9 @@ class TypingFightRooms
     public const COUNTDOWN_MS = 3000;
 
     public const AWAY_MS = 15000;
+
+    /** A word that reaches the server this little before the pause ends still counts (slow internet). */
+    public const PAUSE_GRACE_MS = 300;
 
     public function __construct(private readonly TypingFight $game) {}
 
@@ -165,16 +169,17 @@ class TypingFightRooms
             // Same rules as against the computer (TypingFightReplay)
             $damage = TypingFightReplay::damageFor($word);
             $move = strlen($word) >= 7 ? 'kick' : 'punch';
-            $stunned = $now < ($me['stunned_until'] ?? 0);
-            if ($stunned) {
-                $damage = 0; // finished while stunned (typed before the browser knew): no hit, no combo
+            $paused = $now + self::PAUSE_GRACE_MS < ($me['paused_until'] ?? 0);
+            if ($paused) {
+                $damage = 0; // finished during an ultimate (typed before the browser knew): no hit, no combo
             } else {
                 $me['clean'] = $mistakes === 0 ? $me['clean'] + 1 : 0;
                 if ($me['clean'] >= TypingFightReplay::COMBO) {
                     $damage *= 2;
                     $move = 'special';
                     $me['clean'] = 0;
-                    $state[$other]['stunned_until'] = $now + TypingFightReplay::STUN_MS;
+                    $me['paused_until'] = $now + TypingFightReplay::ULTIMATE_MS;
+                    $state[$other]['paused_until'] = $now + TypingFightReplay::ULTIMATE_MS;
                 }
             }
 
@@ -458,7 +463,7 @@ class TypingFightRooms
             'missed' => [],    // words with a wrong letter (to learn)
             'seen_at' => null, // ms: the last sign of life
             'last_word_at' => null,
-            'stunned_until' => 0, // ms: hit by a super combo, cannot hurt the other player until then
+            'paused_until' => 0, // ms: an ultimate is on until then — a word finished meanwhile does no damage
         ];
     }
 

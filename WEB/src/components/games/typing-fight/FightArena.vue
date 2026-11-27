@@ -252,9 +252,9 @@ if (duel) {
       // The friend finished a word: their wrong letters hit themselves, their word hits me
       if (hit && hit.seq > seenHit && hit.by !== duel.me.value?.id && fight.phase.value !== "ready") {
         if (hit.mistakes) onHit({ by: "you", move: "punch", damage: hit.mistakes * FIGHT.missDamage, small: true });
-        // damage 0 = typed while stunned by my super combo: no hit
+        // damage 0 = finished during an ultimate: no hit
         if (hit.damage > 0) later(() => onHit({ by: "cpu", move: hit.move, damage: hit.damage }), hit.mistakes ? 260 : 0);
-        if (hit.move === "special") fight.stunYou(); // my friend's super combo: I cannot type for a moment
+        if (hit.move === "special") fight.friendUltimate(); // my friend's super combo pauses the fight
         fight.setOpponent(duel.opponent.value?.word ?? 0, 0);
       }
       if (hit) seenHit = Math.max(seenHit, hit.seq);
@@ -400,7 +400,7 @@ const opponentTypingLabel = computed(() =>
       </div>
     </div>
     <p class="cpu-typing" aria-hidden="true">
-      <span v-if="fight.cpu.stunned" class="cpu-typing__stunned">{{ $t("Stunned!") }}</span>
+      <span v-if="fight.cpu.wait" class="cpu-typing__wait">{{ fight.cpu.wait === "ultimate" ? $t("Ultimate!") : $t("Stunned!") }}</span>
       <template v-else>
         <span>{{ opponentTypingLabel }}</span>
         <span class="cpu-typing__word"><b>{{ cpuTyped }}</b>{{ cpuLeft }}</span>
@@ -425,7 +425,7 @@ const opponentTypingLabel = computed(() =>
           :class="{ 'ring__fighter--power': finale === 'charge' && powerSide === 'you' }"
           :ko="koSide === 'you'"
           :win="winSide === 'you'"
-          :dizzy="fight.you.stunned"
+          :dizzy="fight.you.wait === 'stunned'"
         />
         <FightFighter
           ref="cpuRef"
@@ -435,7 +435,7 @@ const opponentTypingLabel = computed(() =>
           :class="{ 'ring__fighter--power': finale === 'charge' && powerSide === 'cpu' }"
           :ko="koSide === 'cpu'"
           :win="winSide === 'cpu'"
-          :dizzy="fight.cpu.stunned"
+          :dizzy="fight.cpu.wait === 'stunned'"
         />
         <template v-for="effect in effects" :key="effect.id">
           <div
@@ -471,8 +471,11 @@ const opponentTypingLabel = computed(() =>
     </div>
 
     <!-- The word to type -->
-    <div class="target" :class="{ 'target--stunned': fight.you.stunned }">
-      <p v-if="fight.you.stunned" class="target__stunned" role="status">{{ $t("Stunned! Wait a moment...") }}</p>
+    <!-- During an ultimate: hit by it → the word waits (dimmed); doing it → the next word shows after it -->
+    <div class="target" :class="fight.you.wait && `target--${fight.you.wait}`">
+      <p v-if="fight.you.wait" class="target__wait" :class="`target__wait--${fight.you.wait}`" role="status">
+        {{ fight.you.wait === "ultimate" ? $t("Ultimate! The next word comes after it.") : $t("Stunned! Wait a moment...") }}
+      </p>
       <p class="target__word" :aria-label="fight.you.word?.word">
         <span
           v-for="(letter, i) in letters"
@@ -659,7 +662,7 @@ const opponentTypingLabel = computed(() =>
   font-size: 12px;
 }
 
-.cpu-typing__stunned {
+.cpu-typing__wait {
   color: var(--rien-amber);
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -772,7 +775,7 @@ const opponentTypingLabel = computed(() =>
   animation: power-glow 0.35s ease-in-out infinite alternate;
 }
 
-// High up, so the stunned boxer's dizzy stars stay in sight
+// High up, so it does not cover the boxers' heads
 .finale-banner {
   position: absolute;
   margin: 0;
@@ -942,22 +945,34 @@ const opponentTypingLabel = computed(() =>
   gap: 2px;
   padding-block: 18px 14px;
 
-  // Hit by the friend's super combo: the word waits
-  &--stunned > :not(.target__stunned) {
+  &--stunned > :not(.target__wait) {
     opacity: 0.3;
+  }
+
+  &--ultimate > :not(.target__wait) {
+    visibility: hidden;
   }
 }
 
-.target__stunned {
+.target__wait {
   position: absolute;
   inset-block-start: 4px;
   z-index: 1;
   padding: 2px 12px;
   border-radius: 999px;
-  background: var(--rien-red-soft);
-  color: var(--rien-red-text);
   font-size: 13px;
   font-weight: 700;
+
+  &--stunned {
+    background: var(--rien-red-soft);
+    color: var(--rien-red-text);
+  }
+
+  &--ultimate {
+    inset-block-start: 40%;
+    background: #fff7e0;
+    color: #92600a;
+  }
 }
 
 .target__word {

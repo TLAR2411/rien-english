@@ -331,26 +331,98 @@ export const buildFrame = (pose) => {
   };
 };
 
-/** "x,y x,y x,y" for an SVG polyline through a limb. */
-export const limbPoints = ({ root, joint, end }) =>
-  [root, joint, end].map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-
 /** A point part of the way from a to b (for the shorts leg on the thigh). */
 export const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
-const SHORTS = { length: 15, top: 7, hem: 9.6 }; // under the loose shorts: shows only when the thigh swings out
+// ── Shapes for the drawing ──
+
+const xy = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
 
 /**
- * One leg of the boxing shorts, on the thigh so it moves with the leg (it shows in a kick or a knee;
- * standing, the loose shorts cover it). `points` for an SVG polygon.
+ * A muscle shape from a to b (an arm or leg bone): `widths` = [[t 0–1, half width on the left side,
+ * on the right side], …] along the bone, so a biceps or a calf can bulge. Round at both ends.
+ * Gives the SVG path.
  */
-export const shortsLeg = ({ root, joint }) => {
-  const long = Math.hypot(joint.x - root.x, joint.y - root.y) || 1;
-  const d = { x: (joint.x - root.x) / long, y: (joint.y - root.y) / long };
+export const limbShape = (a, b, widths) => {
+  const long = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const d = { x: (b.x - a.x) / long, y: (b.y - a.y) / long };
   const n = { x: -d.y, y: d.x };
-  const on = (t, w) => ({ x: root.x + d.x * t + n.x * w, y: root.y + d.y * t + n.y * w });
-  const pt = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-  const { length, top, hem } = SHORTS;
+  const on = (t, w) => ({ x: a.x + d.x * t * long + n.x * w, y: a.y + d.y * t * long + n.y * w });
+  const left = widths.map(([t, w]) => on(t, w));
+  const right = widths.map(([t, , w]) => on(t, -w)).reverse();
+  const endW = widths.at(-1)[2];
+  const startW = widths[0][1];
+  // Smooth sides: a curve through the middle of each pair of points
+  const side = (pts) =>
+    pts
+      .slice(1, -1)
+      .map((p, i) => `Q${xy(p)} ${xy({ x: (p.x + pts[i + 2].x) / 2, y: (p.y + pts[i + 2].y) / 2 })}`)
+      .join(" ") + ` L${xy(pts.at(-1))}`;
 
-  return { points: [on(0, top), on(length, hem), on(length, -hem), on(0, -top)].map(pt).join(" ") };
+  return [
+    `M${xy(left[0])}`,
+    side(left),
+    `A${endW.toFixed(1)} ${endW.toFixed(1)} 0 0 0 ${xy(right[0])}`,
+    side(right),
+    `A${startW.toFixed(1)} ${startW.toFixed(1)} 0 0 0 ${xy(left[0])}`,
+    "Z",
+  ].join(" ");
+};
+
+/** Muscle widths (left side, right side): shoulder and biceps, forearm, thigh, calf. */
+export const MUSCLES = {
+  upperArm: [[0, 7, 7], [0.38, 7.6, 7.2], [1, 5, 5]],
+  foreArm: [[0, 5.4, 5.4], [0.3, 5.9, 5.6], [1, 3.9, 3.9]],
+  thigh: [[0, 8.6, 8.6], [0.32, 9, 9.4], [1, 6, 6]],
+  shin: [[0, 5.6, 5.6], [0.3, 7.4, 5.6], [1, 4, 4]],
+};
+
+/** Smallest shape around some points (convex hull), for the loose shorts. */
+const hull = (points) => {
+  const pts = [...points].sort((p, q) => p.x - q.x || p.y - q.y);
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list) => {
+    const out = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out.at(-2), out.at(-1), p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+
+  return [...half(pts), ...half([...pts].reverse())];
+};
+
+const SHORTS = { waist: 13, waistY: -10, length: 18, hem: 11 };
+
+/**
+ * The loose boxing shorts, rebuilt every frame from the waist and both thighs, so the legs always
+ * come out of them in the right place (standing, kicking, kneeing, lying down).
+ * Gives `outline` (SVG polygon points).
+ */
+export const shortsShape = (frame) => {
+  const turn = rad(frame.lean * 0.3);
+  const waist = (x, y) => ({
+    x: frame.hip.x + x * Math.cos(turn) - y * Math.sin(turn),
+    y: frame.hip.y + x * Math.sin(turn) + y * Math.cos(turn),
+  });
+  const hem = ({ root, joint }) => {
+    const long = Math.hypot(joint.x - root.x, joint.y - root.y) || 1;
+    const d = { x: (joint.x - root.x) / long, y: (joint.y - root.y) / long };
+    const at = (w) => ({ x: root.x + d.x * SHORTS.length - d.y * w, y: root.y + d.y * SHORTS.length + d.x * w });
+
+    return [at(SHORTS.hem), at(-SHORTS.hem)];
+  };
+  const [frontA, frontB] = hem(frame.legFront);
+  const [backA, backB] = hem(frame.legBack);
+  const outline = hull([
+    waist(-SHORTS.waist, SHORTS.waistY),
+    waist(SHORTS.waist, SHORTS.waistY),
+    frontA,
+    frontB,
+    backA,
+    backB,
+  ]);
+  return { outline: outline.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ") };
 };

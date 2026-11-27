@@ -256,7 +256,12 @@ class TypingFightTest extends TestCase
     public function test_typing_well_wins_by_knock_out_and_the_server_works_out_the_score(): void
     {
         $game = $this->game(['cat']);
-        $keys = $this->typed(array_fill(0, 12, 'cat'));
+        // 4 × (3 clean words = a super punch, then wait while its ultimate pauses the fight)
+        $keys = [];
+        foreach (range(0, 3) as $round) {
+            $keys = [...$keys, ...$this->typed(['cat', 'cat', 'cat'], 1000 + $round * 4000)];
+        }
+        $this->travel(20)->seconds(); // the keys are not later than the time that really passed
 
         // Extra numbers from the browser are ignored: the server works them out
         $this->postJson(self::URL."/{$game->id}/finish", ['keys' => $keys, 'wpm' => 999, 'result' => 'win'])

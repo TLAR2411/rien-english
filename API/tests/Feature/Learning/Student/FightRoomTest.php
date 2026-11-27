@@ -182,7 +182,7 @@ class FightRoomTest extends TestCase
             ->assertJsonPath('data.last_hit.damage', 7);
     }
 
-    public function test_a_super_combo_stuns_the_friend(): void
+    public function test_a_super_combo_pauses_the_fight_for_both(): void
     {
         $room = $this->fight(['cat']);
         foreach ([0, 1, 2] as $i) {
@@ -196,8 +196,13 @@ class FightRoomTest extends TestCase
             ->assertJsonPath('data.players.host.hp', 100)
             ->assertJsonPath('data.last_hit.damage', 0);
 
-        // After the stun the friend hits again
-        $this->travel(2)->seconds();
+        // The one who did the ultimate waits too: a word finished during it does no damage
+        $this->word($room, $this->host, 3, $this->keysFor('cat'))
+            ->assertOk()
+            ->assertJsonPath('data.last_hit.damage', 0);
+
+        // After the pause the friend hits again
+        $this->travel(1)->seconds();
         $this->word($room, $this->friend, 1, $this->keysFor('cat'))
             ->assertOk()
             ->assertJsonPath('data.players.host.hp', 93);
@@ -242,6 +247,9 @@ class FightRoomTest extends TestCase
         // 7, 7, 14 (super punch) … the 12th word knocks the friend out
         for ($i = 0; $i < 12; $i++) {
             $response = $this->word($room, $this->host, $i, $this->keysFor('cat'))->assertOk();
+            if ($i % 3 === 2) {
+                $this->travel(2)->seconds(); // wait while the super punch's ultimate pauses the fight
+            }
         }
 
         $response->assertJsonPath('data.status', 'finished')

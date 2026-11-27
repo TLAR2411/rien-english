@@ -11,10 +11,11 @@ namespace App\Services\Learning;
  * - Both fighters start with 100 HP. HP 0 = knock-out; when time is up, more HP wins.
  * - Word typed right → damage = 4 + word length (at most 15).
  * - Wrong letter → the one who typed it loses 3 HP and must type the right letter.
- * - 3 words in a row without a wrong letter → double damage (super combo), and the other side is
- *   stunned for STUN_MS: the computer's moves wait (its clock stops) and then go on.
+ * - 3 words in a row without a wrong letter → double damage (super combo): the student's ultimate.
  * - 3 wrong letters in a row (no right letter between) → the computer's ultimate: the student loses
- *   double the damage of the computer's word and is stunned for STUN_MS (keys typed then do nothing).
+ *   double the damage of the computer's word.
+ * - An ultimate pauses the fight for both sides for ULTIMATE_MS (the round clock keeps going):
+ *   the student's keys typed then do nothing, and the computer's moves wait (its clock stops).
  * The same rules are in WEB/src/composables/games/useTypingFight.js (to show the fight live).
  */
 class TypingFightReplay
@@ -27,8 +28,8 @@ class TypingFightReplay
 
     public const COMBO = 3;
 
-    /** How long a super combo stuns the other side (the ultimate on screen, until the flying knee lands). */
-    public const STUN_MS = 2800;
+    /** How long an ultimate pauses the fight (on screen: until the flying knee lands). */
+    public const ULTIMATE_MS = 2800;
 
     /** Wrong letters in a row that give the computer its ultimate. */
     public const WRONG_IN_ROW = 3;
@@ -39,16 +40,16 @@ class TypingFightReplay
     }
 
     /**
-     * A stun starts at $at. The stunned side's clock stops until $at + STUN_MS (a stun during a stun
-     * only makes it longer). Gives back [stunned until, how far its moves are now pushed back].
+     * An ultimate at $at: the computer's clock stops until $at + ULTIMATE_MS (a pause during a pause
+     * only makes it longer). Gives back [paused until, how far its moves are now pushed back].
      *
      * @return array{0: int, 1: int}
      */
-    public static function stun(int $at, int $stunnedUntil, int $delay): array
+    public static function pause(int $at, int $pausedUntil, int $delay): array
     {
-        $until = $at + self::STUN_MS;
+        $until = $at + self::ULTIMATE_MS;
 
-        return [$until, $delay + $until - max($stunnedUntil, $at)];
+        return [$until, $delay + $until - max($pausedUntil, $at)];
     }
 
     /**
@@ -70,17 +71,17 @@ class TypingFightReplay
         $wordMistakes = 0;
         $clean = 0;
         $wrongInRow = 0;
-        $youStunnedUntil = 0;
+        $youPausedUntil = 0;
         $wordStart = null;
         $stats = ['words_typed' => 0, 'letters_right' => 0, 'mistakes' => 0];
         $missed = [];
         $finishedWords = []; // [first key ms, last key ms, letters] of every word typed to the end
 
-        // The computer: a stun pushes its moves back ($cpuDelay ms)
+        // The computer: an ultimate pushes its moves back ($cpuDelay ms)
         $cpuIndex = 0;
         $cpuLetter = 0;
         $cpuDelay = 0;
-        $cpuStunnedUntil = 0;
+        $cpuPausedUntil = 0;
 
         // Both lists in time order (the same time keeps the order sent)
         $keys = $this->byTime($keys);
@@ -105,8 +106,8 @@ class TypingFightReplay
             }
 
             if ($who === 'key') {
-                if ($ms < $youStunnedUntil) {
-                    continue; // stunned by the computer's ultimate: the key does nothing
+                if ($ms < $youPausedUntil) {
+                    continue; // an ultimate is on: the key does nothing
                 }
                 $word = $words[$wordIndex % count($words)];
                 $wordStart ??= $ms;
@@ -121,7 +122,8 @@ class TypingFightReplay
                         if ($clean >= self::COMBO) {
                             $damage *= 2;
                             $clean = 0;
-                            [$cpuStunnedUntil, $cpuDelay] = self::stun($ms, $cpuStunnedUntil, $cpuDelay);
+                            [$cpuPausedUntil, $cpuDelay] = self::pause($ms, $cpuPausedUntil, $cpuDelay);
+                            $youPausedUntil = $ms + self::ULTIMATE_MS;
                         }
                         $cpu -= $damage;
                         $finishedWords[] = [$wordStart, $ms, strlen($word)];
@@ -139,7 +141,8 @@ class TypingFightReplay
                     if (++$wrongInRow >= self::WRONG_IN_ROW) {
                         $you -= 2 * self::damageFor($cpuWords[$cpuIndex % count($cpuWords)]);
                         $wrongInRow = 0;
-                        $youStunnedUntil = $ms + self::STUN_MS;
+                        $youPausedUntil = $ms + self::ULTIMATE_MS;
+                        [$cpuPausedUntil, $cpuDelay] = self::pause($ms, $cpuPausedUntil, $cpuDelay);
                     }
                 }
             } elseif ($value === 1) {

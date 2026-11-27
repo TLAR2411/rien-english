@@ -6,10 +6,10 @@ use App\Services\Learning\TypingFightReplay;
 use Tests\TestCase;
 
 /**
- * Typing Fight — a super combo (3 words in a row with no wrong letter) stuns the computer:
- * its moves wait for TypingFightReplay::STUN_MS, then go on. 3 wrong letters in a row give the
- * computer its ultimate: double damage and the student is stunned (the judge replays it the same
- * way as the browser shows it).
+ * Typing Fight ultimates: a super combo (3 words in a row with no wrong letter) is the student's,
+ * 3 wrong letters in a row give the computer its own (double damage). An ultimate pauses the fight
+ * for both for TypingFightReplay::ULTIMATE_MS: the computer's moves wait, the student's keys do
+ * nothing (the judge replays it the same way as the browser shows it).
  */
 class TypingFightStunTest extends TestCase
 {
@@ -51,15 +51,15 @@ class TypingFightStunTest extends TestCase
         $this->assertSame(94, $result['hp_left']);
     }
 
-    public function test_a_stun_during_a_stun_only_makes_it_longer(): void
+    public function test_a_pause_during_a_pause_only_makes_it_longer(): void
     {
         // First stun at 1000 → until 3800, moves pushed back 2800 ms
-        [$until, $delay] = TypingFightReplay::stun(1000, 0, 0);
-        $this->assertSame([1000 + TypingFightReplay::STUN_MS, TypingFightReplay::STUN_MS], [$until, $delay]);
+        [$until, $delay] = TypingFightReplay::pause(1000, 0, 0);
+        $this->assertSame([1000 + TypingFightReplay::ULTIMATE_MS, TypingFightReplay::ULTIMATE_MS], [$until, $delay]);
 
         // Second stun at 3000 (still stunned) → until 5800, pushed back 2000 ms more
-        [$until, $delay] = TypingFightReplay::stun(3000, $until, $delay);
-        $this->assertSame([3000 + TypingFightReplay::STUN_MS, TypingFightReplay::STUN_MS + 2000], [$until, $delay]);
+        [$until, $delay] = TypingFightReplay::pause(3000, $until, $delay);
+        $this->assertSame([3000 + TypingFightReplay::ULTIMATE_MS, TypingFightReplay::ULTIMATE_MS + 2000], [$until, $delay]);
     }
 
     public function test_three_wrong_letters_in_a_row_give_the_computer_its_ultimate(): void
@@ -96,5 +96,26 @@ class TypingFightStunTest extends TestCase
         $result = app(TypingFightReplay::class)->run(['cat'], ['dog'], [], $keys, 10000);
 
         $this->assertSame(100 - 12, $result['hp_left']);
+    }
+
+    public function test_the_student_cannot_type_during_their_own_ultimate(): void
+    {
+        // cat, dog, sun clean → the ultimate at 900 ms; "map" typed at 1000–1200 ms does nothing
+        $keys = [...$this->keys(['cat', 'dog', 'sun']), [1000, 'm'], [1100, 'a'], [1200, 'p']];
+
+        $result = app(TypingFightReplay::class)->run(['cat', 'dog', 'sun', 'map'], ['ab'], [], $keys, 10000);
+
+        $this->assertSame(3, $result['words_typed']);
+        $this->assertSame(100 - 7 - 7 - 14, $result['opponent_hp_left']);
+    }
+
+    public function test_the_computer_waits_during_its_own_ultimate(): void
+    {
+        // Its ultimate at 300 ms; without the pause it would finish "ab" at 1100 ms
+        $keys = [[100, 'x'], [200, 'x'], [300, 'x']];
+
+        $result = app(TypingFightReplay::class)->run(['cat'], ['ab'], [[1000, 1], [1100, 1]], $keys, 3500);
+
+        $this->assertSame(100 - 9 - 12, $result['hp_left']); // 3 wrong letters + the ultimate (2 × 6), no "ab"
     }
 }

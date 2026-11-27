@@ -14,6 +14,7 @@ import {
   buildFrame,
   dizzyDelta,
   idleDelta,
+  shortsShape,
   sleepDelta,
   winDelta,
 } from "@/components/games/typing-fight/fighterRig";
@@ -206,6 +207,8 @@ const shadow = computed(() => {
 
   return { cx: 58 + shiftX - down * 0.12, rx: 30 - lift * 0.8 + down * 0.25 };
 });
+const shorts = computed(() => shortsShape(frame.value));
+
 // "Z z z" over the head of a sleeping boxer
 const sleepAt = computed(() => {
   const { headCenter, shiftX, lift } = frame.value;
@@ -223,24 +226,16 @@ const sleepAt = computed(() => {
 
         <g :transform="`translate(${deg(frame.shiftX)} ${deg(-frame.lift)})`" stroke-linecap="round" stroke-linejoin="round">
           <FighterArm :arm="frame.armBack" :skin="SKIN_BACK" :glove="colors.deep" />
-          <FighterLeg :leg="frame.legBack" :skin="SKIN_BACK" :shorts="colors.dark" />
+          <FighterLeg :leg="frame.legBack" :skin="SKIN_BACK" />
           <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean)})`">
             <FighterBody :skin="SKIN" :shade="SKIN_SHADE" />
           </g>
-          <FighterLeg :leg="frame.legFront" :skin="SKIN" :shorts="colors.main" />
+          <FighterLeg :leg="frame.legFront" :skin="SKIN" />
 
-          <!-- Shorts: loose and wide from the waist to mid-thigh, white waistband, side slit.
-               The shorts legs under it follow the thighs, so a kick or a knee still looks right. -->
+          <!-- Loose shorts: one shape around the waist and both thighs (rebuilt every frame) -->
+          <polygon :points="shorts.outline" :fill="colors.main" :stroke="INK" stroke-width="2" />
           <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean * 0.3)})`">
-            <path
-              d="M-12.5 -10 H12.5 L16.4 12.6 Q8 14.6 0 13.4 Q-8 14.6 -16.4 12.6 Z"
-              :fill="colors.main"
-              :stroke="INK"
-              stroke-width="2"
-            />
-            <path d="M9.6 12.9 L11.4 7.4 L13.2 13.4" fill="none" :stroke="INK" stroke-width="1.2" />
-            <path d="M11.4 -4.6 L11.4 7.4" fill="none" stroke="#fff" stroke-width="1.8" opacity=".85" />
-            <path d="M-2 0 Q0 6 1 13" fill="none" :stroke="INK" stroke-width="1" opacity=".3" />
+            <path d="M12 -4.6 L13.4 9" fill="none" stroke="#fff" stroke-width="1.8" opacity=".85" />
             <path d="M-12.8 -10.4 H12.8 V-4.6 H-12.8 Z" fill="#fff" :stroke="INK" stroke-width="1.6" />
             <path d="M-12 -7.5 H12" fill="none" :stroke="INK" stroke-width="0.7" opacity=".35" />
           </g>
