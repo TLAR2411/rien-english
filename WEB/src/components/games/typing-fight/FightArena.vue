@@ -422,6 +422,7 @@ const opponentTypingLabel = computed(() =>
           :class="{ 'ring__fighter--power': finale === 'charge' && powerSide === 'you' }"
           :ko="koSide === 'you'"
           :win="winSide === 'you'"
+          :dizzy="fight.you.stunned"
         />
         <FightFighter
           ref="cpuRef"
@@ -431,6 +432,7 @@ const opponentTypingLabel = computed(() =>
           :class="{ 'ring__fighter--power': finale === 'charge' && powerSide === 'cpu' }"
           :ko="koSide === 'cpu'"
           :win="winSide === 'cpu'"
+          :dizzy="fight.cpu.stunned"
         />
         <template v-for="effect in effects" :key="effect.id">
           <div
@@ -767,14 +769,15 @@ const opponentTypingLabel = computed(() =>
   animation: power-glow 0.35s ease-in-out infinite alternate;
 }
 
+// High up, so the stunned boxer's dizzy stars stay in sight
 .finale-banner {
   position: absolute;
   margin: 0;
   inset-inline: 0;
-  inset-block-start: 10%;
+  inset-block-start: 1%;
   z-index: 5;
   color: #ffd166;
-  font-size: 30px;
+  font-size: 25px;
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.02em;

@@ -9,8 +9,10 @@ import {
   along,
   atKeys,
   buildFrame,
+  dizzyDelta,
   idleDelta,
   limbPoints,
+  shortsLeg,
   sleepDelta,
   winDelta,
 } from "@/components/games/typing-fight/fighterRig";
@@ -24,6 +26,7 @@ import {
  * - mirror: face left instead of right
  * - ko: thrown down in slow motion, then asleep on the floor ("Z z z")
  * - win: jump with arms up
+ * - dizzy: stunned by a super combo — sways, with stars going round over the head
  * - idle: false = stand still (small pictures)
  * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "salute" | "ultimate");
  * act() gives back the strike shown ("elbow", "knee"…), so the parent can label it.
@@ -36,6 +39,7 @@ const props = defineProps({
   ko: { type: Boolean, default: false },
   win: { type: Boolean, default: false },
   idle: { type: Boolean, default: true },
+  dizzy: { type: Boolean, default: false },
 });
 
 const TEAMS = {
@@ -52,6 +56,7 @@ const frame = shallowRef(buildFrame(GUARD));
 const face = ref("normal"); // normal | fierce | hurt | happy | ko | sleep
 const blinking = ref(false);
 const flash = ref(false);
+const clockSeconds = ref(0); // the boxer's clock in seconds (for the dizzy stars)
 
 // The boxer's own clock. It stops during hold(), so every move waits too.
 let frozenUntil = 0;
@@ -91,7 +96,8 @@ const poseAt = (now) => {
   }
 
   let pose = props.idle && !calm ? addPose(GUARD, idleDelta(seconds)) : GUARD;
-  let look = "normal";
+  if (props.dizzy && !calm) pose = addPose(pose, dizzyDelta(seconds));
+  let look = props.dizzy ? "hurt" : "normal";
   if (move) {
     const { ms, keys, face: moveFace } = MOVES[move.name];
     const p = (now - move.start) / ms;
@@ -102,7 +108,7 @@ const poseAt = (now) => {
     }
   }
 
-  return { pose, face: look, busy: Boolean(move) || (props.idle && !calm) };
+  return { pose, face: look, busy: Boolean(move) || ((props.idle || props.dizzy) && !calm) };
 };
 
 const tick = () => {
@@ -117,6 +123,7 @@ const tick = () => {
   const { pose, face: look, busy } = poseAt(now);
   frame.value = buildFrame(pose);
   face.value = look;
+  clockSeconds.value = (now - clockStart) / 1000;
   blinking.value = busy && look === "normal" && (now + blinkOffset) % BLINK_EVERY_MS < 130;
   if (busy) raf = requestAnimationFrame(tick);
 };
@@ -178,7 +185,7 @@ watch(
   { immediate: true },
 );
 
-watch(() => props.idle, wake);
+watch(() => [props.idle, props.dizzy], wake);
 
 onMounted(wake);
 
@@ -201,6 +208,24 @@ const shadow = computed(() => {
 
   return { cx: 58 + shiftX - down * 0.12, rx: 30 - lift * 0.8 + down * 0.25 };
 });
+// Dizzy: three stars going round over the head (bigger when in front)
+const STAR = "M0 -4 L1.2 -1.2 L4 -1.2 L1.8 0.6 L2.6 3.4 L0 1.8 L-2.6 3.4 L-1.8 0.6 L-4 -1.2 L-1.2 -1.2 Z";
+const dizzyStars = computed(() => {
+  const { headCenter, shiftX, lift } = frame.value;
+  const x = headCenter.x + shiftX;
+  const centre = { x: props.mirror ? 120 - x : x, y: headCenter.y - lift - 19 };
+
+  return [0, 1, 2].map((i) => {
+    const turn = clockSeconds.value * Math.PI * 2 * 1.2 + (i * Math.PI * 2) / 3;
+    const scale = 1.6 + 0.6 * ((Math.sin(turn) + 1) / 2);
+
+    return `translate(${deg(centre.x + Math.cos(turn) * 16)} ${deg(centre.y + Math.sin(turn) * 5)}) scale(${scale.toFixed(2)})`;
+  });
+});
+
+// The shorts legs follow the thighs
+const shorts = computed(() => ({ back: shortsLeg(frame.value.legBack), front: shortsLeg(frame.value.legFront) }));
+
 // "Z z z" over the head of a sleeping boxer
 const sleepAt = computed(() => {
   const { headCenter, shiftX, lift } = frame.value;
@@ -235,6 +260,7 @@ const sleepAt = computed(() => {
             <path d="M-5.5 -5 H3 Q6 -5 7 -2 L12 0 Q15 1 15 4 V6 H-6 Z" fill="#2c2c2e" :stroke="INK" stroke-width="1.6" />
             <path d="M-5.5 5.5 H14.5" stroke="#fff" stroke-width="1.6" />
           </g>
+          <polygon :points="shorts.back.points" :fill="colors.deep" :stroke="INK" stroke-width="2" />
 
           <!-- Body: tank top -->
           <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean)})`">
@@ -255,15 +281,18 @@ const sleepAt = computed(() => {
             <path d="M-5.5 -5 H3 Q6 -5 7 -2 L12 0 Q15 1 15 4 V6 H-6 Z" fill="#3a3a3c" :stroke="INK" stroke-width="1.6" />
             <path d="M-5.5 5.5 H14.5" stroke="#fff" stroke-width="1.6" />
           </g>
+          <polygon :points="shorts.front.points" :fill="colors.dark" :stroke="INK" stroke-width="2" />
+          <path
+            :d="`M${deg(shorts.front.seam.from.x)} ${deg(shorts.front.seam.from.y)} L${deg(shorts.front.seam.to.x)} ${deg(shorts.front.seam.to.y)}`"
+            stroke="#fff"
+            stroke-width="1.6"
+            opacity=".8"
+          />
 
-          <!-- Boxing shorts: one shape with two short, wide legs and a white waistband -->
+          <!-- Boxing shorts: the top (each shorts leg moves with its thigh, above), white waistband -->
           <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean * 0.3)})`">
-            <path
-              d="M-12.5 -9 H12.5 L15 9 Q9 11.5 3 9.5 L0 4 L-3 9.5 Q-9 11.5 -15 9 Z"
-              :fill="colors.dark"
-              :stroke="INK"
-              stroke-width="2"
-            />
+            <path d="M-12.5 -9 H12.5 L14.5 5 Q0 8 -14.5 5 Z" :fill="colors.dark" />
+            <path d="M-14.5 5 L-12.5 -9 H12.5 L14.5 5" fill="none" :stroke="INK" stroke-width="2" />
             <path d="M-12.5 -9 H12.5 V-5.5 H-12.5 Z" fill="#fff" :stroke="INK" stroke-width="1.6" />
           </g>
 
@@ -319,6 +348,11 @@ const sleepAt = computed(() => {
             <path d="M3.5 -4.6 Q7.5 -7 11.5 -4.8" fill="none" stroke="#fff" stroke-width="2.2" opacity=".55" />
           </g>
         </g>
+      </g>
+
+      <!-- Stunned: stars over the head -->
+      <g v-if="dizzy && face !== 'sleep' && face !== 'ko'">
+        <path v-for="(place, i) in dizzyStars" :key="i" :d="STAR" :transform="place" fill="#ffd166" :stroke="INK" stroke-width="0.9" />
       </g>
 
       <!-- Asleep after a knock-out -->

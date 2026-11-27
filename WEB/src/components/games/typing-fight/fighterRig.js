@@ -244,6 +244,19 @@ export const idleDelta = (seconds) => {
   };
 };
 
+/** Stunned (dizzy): the body sways, the head rolls, the gloves drop a little. */
+export const dizzyDelta = (seconds) => {
+  const sway = (seconds * Math.PI * 2) / 1.1;
+
+  return {
+    hipX: 2 * Math.sin(sway),
+    lean: 4 * Math.sin(sway),
+    head: 8 * Math.sin(sway + 0.8),
+    front: { x: -3, y: 6 },
+    back: { x: -3, y: 6 },
+  };
+};
+
 /** Winner: both arms up, hopping, gloves pumping. `blend` 0 → 1 moves from guard into it. */
 export const winDelta = (seconds, blend) => {
   const hop = (seconds * Math.PI) / 0.55;
@@ -324,3 +337,27 @@ export const limbPoints = ({ root, joint, end }) =>
 
 /** A point part of the way from a to b (for the shorts leg on the thigh). */
 export const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+const SHORTS = { up: 0, length: 16, top: 6.8, hem: 8.8 }; // a short, wide boxing-shorts leg
+
+/**
+ * One leg of the boxing shorts, on the thigh so it moves with the leg: a band from just above the
+ * hip down part of the thigh, a little wider at the hem. `points` for an SVG polygon, `seam` = the
+ * side stripe (start and end).
+ */
+export const shortsLeg = ({ root, joint }) => {
+  const long = Math.hypot(joint.x - root.x, joint.y - root.y) || 1;
+  const d = { x: (joint.x - root.x) / long, y: (joint.y - root.y) / long };
+  const n = { x: -d.y, y: d.x };
+  const top = { x: root.x - d.x * SHORTS.up, y: root.y - d.y * SHORTS.up };
+  const hem = { x: root.x + d.x * SHORTS.length, y: root.y + d.y * SHORTS.length };
+  const side = (p, w) => [
+    { x: p.x + n.x * w, y: p.y + n.y * w },
+    { x: p.x - n.x * w, y: p.y - n.y * w },
+  ];
+  const [topA, topB] = side(top, SHORTS.top);
+  const [hemA, hemB] = side(hem, SHORTS.hem);
+  const pt = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+
+  return { points: [topA, hemA, hemB, topB].map(pt).join(" "), seam: { from: top, to: hem } };
+};
