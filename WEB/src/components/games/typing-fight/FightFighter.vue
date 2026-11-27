@@ -303,7 +303,7 @@ const sleepAt = computed(() => {
 
           <!-- Loose shorts: one shape around the waist and both thighs (rebuilt every frame) -->
           <polygon :points="shorts.outline" :fill="colors.main" :stroke="INK" stroke-width="2" />
-          <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean * 0.3)})`">
+          <g :transform="`${at(frame.hip)} rotate(${deg(frame.pelvis)})`">
             <path d="M12 -4.6 L13.4 9" fill="none" stroke="#fff" stroke-width="1.8" opacity=".85" />
             <path d="M-12.8 -10.4 H12.8 V-4.6 H-12.8 Z" fill="#fff" :stroke="INK" stroke-width="1.6" />
             <path d="M-12 -7.5 H12" fill="none" :stroke="INK" stroke-width="0.7" opacity=".35" />

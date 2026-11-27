@@ -122,22 +122,45 @@ const reaction = (pose, ms) => ({
 
 // ── Small habits of a boxer waiting (the parent plays one now and then) ──
 
-/** Step in and out again, Kun Khmer rhythm: front foot first going in, back foot first going out. */
-const STEP_IN = {
-  ms: 1100,
-  face: "normal",
-  keys: [
-    k(0),
-    k(0.15, { shiftX: 1.5, frontFoot: { x: 3, y: -5 }, backFoot: { x: -1.5, y: 0 } }),
-    k(0.28, { shiftX: 4, frontFoot: { x: 3.5, y: 0 }, backFoot: { x: -4, y: 0 } }, "in"),
-    k(0.42, { shiftX: 6, hipY: -1, frontFoot: { x: 1.5, y: 0 }, backFoot: { x: -1.5, y: -4 } }),
-    k(0.52, { shiftX: 7.5 }, "in"),
-    k(0.66, { shiftX: 5.5, hipY: -1, frontFoot: { x: 2, y: 0 }, backFoot: { x: -3.5, y: -4 } }),
-    k(0.78, { shiftX: 3, frontFoot: { x: 4.5, y: 0 }, backFoot: { x: -3, y: 0 } }, "in"),
-    k(0.9, { shiftX: 1, frontFoot: { x: 2, y: -4 }, backFoot: { x: -1, y: 0 } }),
-    k(1, {}, "in"),
-  ],
+/**
+ * Footwork: step `dist` forward (+) or back (−), wait, then step home. Like a person, the foot on
+ * the side you go to moves first and the other one follows (forward: front foot first).
+ * Positions here are on the floor; the keys turn them into shiftX + foot changes.
+ */
+const footwork = (dist, ms) => {
+  const at = (t, hip, front, back, ease = "smooth") =>
+    k(t, {
+      shiftX: hip * dist,
+      hipY: front.up || back.up ? -1 : 1.5, // a little lighter while a foot is up, a small dip on landing
+      frontFoot: { x: (front.x - hip) * dist, y: -(front.up ?? 0) },
+      backFoot: { x: (back.x - hip) * dist, y: -(back.up ?? 0) },
+    }, ease);
+  // (foot that moves first, the other foot) → [front foot, back foot]. Going forward the front foot
+  // moves first, going back the back foot; coming home it is the other way round.
+  const out = dist > 0 ? (lead, trail) => [lead, trail] : (lead, trail) => [trail, lead];
+  const home = dist > 0 ? (lead, trail) => [trail, lead] : (lead, trail) => [lead, trail];
+
+  return {
+    ms,
+    face: "normal",
+    keys: [
+      k(0),
+      at(0.13, 0.25, ...out({ x: 0.6, up: 6 }, { x: 0 })),
+      at(0.25, 0.5, ...out({ x: 1 }, { x: 0 }), "in"),
+      at(0.37, 0.85, ...out({ x: 1 }, { x: 0.6, up: 5 })),
+      at(0.47, 1, { x: 1 }, { x: 1 }, "in"),
+      at(0.58, 1, { x: 1 }, { x: 1 }),
+      // Home again: now the other foot leads
+      at(0.7, 0.75, ...home({ x: 0.4, up: 6 }, { x: 1 })),
+      at(0.8, 0.5, ...home({ x: 0 }, { x: 1 }), "in"),
+      at(0.91, 0.15, ...home({ x: 0 }, { x: 0.4, up: 5 })),
+      k(1, {}, "in"),
+    ],
+  };
 };
+const STEP_IN = footwork(11, 1300);
+const STEP_BACK = footwork(-16, 1400);
+
 /** A fake jab: half a jab, quick, to test the other boxer. */
 const FEINT = { ms: 420, face: "fierce", keys: [k(0), k(0.3, { shiftX: 2, lean: 4, head: -1, turn: -2, front: { x: 9, y: 4 } }, "out"), k(1, {}, "settle")] };
 /** The front knee comes up (to check a kick), stays a moment, goes down. */
@@ -147,7 +170,7 @@ const KNEE_CHECK = { ms: 760, face: "normal", keys: [k(0), k(0.3, KNEE_UP, "out"
 const TAP = { front: { x: -6, y: -1 }, back: { x: 6, y: -2 } };
 const GLOVE_TAP = { ms: 560, face: "normal", keys: [k(0), k(0.25, TAP, "out"), k(0.42, { front: { x: -2 }, back: { x: 2 } }), k(0.62, TAP, "out"), k(1)] };
 
-export const HABITS = ["stepIn", "feint", "kneeCheck", "gloveTap", "stepIn"];
+export const HABITS = ["stepIn", "stepBack", "feint", "kneeCheck", "gloveTap", "stepBack", "stepIn"];
 
 /** Short moves played over the guard. `ms` = how long, `face` = the face during the move. */
 export const MOVES = {
@@ -209,6 +232,7 @@ export const MOVES = {
   salute: { ms: 2000, face: "normal", keys: [k(0), k(0.3, BOW), k(0.5, BOW), k(0.75, BOW_UP), k(0.85, BOW_UP), k(1)] },
   ultimate: ULTIMATE,
   stepIn: STEP_IN,
+  stepBack: STEP_BACK,
   feint: FEINT,
   kneeCheck: KNEE_CHECK,
   gloveTap: GLOVE_TAP,
@@ -400,6 +424,12 @@ const onHead = (neck, turn) => {
   return { x: neck.x + 2 * Math.cos(r) + 18 * Math.sin(r), y: neck.y + 2 * Math.sin(r) - 18 * Math.cos(r) };
 };
 
+/**
+ * How far the hips (and the shorts) turn: standing, much less than the upper body leans
+ * (30 %); lying down or flying back, all of it, so the shorts stay on the body.
+ */
+const pelvisTurn = (lean) => lean * clamp(0.3 + ((Math.abs(lean) - 20) / 50) * 0.7, 0.3, 1);
+
 /** All joints of a pose, ready to draw. */
 export const buildFrame = (pose) => {
   const lean = rad(pose.lean);
@@ -421,6 +451,7 @@ export const buildFrame = (pose) => {
     lift: pose.lift,
     hip,
     lean: pose.lean,
+    pelvis: pelvisTurn(pose.lean),
     neck,
     headAngle: pose.lean + pose.head,
     headCenter: onHead(neck, pose.lean + pose.head),
@@ -503,7 +534,7 @@ const SHORTS = { waist: 13, waistY: -10, length: 18, hem: 11 };
  * Gives `outline` (SVG polygon points).
  */
 export const shortsShape = (frame) => {
-  const turn = rad(frame.lean * 0.3);
+  const turn = rad(frame.pelvis);
   const waist = (x, y) => ({
     x: frame.hip.x + x * Math.cos(turn) - y * Math.sin(turn),
     y: frame.hip.y + x * Math.sin(turn) + y * Math.cos(turn),
