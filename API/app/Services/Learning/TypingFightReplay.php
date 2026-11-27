@@ -13,6 +13,8 @@ namespace App\Services\Learning;
  * - Wrong letter → the one who typed it loses 3 HP and must type the right letter.
  * - 3 words in a row without a wrong letter → double damage (super combo), and the other side is
  *   stunned for STUN_MS: the computer's moves wait (its clock stops) and then go on.
+ * - 3 wrong letters in a row (no right letter between) → the computer's ultimate: the student loses
+ *   double the damage of the computer's word and is stunned for STUN_MS (keys typed then do nothing).
  * The same rules are in WEB/src/composables/games/useTypingFight.js (to show the fight live).
  */
 class TypingFightReplay
@@ -27,6 +29,9 @@ class TypingFightReplay
 
     /** How long a super combo stuns the other side (the ultimate on screen, until the flying knee lands). */
     public const STUN_MS = 2800;
+
+    /** Wrong letters in a row that give the computer its ultimate. */
+    public const WRONG_IN_ROW = 3;
 
     public static function damageFor(string $word): int
     {
@@ -64,6 +69,8 @@ class TypingFightReplay
         $letter = 0;
         $wordMistakes = 0;
         $clean = 0;
+        $wrongInRow = 0;
+        $youStunnedUntil = 0;
         $wordStart = null;
         $stats = ['words_typed' => 0, 'letters_right' => 0, 'mistakes' => 0];
         $missed = [];
@@ -98,9 +105,13 @@ class TypingFightReplay
             }
 
             if ($who === 'key') {
+                if ($ms < $youStunnedUntil) {
+                    continue; // stunned by the computer's ultimate: the key does nothing
+                }
                 $word = $words[$wordIndex % count($words)];
                 $wordStart ??= $ms;
                 if ($value === $word[$letter]) {
+                    $wrongInRow = 0;
                     $letter++;
                     $stats['letters_right']++;
                     if ($letter >= strlen($word)) {
@@ -125,6 +136,11 @@ class TypingFightReplay
                     $wordMistakes++;
                     $stats['mistakes']++;
                     $missed[$word] = true;
+                    if (++$wrongInRow >= self::WRONG_IN_ROW) {
+                        $you -= 2 * self::damageFor($cpuWords[$cpuIndex % count($cpuWords)]);
+                        $wrongInRow = 0;
+                        $youStunnedUntil = $ms + self::STUN_MS;
+                    }
                 }
             } elseif ($value === 1) {
                 $cpuWord = $cpuWords[$cpuIndex % count($cpuWords)];

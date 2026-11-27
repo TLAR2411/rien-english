@@ -12,6 +12,8 @@
  * - 3 words in a row without a wrong letter → a super combo (double damage), and the other side is
  *   stunned for `stunMs`: the computer's moves wait (its clock stops) and then go on; a stunned
  *   friend cannot type (their own browser stops the keys; the server gives no damage meanwhile).
+ * - Against the computer: 3 wrong letters in a row (no right letter between) → the computer's
+ *   ultimate: double the damage of its word, and the student is stunned (keys do nothing meanwhile).
  * - The words come in the server's order (from the start again when all are typed).
  */
 export const FIGHT = {
@@ -21,13 +23,14 @@ export const FIGHT = {
   maxDamage: 15,
   combo: 3,
   stunMs: 2800, // TypingFightReplay::STUN_MS on the server
+  wrongInRow: 3, // TypingFightReplay::WRONG_IN_ROW
 };
 
 export const damageFor = (word) => Math.min(FIGHT.maxDamage, 4 + word.length);
 export const moveFor = (word) => (word.length >= FIGHT.kickLetters ? "kick" : "punch");
 
 /**
- * @param {(hit: { by: "you" | "cpu", move: string, damage: number, small?: boolean }) => void} onHit
+ * @param {(hit: { by: "you" | "cpu", move: string, damage: number, small?: boolean, reason?: "mistakes" }) => void} onHit
  * @param {(result: object) => void} onEnd  the result seen in the browser (the server's result replaces it)
  * Friend mode (T82, `friend: true`): the other side is a friend, not the computer.
  * - every finished word goes to onWord(index, keys) (the page sends it to the server)
@@ -52,6 +55,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   let wordIndex = 0;
   let cpuIndex = 0;
   let wordMistakes = 0;
+  let wrongInRow = 0;
   let startedAt = 0;
   let roundMs = 0;
   let clock = null;
@@ -118,6 +122,7 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     youStunnedUntil = 0;
     cpuStunnedUntil = 0;
     cpuDelay = 0;
+    wrongInRow = 0;
     Object.assign(stats, { words: 0, good: 0, mistakes: 0, missed: new Map() });
     nextWord();
     nextCpuWord();
@@ -141,12 +146,13 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     if (phase.value !== "play" || !you.word) return;
     const ms = now();
     if (ms >= roundMs) return friend ? undefined : end(false);
-    if (ms < youStunnedUntil) return; // stunned by my friend's super combo: keys do nothing
+    if (ms < youStunnedUntil) return; // stunned by an ultimate: keys do nothing
     keys.push([ms, letter]);
     wordKeys.push([ms, letter]);
     const word = you.word.word;
 
     if (letter === word[you.letter]) {
+      wrongInRow = 0;
       you.letter += 1;
       you.wrong = false;
       stats.good += 1;
@@ -162,7 +168,17 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
     stats.missed.set(word, you.word);
     hurt(you, FIGHT.missDamage);
     onHit({ by: "cpu", move: "punch", damage: FIGHT.missDamage, small: true });
+    if (!friend && (wrongInRow += 1) >= FIGHT.wrongInRow) cpuUltimate(ms);
     if (isOver() && !friend) end(true);
+  };
+
+  /** 3 wrong letters in a row: the computer's ultimate on the student. */
+  const cpuUltimate = (ms) => {
+    wrongInRow = 0;
+    const damage = damageFor(cpu.word.word) * 2;
+    hurt(you, damage);
+    stunYou(ms);
+    onHit({ by: "cpu", move: "special", damage, reason: "mistakes" });
   };
 
   const finishWord = (ms) => {
@@ -240,11 +256,11 @@ export function useTypingFight({ onHit = () => {}, onEnd = () => {}, onWord = ()
   /** How far the computer's moves are pushed back by stuns (ms). */
   const computerDelay = () => cpuDelay;
 
-  /** Friend mode: my friend's super combo hit me — I cannot type for a moment. */
-  const stunYou = () => {
-    youStunnedUntil = now() + FIGHT.stunMs;
+  /** An ultimate hit me (my friend's super combo, or the computer's): I cannot type for a moment. */
+  function stunYou(at = now()) {
+    youStunnedUntil = at + FIGHT.stunMs;
     showStunned(you, FIGHT.stunMs);
-  };
+  }
 
   /**
    * Friend mode: health from the server. The wrong letters of the word being typed are not on

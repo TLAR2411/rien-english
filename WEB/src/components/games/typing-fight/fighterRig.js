@@ -294,11 +294,11 @@ const withBoot = (leg) => {
   return { ...leg, boot: (leg.angle - 90) * lifted };
 };
 
-/** The middle of the head: 19 up and 2 forward from the neck, turned with the head. */
+/** The middle of the head: 18 up and 2 forward from the neck, turned with the head. */
 const onHead = (neck, turn) => {
   const r = rad(turn);
 
-  return { x: neck.x + 2 * Math.cos(r) + 19 * Math.sin(r), y: neck.y + 2 * Math.sin(r) - 19 * Math.cos(r) };
+  return { x: neck.x + 2 * Math.cos(r) + 18 * Math.sin(r), y: neck.y + 2 * Math.sin(r) - 18 * Math.cos(r) };
 };
 
 /** All joints of a pose, ready to draw. */
@@ -338,26 +338,19 @@ export const limbPoints = ({ root, joint, end }) =>
 /** A point part of the way from a to b (for the shorts leg on the thigh). */
 export const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
-const SHORTS = { up: 0, length: 16, top: 6.8, hem: 8.8 }; // a short, wide boxing-shorts leg
+const SHORTS = { length: 15, top: 7, hem: 9.6 }; // under the loose shorts: shows only when the thigh swings out
 
 /**
- * One leg of the boxing shorts, on the thigh so it moves with the leg: a band from just above the
- * hip down part of the thigh, a little wider at the hem. `points` for an SVG polygon, `seam` = the
- * side stripe (start and end).
+ * One leg of the boxing shorts, on the thigh so it moves with the leg (it shows in a kick or a knee;
+ * standing, the loose shorts cover it). `points` for an SVG polygon.
  */
 export const shortsLeg = ({ root, joint }) => {
   const long = Math.hypot(joint.x - root.x, joint.y - root.y) || 1;
   const d = { x: (joint.x - root.x) / long, y: (joint.y - root.y) / long };
   const n = { x: -d.y, y: d.x };
-  const top = { x: root.x - d.x * SHORTS.up, y: root.y - d.y * SHORTS.up };
-  const hem = { x: root.x + d.x * SHORTS.length, y: root.y + d.y * SHORTS.length };
-  const side = (p, w) => [
-    { x: p.x + n.x * w, y: p.y + n.y * w },
-    { x: p.x - n.x * w, y: p.y - n.y * w },
-  ];
-  const [topA, topB] = side(top, SHORTS.top);
-  const [hemA, hemB] = side(hem, SHORTS.hem);
+  const on = (t, w) => ({ x: root.x + d.x * t + n.x * w, y: root.y + d.y * t + n.y * w });
   const pt = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+  const { length, top, hem } = SHORTS;
 
-  return { points: [topA, hemA, hemB, topB].map(pt).join(" "), seam: { from: top, to: hem } };
+  return { points: [on(0, top), on(length, hem), on(length, -hem), on(0, -top)].map(pt).join(" ") };
 };

@@ -7,8 +7,9 @@ use Tests\TestCase;
 
 /**
  * Typing Fight — a super combo (3 words in a row with no wrong letter) stuns the computer:
- * its moves wait for TypingFightReplay::STUN_MS, then go on (the judge replays it the same way
- * as the browser shows it).
+ * its moves wait for TypingFightReplay::STUN_MS, then go on. 3 wrong letters in a row give the
+ * computer its ultimate: double damage and the student is stunned (the judge replays it the same
+ * way as the browser shows it).
  */
 class TypingFightStunTest extends TestCase
 {
@@ -59,5 +60,41 @@ class TypingFightStunTest extends TestCase
         // Second stun at 3000 (still stunned) → until 5800, pushed back 2000 ms more
         [$until, $delay] = TypingFightReplay::stun(3000, $until, $delay);
         $this->assertSame([3000 + TypingFightReplay::STUN_MS, TypingFightReplay::STUN_MS + 2000], [$until, $delay]);
+    }
+
+    public function test_three_wrong_letters_in_a_row_give_the_computer_its_ultimate(): void
+    {
+        // x, x, x at 100–300 ms: −3 −3 −3, then the ultimate: 2 × damage of "dog" (7) = −14
+        $keys = [[100, 'x'], [200, 'x'], [300, 'x']];
+
+        $result = app(TypingFightReplay::class)->run(['cat'], ['dog'], [], $keys, 10000);
+
+        $this->assertSame(100 - 9 - 14, $result['hp_left']);
+        $this->assertSame(3, $result['mistakes']);
+    }
+
+    public function test_keys_typed_while_stunned_do_nothing(): void
+    {
+        // Stunned at 300 ms until 3100 ms: "cat" typed at 400–600 ms does nothing, at 3200–3400 ms it hits
+        $stunned = [[100, 'x'], [200, 'x'], [300, 'x'], [400, 'c'], [500, 'a'], [600, 't']];
+        $after = [[100, 'x'], [200, 'x'], [300, 'x'], [3200, 'c'], [3300, 'a'], [3400, 't']];
+
+        $during = app(TypingFightReplay::class)->run(['cat'], ['dog'], [], $stunned, 10000);
+        $this->assertSame(0, $during['words_typed']);
+        $this->assertSame(100, $during['opponent_hp_left']);
+
+        $later = app(TypingFightReplay::class)->run(['cat'], ['dog'], [], $after, 10000);
+        $this->assertSame(1, $later['words_typed']);
+        $this->assertSame(93, $later['opponent_hp_left']);
+    }
+
+    public function test_a_right_letter_starts_the_count_again(): void
+    {
+        // x, x, c (right), x, x: never 3 wrong in a row → only −3 a wrong letter
+        $keys = [[100, 'x'], [200, 'x'], [300, 'c'], [400, 'x'], [500, 'x']];
+
+        $result = app(TypingFightReplay::class)->run(['cat'], ['dog'], [], $keys, 10000);
+
+        $this->assertSame(100 - 12, $result['hp_left']);
     }
 }

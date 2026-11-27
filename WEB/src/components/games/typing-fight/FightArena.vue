@@ -145,12 +145,15 @@ const ultimate = (by, startIn, schedule, bigBlow) => {
   return landsAt;
 };
 
-/** 3 clean words (super combo): the ultimate in the middle of the fight. The other boxer gets up again. */
-const superCombo = (by) => {
-  if (ending.value) return; // that word ended the fight: the end shows its own ultimate
+/**
+ * The ultimate in the middle of the fight: a super combo (3 clean words), or the computer's after
+ * 3 wrong letters in a row (reason "mistakes"). The other boxer gets up again.
+ */
+const superCombo = (by, reason) => {
+  if (ending.value) return; // that hit ended the fight: the end shows its own ultimate
   stopCombo();
   const schedule = (fn, ms) => comboTimers.push(setTimeout(fn, ms));
-  bannerText.value = t("Super combo!");
+  bannerText.value = reason === "mistakes" ? t("3 wrong letters in a row!") : t("Super combo!");
   const landsAt = ultimate(by, 0, schedule, (target) => {
     target.value?.act("bigHit", true);
     sounds.play.roar(0.5);
@@ -161,7 +164,7 @@ const superCombo = (by) => {
   }, landsAt + 700);
 };
 
-const onHit = ({ by, move, damage, small }) => {
+const onHit = ({ by, move, damage, small, reason }) => {
   const [attacker, target] = by === "you" ? [youRef, cpuRef] : [cpuRef, youRef];
   cheer.value += 1;
 
@@ -169,7 +172,7 @@ const onHit = ({ by, move, damage, small }) => {
     showHit(by === "you", null, damage);
     sounds.play.cheer();
     // Wait one moment: if this word ended the fight, the end plays instead
-    return later(() => superCombo(by), 0);
+    return later(() => superCombo(by, reason), 0);
   }
 
   const strike = attacker.value?.act(move) ?? move;
