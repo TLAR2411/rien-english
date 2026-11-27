@@ -23,6 +23,8 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * ultimate (two elbows and a knee, then one big slow flying knee with a freeze and a white flash), the loser is
  * thrown down and sleeps on the floor, and the crowd roars. People behind the ring cheer every hit.
  * The boxers fight Kun Khmer style (elbows, knees, kicks — see fighterRig.js) and bow before the fight.
+ * 3 clean words in a row (super combo) play the same ultimate in the middle of the fight: the other
+ * boxer is thrown back and gets up again (the damage is the game's normal super damage).
  */
 const props = defineProps({
   game: { type: Object, required: true },
@@ -50,16 +52,17 @@ const quake = ref(false);
 const koStamp = ref(false);
 const cheer = ref(0); // goes up on every hit: the crowd jumps
 const roar = ref(false);
+const bannerText = ref(""); // "Final hit!" or "Super combo!"
 let effectId = 0;
 const timers = [];
 
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
-/** A star with a word ("POW") and the damage number over the fighter who was hit. */
+/** A star with a word ("POW" + the Khmer word) and the damage number over the fighter who was hit. */
 const showHit = (onCpu, label, damage, small = false) => {
   const id = ++effectId;
   const left = onCpu ? 64 + Math.random() * 6 : 36 - Math.random() * 6;
-  effects.value.push({ id, kind: "pow", label, small, left, top: 30 + Math.random() * 10 });
+  if (label) effects.value.push({ id, kind: "pow", label: label.en ?? label, km: label.km, small, left, top: 30 + Math.random() * 10 });
   effects.value.push({ id: `${id}d`, kind: "damage", label: `−${damage}`, left: onCpu ? 74 : 20, top: 18 });
   later(() => (effects.value = effects.value.filter((e) => e.id !== id && e.id !== `${id}d`)), 820);
 };
@@ -70,76 +73,143 @@ const shake = () => {
   later(() => (shaking.value = false), 340);
 };
 
-// The word in the star: the Kun Khmer strike shown, in English (students learn body words too)
+// The word in the star: the Kun Khmer strike shown, in English and Khmer (students learn body words too)
+const PUNCH = { en: "POW", km: "ដាល់" };
+const ELBOW = { en: "ELBOW", km: "កែង" };
+const KNEE = { en: "KNEE", km: "ជង្គង់" };
 const LABELS = {
-  jab: "POW", cross: "POW", elbow: "ELBOW", elbowBack: "ELBOW", knee: "KNEE", kick: "KICK", teep: "PUSH", special: "SUPER",
+  jab: PUNCH,
+  cross: PUNCH,
+  elbow: ELBOW,
+  elbowBack: ELBOW,
+  knee: KNEE,
+  kick: { en: "KICK", km: "ទាត់" },
+  teep: { en: "PUSH", km: "ធាក់" },
+};
+
+// ── The ultimate: dark ring, power up, two elbows and a knee, then one big slow flying knee ──
+const HIT_STOP_MS = 200;
+const BLOWS = [
+  { label: ELBOW, sound: "elbow" },
+  { label: ELBOW, sound: "elbow" },
+  { label: KNEE, sound: "knee" },
+];
+let comboTimers = [];
+
+const stopCombo = () => {
+  comboTimers.forEach(clearTimeout);
+  comboTimers = [];
+};
+
+/**
+ * Play the ultimate of `by` ("you" | "cpu"), starting in `startIn` ms.
+ * `schedule(fn, ms)` keeps the timers; `bigBlow(target)` runs when the flying knee lands.
+ * Gives back when the flying knee lands (ms from now).
+ */
+const ultimate = (by, startIn, schedule, bigBlow) => {
+  const youAttack = by === "you";
+  const [attacker, target] = youAttack ? [youRef, cpuRef] : [cpuRef, youRef];
+  const blowAt = (part) => startIn + ULTIMATE.ms * part;
+  powerSide.value = by;
+
+  schedule(() => {
+    finale.value = "charge";
+    sounds.play.charge();
+    attacker.value?.act("ultimate", true);
+  }, startIn);
+
+  ULTIMATE.hits.slice(0, -1).forEach((part, i) =>
+    schedule(() => {
+      const blow = BLOWS[i % BLOWS.length];
+      target.value?.act("hit", true);
+      showHit(youAttack, blow.label, 0, true);
+      sounds.play[blow.sound]();
+      cheer.value += 1;
+    }, blowAt(part)),
+  );
+
+  // The big one: freeze, white flash, the ring shakes
+  const landsAt = blowAt(ULTIMATE.hits.at(-1));
+  schedule(() => {
+    bigBlow(target);
+    attacker.value?.hold(HIT_STOP_MS);
+    target.value?.hold(HIT_STOP_MS);
+    finale.value = "impact";
+    impactFlash.value = true;
+    quake.value = true;
+    sounds.play.finalHit();
+    later(() => (impactFlash.value = false), 450);
+    later(() => (quake.value = false), 700);
+  }, landsAt);
+
+  return landsAt;
+};
+
+/** 3 clean words (super combo): the ultimate in the middle of the fight. The other boxer gets up again. */
+const superCombo = (by) => {
+  if (ending.value) return; // that word ended the fight: the end shows its own ultimate
+  stopCombo();
+  const schedule = (fn, ms) => comboTimers.push(setTimeout(fn, ms));
+  bannerText.value = t("Super combo!");
+  const landsAt = ultimate(by, 0, schedule, (target) => {
+    target.value?.act("bigHit", true);
+    sounds.play.cheer();
+    sounds.play.cheer();
+  });
+  schedule(() => {
+    finale.value = "";
+    powerSide.value = null;
+  }, landsAt + 700);
 };
 
 const onHit = ({ by, move, damage, small }) => {
   const [attacker, target] = by === "you" ? [youRef, cpuRef] : [cpuRef, youRef];
+  cheer.value += 1;
+
+  if (move === "special" && !small) {
+    showHit(by === "you", null, damage);
+    sounds.play.cheer();
+    // Wait one moment: if this word ended the fight, the end plays instead
+    return later(() => superCombo(by), 0);
+  }
+
   const strike = attacker.value?.act(move) ?? move;
   target.value?.act("hit");
-  showHit(by === "you", small ? "BAM" : LABELS[strike] ?? "POW", damage, small);
-  cheer.value += 1;
+  showHit(by === "you", small ? "BAM" : LABELS[strike] ?? PUNCH, damage, small);
   if (small) sounds.play.hurt();
   else {
     (sounds.play[strike] ?? sounds.play[move])();
     sounds.play.cheer();
   }
-  // Big hits shake the ring: a kick, a super punch, or any word the computer finishes
+  // Big hits shake the ring: a kick, or any word the computer finishes
   if (!small && (move !== "punch" || by === "cpu")) shake();
 };
 
 // The end of the fight: when each part starts (ms after the bell)
 const POWER_UP_AT = 500;
-const blowAt = (part) => POWER_UP_AT + ULTIMATE.ms * part;
-const HIT_STOP_MS = 200;
 const ASLEEP_FOR_MS = 3000; // the loser sleeps on the floor this long before the result
-const BLOW_LABELS = ["ELBOW", "ELBOW", "KNEE"]; // the ultimate: two elbows, a knee, then the flying knee
 
 /** The winner's ultimate on the loser, then `done()`. A draw just ends. */
 const finish = (result, done) => {
+  stopCombo();
   sounds.play.bell();
   ending.value = result;
-  if (result === "draw") return later(done, 1700);
+  if (result === "draw") {
+    finale.value = "";
+    return later(done, 1700);
+  }
 
   const youWon = result === "win";
-  const [winner, loser] = youWon ? [youRef, cpuRef] : [cpuRef, youRef];
-  powerSide.value = youWon ? "you" : "cpu";
-
-  later(() => {
-    finale.value = "charge";
-    sounds.play.charge();
-    winner.value?.act("ultimate");
-  }, POWER_UP_AT);
-
-  ULTIMATE.hits.slice(0, -1).forEach((part, i) =>
-    later(() => {
-      loser.value?.act("hit");
-      showHit(youWon, BLOW_LABELS[i % BLOW_LABELS.length], 0, true);
-      sounds.play.punch();
-      cheer.value += 1;
-    }, blowAt(part)),
-  );
-
-  // The big one: freeze, white flash, the ring shakes, the loser flies, the crowd roars
-  later(() => {
+  bannerText.value = t("Final hit!");
+  const landsAt = ultimate(youWon ? "you" : "cpu", POWER_UP_AT, later, () => {
     koSide.value = youWon ? "cpu" : "you";
-    winner.value?.hold(HIT_STOP_MS);
-    loser.value?.hold(HIT_STOP_MS);
-    finale.value = "impact";
-    impactFlash.value = true;
-    quake.value = true;
     roar.value = true;
-    sounds.play.finalHit();
     sounds.play.roar();
-    later(() => (impactFlash.value = false), 450);
-    later(() => (quake.value = false), 700);
     later(() => (koStamp.value = true), HIT_STOP_MS + 150);
-  }, blowAt(ULTIMATE.hits.at(-1)));
+  });
 
   later(() => (winSide.value = powerSide.value), POWER_UP_AT + ULTIMATE.ms + HIT_STOP_MS);
-  later(done, blowAt(ULTIMATE.hits.at(-1)) + ASLEEP_FOR_MS);
+  later(done, landsAt + ASLEEP_FOR_MS);
 };
 
 const onEnd = (result) => {
@@ -236,7 +306,10 @@ const begin = () => {
 
 onMounted(begin);
 
-onBeforeUnmount(() => timers.forEach(clearTimeout));
+onBeforeUnmount(() => {
+  timers.forEach(clearTimeout);
+  stopCombo();
+});
 
 const type = (letter) => {
   sounds.unlock();
@@ -359,7 +432,7 @@ const opponentTypingLabel = computed(() =>
           <div
             v-if="effect.kind === 'pow'"
             class="pow"
-            :class="{ 'pow--small': effect.small, 'pow--super': effect.label === 'SUPER' }"
+            :class="{ 'pow--small': effect.small }"
             :style="{ left: `${effect.left}%`, top: `${effect.top}%` }"
           >
             <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -370,14 +443,17 @@ const opponentTypingLabel = computed(() =>
                 stroke-linejoin="round"
               />
             </svg>
-            <b>{{ effect.label }}</b>
+            <b>
+              {{ effect.label }}
+              <small v-if="effect.km" class="site-km">{{ effect.km }}</small>
+            </b>
           </div>
           <div v-else-if="effect.label !== '−0'" class="damage" :style="{ left: `${effect.left}%`, top: `${effect.top}%` }">
             {{ effect.label }}
           </div>
         </template>
       </div>
-      <p v-if="finale === 'charge'" class="finale-banner">{{ $t("Final hit!") }}</p>
+      <p v-if="finale === 'charge'" class="finale-banner">{{ bannerText }}</p>
       <p v-if="koStamp" class="ko-stamp" :class="`ko-stamp--${koSide}`">K.O.</p>
       <span v-if="impactFlash" class="ring__flash" />
       <div v-if="countdown" :key="countdown" class="countdown" :class="{ 'countdown--go': countdown.length > 1 }" aria-live="assertive">
@@ -770,29 +846,41 @@ const opponentTypingLabel = computed(() =>
     fill: #ffd166;
   }
 
-  &--super svg {
-    fill: var(--rien-amber);
-  }
-
+  // English word, the Khmer word under it
   b {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     color: var(--rien-ink);
-    font-size: 19px;
+    font-size: 18px;
     font-style: italic;
     font-weight: 900;
     letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  small {
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.3;
   }
 
   &--small {
-    inline-size: 64px;
-    block-size: 64px;
-    margin: -32px 0 0 -32px;
+    inline-size: 70px;
+    block-size: 70px;
+    margin: -35px 0 0 -35px;
 
     b {
-      font-size: 14px;
+      font-size: 13px;
+    }
+
+    small {
+      font-size: 10px;
     }
   }
 }

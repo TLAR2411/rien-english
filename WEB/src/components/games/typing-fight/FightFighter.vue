@@ -27,6 +27,7 @@ import {
  * - idle: false = stand still (small pictures)
  * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "salute" | "ultimate");
  * act() gives back the strike shown ("elbow", "knee"…), so the parent can label it.
+ * An ultimate or a big hit is not cut by normal moves; act(name, true) cuts it anyway.
  * fighterRef.hold(ms) freezes the boxer for a moment (the "hit stop" of a big blow).
  */
 const props = defineProps({
@@ -124,8 +125,10 @@ const wake = () => {
   if (!raf) raf = requestAnimationFrame(tick);
 };
 
+const LONG_MOVES = ["ultimate", "bigHit"];
+
 /** Play one move. A new move cuts the one before it; a punch or kick takes the next strike in STRIKES. */
-const act = (name) => {
+const act = (name, force = false) => {
   let real = name;
   const list = STRIKES[name];
   if (list) {
@@ -133,6 +136,8 @@ const act = (name) => {
     strikeTurn[name] += 1;
   }
   if (!MOVES[real] || koStart !== null) return null;
+  const busyLong = move && LONG_MOVES.includes(move.name) && clock() - move.start < MOVES[move.name].ms;
+  if (busyLong && !force) return real;
   move = { name: real, start: clock() };
   if (real === "hit") {
     flash.value = true;

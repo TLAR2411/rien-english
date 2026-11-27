@@ -125,6 +125,21 @@ export const MOVES = {
       k(1),
     ],
   },
+  // Thrown back by an ultimate in the middle of a fight: flies, lands, stumbles, guard up again
+  bigHit: {
+    ms: 1400,
+    face: "hurt",
+    keys: [
+      k(0),
+      k(0.15, {
+        shiftX: -18, lift: 14, lean: -30, head: -30,
+        front: { x: -12, y: -12 }, back: { x: -14, y: -8 }, frontFoot: { x: 6, y: -8 },
+      }, "out"),
+      k(0.4, { shiftX: -20, hipY: 10, lean: -10, head: -10, front: { x: -6, y: 8 }, back: { x: -6, y: 10 } }, "in"),
+      k(0.62, { shiftX: -16, hipY: 6, lean: 6, head: 10, front: { x: -4, y: 6 }, back: { x: -4, y: 6 } }),
+      k(1),
+    ],
+  },
   salute: { ms: 2000, face: "normal", keys: [k(0), k(0.3, BOW), k(0.5, BOW), k(0.75, BOW_UP), k(0.85, BOW_UP), k(1)] },
   ultimate: ULTIMATE,
 };
