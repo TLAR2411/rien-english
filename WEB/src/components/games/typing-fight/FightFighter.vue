@@ -1,9 +1,26 @@
 <script setup>
+import {
+  GUARD,
+  KO,
+  MOVES,
+  WIN_IN_MS,
+  addPose,
+  along,
+  atKeys,
+  buildFrame,
+  idleDelta,
+  limbPoints,
+  winDelta,
+} from "@/components/games/typing-fight/fighterRig";
+
 /**
- * One cartoon boxer of the Typing Fight game (our own drawing: a student in boxing gloves).
+ * One boxer of the Typing Fight game (our own drawing: a young boxer in a tank top and gloves).
+ * The body has joints (see fighterRig.js), so it moves like a person: bounces on the knees,
+ * blinks, throws a jab or a cross, kicks, snaps back when hit, falls on a KO, jumps on a win.
  * - team: "blue" (the player) or "orange" (the other side)
  * - mirror: face left instead of right
- * - ko / win: lying down after a knock-out / hopping after a win
+ * - ko / win: fall down after a knock-out / jump with arms up after a win
+ * - idle: false = stand still (small pictures)
  * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit").
  */
 const props = defineProps({
@@ -15,102 +32,238 @@ const props = defineProps({
 });
 
 const TEAMS = {
-  blue: { main: "#2563eb", dark: "#1d4ed8" },
-  orange: { main: "#e07020", dark: "#b4541a" },
+  blue: { main: "#2563eb", dark: "#1d4ed8", deep: "#1e3a8a" },
+  orange: { main: "#e07020", dark: "#b4541a", deep: "#8a3f12" },
 };
 const INK = "#1d1d1f";
 const SKIN = "#c98b5e";
-const MOVE_MS = { punch: 240, kick: 340, special: 440, hit: 300 };
+const SKIN_BACK = "#b07650"; // arm and leg on the far side, a little darker
+const BLINK_EVERY_MS = 3600;
 
 const colors = computed(() => TEAMS[props.team] ?? TEAMS.blue);
-const move = ref("");
-let timer = null;
+const frame = shallowRef(buildFrame(GUARD));
+const face = ref("normal"); // normal | fierce | hurt | happy | ko
+const blinking = ref(false);
+const flash = ref(false);
 
-/** Play one move. A new move cuts the one before it. */
-const act = async (name) => {
-  if (!MOVE_MS[name]) return;
-  clearTimeout(timer);
-  move.value = "";
-  await nextTick();
-  move.value = name;
-  timer = setTimeout(() => (move.value = ""), MOVE_MS[name]);
+// Each boxer has its own clock, so two boxers never move at the same time
+const clockStart = performance.now() - (props.mirror ? 450 : 0);
+const blinkOffset = Math.random() * BLINK_EVERY_MS;
+const calm = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+let move = null; // { name, start }
+let nextPunch = "jab";
+let koStart = null;
+let winStart = null;
+let raf = 0;
+let flashTimer = null;
+
+const poseAt = (now) => {
+  const seconds = (now - clockStart) / 1000;
+
+  if (koStart !== null) {
+    const p = (now - koStart) / KO.ms;
+
+    return { pose: addPose(GUARD, atKeys(KO.keys, p)), face: p < 0.2 ? "hurt" : "ko", busy: p < 1 };
+  }
+
+  if (props.win) {
+    const blend = calm ? 1 : (now - winStart) / WIN_IN_MS;
+
+    return { pose: addPose(GUARD, winDelta(calm ? 0 : seconds, blend)), face: "happy", busy: !calm };
+  }
+
+  let pose = props.idle && !calm ? addPose(GUARD, idleDelta(seconds)) : GUARD;
+  let look = "normal";
+  if (move) {
+    const { ms, keys, face: moveFace } = MOVES[move.name];
+    const p = (now - move.start) / ms;
+    if (p >= 1) move = null;
+    else {
+      pose = addPose(pose, atKeys(keys, p));
+      look = moveFace;
+    }
+  }
+
+  return { pose, face: look, busy: Boolean(move) || (props.idle && !calm) };
 };
 
-onBeforeUnmount(() => clearTimeout(timer));
+const tick = (now) => {
+  raf = 0;
+  const { pose, face: look, busy } = poseAt(now);
+  frame.value = buildFrame(pose);
+  face.value = look;
+  blinking.value = busy && look === "normal" && (now + blinkOffset) % BLINK_EVERY_MS < 130;
+  if (busy) raf = requestAnimationFrame(tick);
+};
+
+const wake = () => {
+  if (!raf) raf = requestAnimationFrame(tick);
+};
+
+/** Play one move. A new move cuts the one before it; punches take turns: jab, cross, jab… */
+const act = (name) => {
+  let real = name;
+  if (name === "punch") {
+    real = nextPunch;
+    nextPunch = nextPunch === "jab" ? "cross" : "jab";
+  }
+  if (!MOVES[real] || koStart !== null) return;
+  move = { name: real, start: performance.now() };
+  if (real === "hit") {
+    flash.value = true;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => (flash.value = false), MOVES.hit.ms);
+  }
+  wake();
+};
+
+watch(
+  () => props.ko,
+  (down) => {
+    koStart = down ? performance.now() - (calm ? KO.ms : 0) : null;
+    move = null;
+    wake();
+  },
+  { immediate: true },
+);
+
+watch(
+  () => props.win,
+  (won) => {
+    winStart = won ? performance.now() : null;
+    wake();
+  },
+  { immediate: true },
+);
+
+watch(() => props.idle, wake);
+
+onMounted(wake);
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf);
+  clearTimeout(flashTimer);
+});
+
 defineExpose({ act });
 
-// Arms and legs: a dark outline line with a skin line on top
-const backArm = "M50 66 Q57 80 66 70";
-const frontArm = "M64 66 Q75 78 85 67";
+const deg = (n) => n.toFixed(1);
+const at = (p) => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`;
+const gloveAt = (arm) => `${at(arm.end)} rotate(${deg(arm.angle)})`;
+const bootAt = (leg) => `${at(leg.end)} rotate(${deg(leg.boot)})`;
+// Shadow on the floor: smaller in the air, longer when lying down
+const shadow = computed(() => {
+  const { shiftX, lift, lean } = frame.value;
+  const down = Math.max(0, -lean - 20);
+
+  return { cx: 58 + shiftX - down * 0.12, rx: 30 - lift * 0.8 + down * 0.25 };
+});
+const shortsLeg = (leg) => limbPoints({ root: leg.root, joint: leg.root, end: along(leg.root, leg.joint, 0.42) });
 </script>
 
 <template>
-  <div
-    class="fighter"
-    :class="[move && `fighter--${move}`, { 'fighter--ko': ko, 'fighter--win': win, 'fighter--mirror': mirror }]"
-  >
-    <div class="fighter__bob" :class="{ 'fighter__bob--still': !idle }">
-      <svg class="fighter__svg" viewBox="0 0 120 170" aria-hidden="true">
-        <g :transform="mirror ? 'translate(120 0) scale(-1 1)' : undefined">
-          <ellipse cx="60" cy="165" rx="32" ry="4.5" fill="rgba(29,29,31,.12)" />
-          <g class="fighter__leg-back">
-            <rect x="44" y="108" width="13" height="50" rx="6.5" :fill="SKIN" :stroke="INK" stroke-width="2" />
-            <rect x="37" y="152" width="22" height="10" rx="5" fill="#fff" :stroke="INK" stroke-width="2" />
+  <div class="fighter" :class="{ 'fighter--hit': flash }">
+    <svg class="fighter__svg" viewBox="0 0 120 170" aria-hidden="true">
+      <g :transform="mirror ? 'translate(120 0) scale(-1 1)' : undefined">
+        <ellipse :cx="shadow.cx" cy="164" :rx="shadow.rx" ry="4.5" fill="rgba(29,29,31,.12)" />
+
+        <g :transform="`translate(${deg(frame.shiftX)} ${deg(-frame.lift)})`" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Far arm (behind the body) -->
+          <polyline :points="limbPoints(frame.armBack)" fill="none" :stroke="INK" stroke-width="10" />
+          <polyline :points="limbPoints(frame.armBack)" fill="none" :stroke="SKIN_BACK" stroke-width="6.4" />
+          <g :transform="gloveAt(frame.armBack)">
+            <rect x="-2.5" y="-4.5" width="5" height="9" rx="2" fill="#fff" :stroke="INK" stroke-width="1.6" />
+            <ellipse cx="7" cy="0" rx="8.6" ry="7.8" :fill="colors.deep" :stroke="INK" stroke-width="2" />
           </g>
-          <g class="fighter__leg-front">
-            <rect x="63" y="108" width="13" height="50" rx="6.5" :fill="SKIN" :stroke="INK" stroke-width="2" />
-            <rect x="63" y="152" width="24" height="10" rx="5" fill="#fff" :stroke="INK" stroke-width="2" />
+
+          <!-- Far leg -->
+          <polyline :points="limbPoints(frame.legBack)" fill="none" :stroke="INK" stroke-width="12.5" />
+          <polyline :points="limbPoints(frame.legBack)" fill="none" :stroke="SKIN_BACK" stroke-width="8.8" />
+          <g :transform="bootAt(frame.legBack)">
+            <path d="M-5.5 -5 H3 Q6 -5 7 -2 L12 0 Q15 1 15 4 V6 H-6 Z" fill="#2c2c2e" :stroke="INK" stroke-width="1.6" />
+            <path d="M-5.5 5.5 H14.5" stroke="#fff" stroke-width="1.6" />
           </g>
-          <rect x="40" y="96" width="40" height="27" rx="9" :fill="colors.dark" :stroke="INK" stroke-width="2" />
-          <path d="M43 102h34" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85" />
-          <g class="fighter__arm-back">
-            <path :d="backArm" fill="none" :stroke="INK" stroke-width="11" stroke-linecap="round" />
-            <path :d="backArm" fill="none" :stroke="SKIN" stroke-width="7" stroke-linecap="round" />
-            <circle cx="70" cy="63" r="10" :fill="colors.dark" :stroke="INK" stroke-width="2" />
+          <polyline :points="shortsLeg(frame.legBack)" fill="none" :stroke="INK" stroke-width="15.6" />
+          <polyline :points="shortsLeg(frame.legBack)" fill="none" :stroke="colors.deep" stroke-width="12" />
+
+          <!-- Body: tank top -->
+          <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean)})`">
+            <path
+              d="M-10 -4 C-11.5 -18 -13.5 -34 -10.5 -44 Q-1 -48.5 9 -45.5 C13.5 -37 13 -18 10 -4 Z"
+              :fill="colors.main"
+              :stroke="INK"
+              stroke-width="2"
+            />
+            <path d="M-3.5 -46.6 Q1.5 -39 6.5 -45.9 Z" :fill="SKIN" :stroke="INK" stroke-width="1.6" />
+            <path d="M-8 -30 Q-2 -26 3 -31" fill="none" stroke="#fff" stroke-width="1.6" opacity=".35" />
           </g>
-          <rect x="42" y="54" width="36" height="48" rx="15" :fill="colors.main" :stroke="INK" stroke-width="2" />
-          <circle cx="55" cy="37" r="3.5" :fill="SKIN" :stroke="INK" stroke-width="1.5" />
-          <circle cx="61" cy="34" r="18" :fill="SKIN" :stroke="INK" stroke-width="2" />
-          <path d="M43 32 Q44 15 62 15 Q79 16 79.5 31 Q70 23 58 25 Q49 26 43 32Z" :fill="INK" />
-          <path d="M43.5 29 Q61 20 79 27" fill="none" :stroke="colors.main" stroke-width="5" stroke-linecap="round" />
-          <path d="M66 30 L74 31" :stroke="INK" stroke-width="2" stroke-linecap="round" />
-          <circle cx="70" cy="35.5" r="2.3" :fill="INK" />
-          <path d="M67 44 q3.5 1.8 7 0" fill="none" :stroke="INK" stroke-width="1.8" stroke-linecap="round" />
-          <g class="fighter__arm-front">
-            <path :d="frontArm" fill="none" :stroke="INK" stroke-width="11" stroke-linecap="round" />
-            <path :d="frontArm" fill="none" :stroke="SKIN" stroke-width="7" stroke-linecap="round" />
-            <circle cx="90" cy="62" r="11.5" :fill="colors.dark" :stroke="INK" stroke-width="2" />
-            <path d="M84.5 56.5 q4 -3 8.5 -1" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".6" />
+
+          <!-- Near leg -->
+          <polyline :points="limbPoints(frame.legFront)" fill="none" :stroke="INK" stroke-width="12.5" />
+          <polyline :points="limbPoints(frame.legFront)" fill="none" :stroke="SKIN" stroke-width="8.8" />
+          <g :transform="bootAt(frame.legFront)">
+            <path d="M-5.5 -5 H3 Q6 -5 7 -2 L12 0 Q15 1 15 4 V6 H-6 Z" fill="#3a3a3c" :stroke="INK" stroke-width="1.6" />
+            <path d="M-5.5 5.5 H14.5" stroke="#fff" stroke-width="1.6" />
+          </g>
+          <polyline :points="shortsLeg(frame.legFront)" fill="none" :stroke="INK" stroke-width="15.6" />
+          <polyline :points="shortsLeg(frame.legFront)" fill="none" :stroke="colors.dark" stroke-width="12" />
+
+          <!-- Shorts with a white waistband -->
+          <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean * 0.3)})`">
+            <path d="M-12.5 -9 H12.5 L13.5 5 Q0 8.5 -13.5 5 Z" :fill="colors.dark" :stroke="INK" stroke-width="2" />
+            <rect x="-12.5" y="-9" width="25" height="4" fill="#fff" :stroke="INK" stroke-width="1.6" />
+          </g>
+
+          <!-- Head: neck, face, short hair, headband -->
+          <g :transform="`${at(frame.neck)} rotate(${deg(frame.headAngle)})`">
+            <path d="M0 1 L1 -10" :stroke="INK" stroke-width="10" />
+            <path d="M0 1 L1 -10" :stroke="SKIN" stroke-width="6.6" />
+            <ellipse cx="2" cy="-19" rx="10.5" ry="12" :fill="SKIN" :stroke="INK" stroke-width="2" />
+            <ellipse cx="-2.2" cy="-18" rx="2.5" ry="3.4" :fill="SKIN" :stroke="INK" stroke-width="1.5" />
+            <path d="M-8.6 -16 Q-11 -31 1 -32.5 Q13 -33 13 -23.5 Q8 -27.5 3 -26.5 Q-2 -26 -3 -20.5 Q-6 -21 -8.6 -16 Z" :fill="INK" />
+            <path d="M-8.4 -24.5 Q2 -29 12.6 -25.5" fill="none" :stroke="colors.main" stroke-width="3.6" />
+            <path d="M12.4 -18 L14 -14.4 L11.8 -13.8" fill="none" :stroke="INK" stroke-width="1.5" />
+
+            <!-- Eyes + eyebrow -->
+            <template v-if="face === 'ko'">
+              <path d="M6.5 -21 l3 3 m0 -3 l-3 3" :stroke="INK" stroke-width="1.6" />
+            </template>
+            <template v-else-if="face === 'hurt'">
+              <path d="M6.2 -21.4 L9.6 -19.6 L6.6 -17.8" fill="none" :stroke="INK" stroke-width="1.6" />
+              <path d="M5.5 -24.6 L10.5 -23" :stroke="INK" stroke-width="1.8" />
+            </template>
+            <template v-else-if="face === 'happy'">
+              <path d="M6 -18.6 Q8 -21.8 10 -18.6" fill="none" :stroke="INK" stroke-width="1.7" />
+              <path d="M5.5 -24.4 Q8 -26 10.6 -24.6" fill="none" :stroke="INK" stroke-width="1.8" />
+            </template>
+            <template v-else>
+              <ellipse cx="8.2" cy="-19.2" rx="1.6" :ry="blinking ? 0.3 : 2.1" :fill="INK" />
+              <path v-if="face === 'fierce'" d="M5.4 -24.6 L10.8 -22.2" :stroke="INK" stroke-width="2" />
+              <path v-else d="M5.5 -23.6 L10.5 -23.2" :stroke="INK" stroke-width="1.8" />
+            </template>
+
+            <!-- Mouth -->
+            <path v-if="face === 'happy'" d="M6.8 -11.8 Q9.8 -8 12.6 -11.6 Z" fill="#fff" :stroke="INK" stroke-width="1.5" />
+            <ellipse v-else-if="face === 'hurt' || face === 'ko'" cx="10" cy="-10.6" rx="1.8" ry="2.2" :fill="INK" />
+            <path v-else-if="face === 'fierce'" d="M7.8 -10.8 Q10 -9.2 12.4 -11" fill="none" :stroke="INK" stroke-width="1.8" />
+            <path v-else d="M8.4 -10.6 L12 -10.9" :stroke="INK" stroke-width="1.6" />
+          </g>
+
+          <!-- Near arm (in front of the body) -->
+          <polyline :points="limbPoints(frame.armFront)" fill="none" :stroke="INK" stroke-width="10" />
+          <polyline :points="limbPoints(frame.armFront)" fill="none" :stroke="SKIN" stroke-width="6.4" />
+          <g :transform="gloveAt(frame.armFront)">
+            <rect x="-2.5" y="-4.5" width="5" height="9" rx="2" fill="#fff" :stroke="INK" stroke-width="1.6" />
+            <ellipse cx="7" cy="0" rx="9" ry="8.2" :fill="colors.dark" :stroke="INK" stroke-width="2" />
+            <path d="M3.5 -4.6 Q7.5 -7 11.5 -4.8" fill="none" stroke="#fff" stroke-width="2.2" opacity=".55" />
           </g>
         </g>
-      </svg>
-    </div>
+      </g>
+    </svg>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.fighter {
-  --dir: 1;
-
-  transform-origin: 50% 95%;
-
-  &--mirror {
-    --dir: -1;
-  }
-}
-
-.fighter__bob {
-  animation: fighter-bob 1.1s ease-in-out infinite;
-
-  &--still {
-    animation: none;
-  }
-}
-
-.fighter--mirror .fighter__bob {
-  animation-delay: -0.5s;
-}
-
 .fighter__svg {
   display: block;
   inline-size: 100%;
@@ -118,91 +271,9 @@ const frontArm = "M64 66 Q75 78 85 67";
   overflow: visible;
 }
 
-.fighter__leg-front {
-  transform-origin: 69px 112px;
-}
-
-.fighter--punch {
-  animation: fighter-lunge 0.24s ease-out;
-
-  .fighter__arm-front {
-    animation: fighter-jab 0.24s ease-out;
-  }
-}
-
-.fighter--kick {
-  animation: fighter-lunge 0.34s ease-out;
-
-  .fighter__leg-front {
-    animation: fighter-kick 0.34s ease-out;
-  }
-}
-
-.fighter--special {
-  animation: fighter-lunge-big 0.42s ease-out;
-
-  .fighter__arm-front {
-    animation: fighter-jab 0.21s ease-out 2;
-  }
-
-  .fighter__arm-back {
-    animation: fighter-jab-back 0.42s ease-out;
-  }
-}
-
-.fighter--hit {
-  animation: fighter-recoil 0.3s ease-out;
-
-  .fighter__svg {
-    animation: fighter-flash 0.3s steps(2);
-  }
-}
-
-.fighter--ko {
-  animation: fighter-ko 0.7s cubic-bezier(0.5, 0, 0.75, 0) forwards;
-
-  .fighter__bob {
-    animation: none;
-  }
-}
-
-.fighter--win {
-  .fighter__bob {
-    animation: fighter-hop 0.5s ease-in-out infinite;
-  }
-
-  .fighter__arm-front {
-    transform: translate(8px, -22px) rotate(-30deg);
-    transform-origin: 66px 66px;
-  }
-}
-
-@keyframes fighter-bob {
-  50% { transform: translateY(3px); }
-}
-
-@keyframes fighter-lunge {
-  40% { transform: translateX(calc(18px * var(--dir))); }
-}
-
-@keyframes fighter-lunge-big {
-  40% { transform: translateX(calc(30px * var(--dir))) scale(1.06); }
-}
-
-@keyframes fighter-jab {
-  45% { transform: translate(26px, -3px); }
-}
-
-@keyframes fighter-jab-back {
-  50% { transform: translate(34px, 0); }
-}
-
-@keyframes fighter-kick {
-  45% { transform: rotate(-82deg); }
-}
-
-@keyframes fighter-recoil {
-  30% { transform: translateX(calc(-14px * var(--dir))) rotate(calc(-5deg * var(--dir))); }
+// White flash when hit (the body move itself is in fighterRig.js)
+.fighter--hit .fighter__svg {
+  animation: fighter-flash 0.3s steps(2);
 }
 
 @keyframes fighter-flash {
@@ -210,19 +281,9 @@ const frontArm = "M64 66 Q75 78 85 67";
   50% { filter: brightness(1.7) saturate(0.4); }
 }
 
-@keyframes fighter-ko {
-  100% { transform: translateY(14px) rotate(calc(-84deg * var(--dir))); }
-}
-
-@keyframes fighter-hop {
-  50% { transform: translateY(-10px); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .fighter,
-  .fighter * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  .fighter--hit .fighter__svg {
+    animation: none;
   }
 }
 </style>
