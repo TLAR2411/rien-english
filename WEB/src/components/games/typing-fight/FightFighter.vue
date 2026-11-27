@@ -5,6 +5,7 @@ import FighterHead from "@/components/games/typing-fight/fighter/FighterHead.vue
 import FighterLeg from "@/components/games/typing-fight/fighter/FighterLeg.vue";
 import {
   GUARD,
+  HABITS,
   KO,
   MOVES,
   STRIKES,
@@ -13,9 +14,11 @@ import {
   atKeys,
   buildFrame,
   dizzyDelta,
+  fadePose,
   idleDelta,
   shortsShape,
   sleepDelta,
+  tiredDelta,
   winDelta,
 } from "@/components/games/typing-fight/fighterRig";
 
@@ -24,14 +27,17 @@ import {
  * boxing shorts, bare feet with ankle wraps, armbands and a headband — parts in ./fighter/).
  * The body has joints (see fighterRig.js), so it moves like a person: bounces on the knees,
  * blinks, fights Kun Khmer style (jab, cross, elbows, knee in the clinch, push kick, round kick),
- * snaps back when hit, falls on a KO, jumps on a win.
+ * snaps back when hit (head or body), falls on a KO, jumps on a win. While waiting it does small
+ * things now and then (steps in and out, a fake jab, lifts the knee, taps the gloves), and one move
+ * blends into the next. The headband tails swing when the head moves fast.
  * - team: "blue" (the player) or "red" (the other side)
  * - mirror: face left instead of right
  * - ko: thrown down in slow motion, then asleep on the floor ("Z z z")
  * - win: jump with arms up
  * - dizzy: stunned by an ultimate — sways, gloves down
+ * - tired: low health — breathes hard, gloves lower, mouth open
  * - idle: false = stand still (small pictures)
- * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "salute" | "ultimate");
+ * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "hitBody" | "salute" | "ultimate");
  * act() gives back the strike shown ("elbow", "knee"…), so the parent can label it.
  * An ultimate or a big hit is not cut by normal moves; act(name, true) cuts it anyway.
  * fighterRef.hold(ms) freezes the boxer for a moment (the "hit stop" of a big blow).
@@ -43,6 +49,7 @@ const props = defineProps({
   win: { type: Boolean, default: false },
   idle: { type: Boolean, default: true },
   dizzy: { type: Boolean, default: false },
+  tired: { type: Boolean, default: false },
 });
 
 const TEAMS = {
@@ -54,12 +61,16 @@ const SKIN = "#c98b5e";
 const SKIN_BACK = "#b07650"; // arm and leg on the far side, a little darker
 const SKIN_SHADE = "#a26a43"; // muscle lines
 const BLINK_EVERY_MS = 3600;
+const BLEND_MS = 110; // a cut move fades into the next one this fast
+const HABIT_GAP_MS = [1800, 4200]; // time between two small habits (random in this range)
+const TIRED_FADE_MS = 700;
 
 const colors = computed(() => TEAMS[props.team] ?? TEAMS.blue);
 const frame = shallowRef(buildFrame(GUARD));
 const face = ref("normal"); // normal | fierce | hurt | happy | ko | sleep
 const blinking = ref(false);
 const flash = ref(false);
+const tailSwing = ref(0); // headband tails, degrees
 
 // The boxer's own clock. It stops during hold(), so every move waits too.
 let frozenUntil = 0;
@@ -75,7 +86,13 @@ const clockStart = clock() - (props.mirror ? 450 : 0);
 const blinkOffset = Math.random() * BLINK_EVERY_MS;
 const calm = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 let move = null; // { name, start }
-const strikeTurn = { punch: 0, kick: 0 };
+let carry = null; // { delta, start }: what was left of a cut move, fading out
+const strikeTurn = { punch: 0, kick: 0, hit: 0 };
+const randomGap = () => HABIT_GAP_MS[0] + Math.random() * (HABIT_GAP_MS[1] - HABIT_GAP_MS[0]);
+let nextHabitAt = clock() + randomGap();
+let lastHabit = null;
+let tiredLevel = 0;
+let lastNow = null;
 let koStart = null;
 let winStart = null;
 let raf = 0;
@@ -100,18 +117,58 @@ const poseAt = (now) => {
 
   let pose = props.idle && !calm ? addPose(GUARD, idleDelta(seconds)) : GUARD;
   if (props.dizzy && !calm) pose = addPose(pose, dizzyDelta(seconds));
-  let look = props.dizzy ? "hurt" : "normal";
+  if (tiredLevel > 0) pose = addPose(pose, tiredDelta(seconds, tiredLevel));
+  let look = props.dizzy ? "hurt" : props.tired ? "tired" : "normal";
+  if (!move && props.idle && !props.dizzy && !calm && now >= nextHabitAt) startHabit(now);
   if (move) {
     const { ms, keys, face: moveFace } = MOVES[move.name];
     const p = (now - move.start) / ms;
     if (p >= 1) move = null;
     else {
       pose = addPose(pose, atKeys(keys, p));
-      look = moveFace;
+      if (moveFace !== "normal") look = moveFace;
     }
   }
+  if (carry) {
+    const t = (now - carry.start) / BLEND_MS;
+    if (t >= 1) carry = null;
+    else pose = addPose(pose, fadePose(carry.delta, t));
+  }
 
-  return { pose, face: look, busy: Boolean(move) || ((props.idle || props.dizzy) && !calm) };
+  return { pose, face: look, busy: Boolean(move || carry) || ((props.idle || props.dizzy || props.tired) && !calm) };
+};
+
+/** Stop the move playing now; what is left of it fades out (no jump in the picture). */
+const cutMove = (now) => {
+  if (!move) return;
+  const { ms, keys } = MOVES[move.name];
+  const p = (now - move.start) / ms;
+  if (p < 1) carry = { delta: atKeys(keys, p), start: now };
+  move = null;
+};
+
+/** A small habit while waiting (never the same one twice in a row). */
+const startHabit = (now) => {
+  const choices = HABITS.filter((name) => name !== lastHabit);
+  lastHabit = choices[Math.floor(Math.random() * choices.length)];
+  move = { name: lastHabit, start: now };
+  nextHabitAt = now + MOVES[lastHabit].ms + randomGap();
+};
+
+// The headband tails lag behind the head: a spring pushed by how fast the head moves
+const tails = { angle: 0, speed: 0, x: null, y: null };
+const swingTails = (f, dt) => {
+  const x = f.headCenter.x + f.shiftX;
+  const y = f.headCenter.y - f.lift;
+  if (tails.x !== null && dt > 0) {
+    // Moving forward or down blows the tails up; moving back lets them fall
+    const push = Math.min(35, Math.max(-15, ((x - tails.x) * 0.45 + (y - tails.y) * 0.3) / dt));
+    tails.speed += ((push - tails.angle) * 140 - tails.speed * 13) * dt;
+    tails.angle += tails.speed * dt;
+  }
+  tails.x = x;
+  tails.y = y;
+  tailSwing.value = tails.angle;
 };
 
 const tick = () => {
@@ -123,11 +180,18 @@ const tick = () => {
     return;
   }
   const now = clock();
+  const dt = lastNow === null ? 0 : Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  // Get tired (or better) slowly, not in one jump
+  const tiredGoal = props.tired && !calm ? 1 : 0;
+  tiredLevel += Math.sign(tiredGoal - tiredLevel) * Math.min(Math.abs(tiredGoal - tiredLevel), (dt * 1000) / TIRED_FADE_MS);
   const { pose, face: look, busy } = poseAt(now);
   frame.value = buildFrame(pose);
+  if (!calm) swingTails(frame.value, dt);
   face.value = look;
   blinking.value = busy && look === "normal" && (now + blinkOffset) % BLINK_EVERY_MS < 130;
-  if (busy) raf = requestAnimationFrame(tick);
+  if (busy || tiredLevel > 0) raf = requestAnimationFrame(tick);
+  else lastNow = null;
 };
 
 const wake = () => {
@@ -147,11 +211,15 @@ const act = (name, force = false) => {
   if (!MOVES[real] || koStart !== null) return null;
   const busyLong = move && LONG_MOVES.includes(move.name) && clock() - move.start < MOVES[move.name].ms;
   if (busyLong && !force) return real;
-  move = { name: real, start: clock() };
-  if (real === "hit") {
+  const now = clock();
+  cutMove(now);
+  move = { name: real, start: now };
+  // No habit right after a real move
+  nextHabitAt = Math.max(nextHabitAt, now + MOVES[real].ms + HABIT_GAP_MS[0]);
+  if (real.startsWith("hit")) {
     flash.value = true;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => (flash.value = false), MOVES.hit.ms);
+    flashTimer = setTimeout(() => (flash.value = false), MOVES[real].ms);
   }
   wake();
 
@@ -173,6 +241,7 @@ watch(
   (down) => {
     koStart = down ? clock() - (calm ? KO.ms : 0) : null;
     move = null;
+    carry = null;
     wake();
   },
   { immediate: true },
@@ -187,7 +256,7 @@ watch(
   { immediate: true },
 );
 
-watch(() => [props.idle, props.dizzy], wake);
+watch(() => [props.idle, props.dizzy, props.tired], wake);
 
 onMounted(wake);
 
@@ -241,7 +310,7 @@ const sleepAt = computed(() => {
           </g>
 
           <g :transform="`${at(frame.neck)} rotate(${deg(frame.headAngle)})`">
-            <FighterHead :skin="SKIN" :band="colors.main" :face="face" :blinking="blinking" />
+            <FighterHead :skin="SKIN" :band="colors.main" :face="face" :blinking="blinking" :swing="tailSwing" />
           </g>
           <FighterArm :arm="frame.armFront" :skin="SKIN" :glove="colors.dark" near />
         </g>

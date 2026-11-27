@@ -1,7 +1,7 @@
 <script setup>
 import FightCrowd from "@/components/games/typing-fight/FightCrowd.vue";
 import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
-import { ULTIMATE } from "@/components/games/typing-fight/fighterRig";
+import { ULTIMATE, reactionTo } from "@/components/games/typing-fight/fighterRig";
 import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
 import { useCpuFighter } from "@/composables/games/useCpuFighter";
 import { useFightSounds } from "@/composables/games/useFightSounds";
@@ -121,7 +121,7 @@ const ultimate = (by, startIn, schedule, bigBlow) => {
   ULTIMATE.hits.slice(0, -1).forEach((part, i) =>
     schedule(() => {
       const blow = BLOWS[i % BLOWS.length];
-      target.value?.act("hit", true);
+      target.value?.act(reactionTo(blow.sound), true);
       showHit(youAttack, blow.label, 0, true);
       sounds.play[blow.sound]();
       cheer.value += 1;
@@ -176,7 +176,7 @@ const onHit = ({ by, move, damage, small, reason }) => {
   }
 
   const strike = attacker.value?.act(move) ?? move;
-  target.value?.act("hit");
+  target.value?.act(reactionTo(strike));
   showHit(by === "you", small ? "BAM" : LABELS[strike] ?? PUNCH, damage, small);
   if (small) sounds.play.hurt();
   else {
@@ -426,6 +426,7 @@ const opponentTypingLabel = computed(() =>
           :ko="koSide === 'you'"
           :win="winSide === 'you'"
           :dizzy="fight.you.wait === 'stunned'"
+          :tired="fight.you.hp <= 25"
         />
         <FightFighter
           ref="cpuRef"
@@ -436,6 +437,7 @@ const opponentTypingLabel = computed(() =>
           :ko="koSide === 'cpu'"
           :win="winSide === 'cpu'"
           :dizzy="fight.cpu.wait === 'stunned'"
+          :tired="fight.cpu.hp <= 25"
         />
         <template v-for="effect in effects" :key="effect.id">
           <div

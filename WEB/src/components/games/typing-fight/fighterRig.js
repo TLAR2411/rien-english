@@ -7,6 +7,8 @@
  *
  * The drawing faces right in a 120 × 170 box; the floor is at y = 162.
  * Every move / idle / KO / win is a set of changes ("deltas") added to the GUARD pose.
+ * Strikes move like a person: a small "get ready" first, the hips and shoulders turn into the
+ * blow (`turn`), then the body settles back into the guard (a little past it, then home).
  */
 
 const BONES = { torso: 46, upperArm: 20, foreArm: 19, thigh: 32, shin: 32 };
@@ -19,6 +21,7 @@ export const GUARD = {
   hipY: 104,
   lean: 8, // body lean in degrees, + = forward
   head: 0, // head tilt in degrees, + = chin down
+  turn: 0, // hips and shoulders turn: + = back shoulder comes forward (cross), − = front shoulder (jab)
   front: { x: 19, y: -7 }, // front wrist, from the front shoulder
   back: { x: 13, y: -13 }, // back wrist, from the back shoulder
   frontFoot: { x: 80, y: 157 },
@@ -27,15 +30,19 @@ export const GUARD = {
 
 const k = (at, pose = {}, ease = "smooth") => ({ at, pose, ease });
 
-const JAB = { shiftX: 5, hipX: 4, lean: 7, head: -2, front: { x: 21, y: 8 }, back: { x: -2, y: 2 } };
-const CROSS = { shiftX: 6, hipX: 6, lean: 12, front: { x: -9, y: 9 }, back: { x: 28, y: 14 }, backFoot: { x: 4, y: -3 } };
+const JAB = { shiftX: 5, hipX: 4, lean: 7, head: -2, turn: -3, front: { x: 21, y: 8 }, back: { x: -2, y: 2 } };
+const CROSS = { shiftX: 6, hipX: 6, lean: 12, turn: 7, front: { x: -9, y: 9 }, back: { x: 24, y: 14 }, backFoot: { x: 4, y: -3 } };
+
+/** Get ready (before a blow): the weight drops a little and the hitting side pulls back. */
+const LOAD_FRONT = { shiftX: -1, hipY: 2, lean: -2, turn: 2, front: { x: -4, y: 2 } };
+const LOAD_BACK = { shiftX: -1, hipY: 2, lean: -3, turn: -3, back: { x: -4, y: 1 } };
 
 // ── Kun Khmer (Khmer boxing) strikes: elbows and knees at close range, kicks from the hip ──
 
 /** Front elbow: the arm folds, the elbow swings across at head height, the body turns into it. */
-const ELBOW = { shiftX: 8, hipX: 5, lean: 14, head: -3, front: { x: -17, y: -3 }, back: { x: -3, y: 3 } };
+const ELBOW = { shiftX: 8, hipX: 5, lean: 14, head: -3, turn: -3, front: { x: -17, y: -3 }, back: { x: -3, y: 3 } };
 /** Back elbow: the same with the far arm, the back heel turns. */
-const ELBOW_BACK = { shiftX: 9, hipX: 6, lean: 16, front: { x: -8, y: 8 }, back: { x: -9, y: 1 }, backFoot: { x: 4, y: -3 } };
+const ELBOW_BACK = { shiftX: 9, hipX: 6, lean: 16, turn: 8, front: { x: -8, y: 8 }, back: { x: -15, y: 1 }, backFoot: { x: 4, y: -3 } };
 /** Hands pull the other boxer's neck down (the clinch) … */
 const CLINCH = { shiftX: 6, hipX: 4, lean: 2, front: { x: 14, y: -4 }, back: { x: 20, y: -1 } };
 /** … and the knee drives up into the body. */
@@ -87,24 +94,86 @@ export const ULTIMATE = {
 const BOW = { hipY: 6, lean: 20, head: 14, front: { x: -9, y: -7 }, back: { x: 2, y: -2 } };
 const BOW_UP = { lean: -2, head: -4, front: { x: -9, y: -9 }, back: { x: 2, y: -4 } };
 
+/** A blow: get ready, strike, then back to the guard (a little past it, then home). */
+const blow = (load, strike, hitAt) => [k(0), k(hitAt * 0.45, load), k(hitAt, strike, "out"), k(1, {}, "settle")];
+
+// ── Hit reactions ──
+
+/** Hit on the head: the head snaps back first, the body follows, then the guard comes back up. */
+const HEAD_SNAP = { shiftX: -8, hipX: -3, hipY: 3, lean: -15, head: -26, turn: 2, front: { x: -6, y: -5 }, back: { x: -4, y: -3 } };
+/** Hit on the side of the head: the chin turns down, the gloves come up to cover. */
+const HEAD_TURN = { shiftX: -6, hipX: -2, hipY: 4, lean: 6, head: 20, turn: -4, front: { x: -8, y: -9 }, back: { x: -2, y: -7 } };
+/** Hit in the body (knee, push kick): the body folds forward, the gloves drop to the belly. */
+const BODY_FOLD = {
+  shiftX: -8, hipX: -4, hipY: 6, lean: 24, head: 10,
+  front: { x: -9, y: 13 }, back: { x: -7, y: 15 }, frontFoot: { x: -3, y: 0 },
+};
+const reaction = (pose, ms) => ({
+  ms,
+  face: "hurt",
+  keys: [
+    k(0),
+    k(0.2, pose, "out"),
+    // Coming back: the body is still a little behind, the head is almost back
+    k(0.55, { ...pose, shiftX: pose.shiftX * 0.7, lean: pose.lean * 0.35, head: pose.head * 0.25, hipY: pose.hipY * 0.6 }),
+    k(1, {}, "settle"),
+  ],
+});
+
+// ── Small habits of a boxer waiting (the parent plays one now and then) ──
+
+/** Step in and out again, Kun Khmer rhythm: front foot first going in, back foot first going out. */
+const STEP_IN = {
+  ms: 1100,
+  face: "normal",
+  keys: [
+    k(0),
+    k(0.15, { shiftX: 1.5, frontFoot: { x: 3, y: -5 }, backFoot: { x: -1.5, y: 0 } }),
+    k(0.28, { shiftX: 4, frontFoot: { x: 3.5, y: 0 }, backFoot: { x: -4, y: 0 } }, "in"),
+    k(0.42, { shiftX: 6, hipY: -1, frontFoot: { x: 1.5, y: 0 }, backFoot: { x: -1.5, y: -4 } }),
+    k(0.52, { shiftX: 7.5 }, "in"),
+    k(0.66, { shiftX: 5.5, hipY: -1, frontFoot: { x: 2, y: 0 }, backFoot: { x: -3.5, y: -4 } }),
+    k(0.78, { shiftX: 3, frontFoot: { x: 4.5, y: 0 }, backFoot: { x: -3, y: 0 } }, "in"),
+    k(0.9, { shiftX: 1, frontFoot: { x: 2, y: -4 }, backFoot: { x: -1, y: 0 } }),
+    k(1, {}, "in"),
+  ],
+};
+/** A fake jab: half a jab, quick, to test the other boxer. */
+const FEINT = { ms: 420, face: "fierce", keys: [k(0), k(0.3, { shiftX: 2, lean: 4, head: -1, turn: -2, front: { x: 9, y: 4 } }, "out"), k(1, {}, "settle")] };
+/** The front knee comes up (to check a kick), stays a moment, goes down. */
+const KNEE_UP = { hipY: -1, lean: -3, front: { x: 1, y: -2 }, frontFoot: { x: -5, y: -22 } };
+const KNEE_CHECK = { ms: 760, face: "normal", keys: [k(0), k(0.3, KNEE_UP, "out"), k(0.62, KNEE_UP), k(1, {}, "in")] };
+/** Tap the gloves together twice. */
+const TAP = { front: { x: -6, y: -1 }, back: { x: 6, y: -2 } };
+const GLOVE_TAP = { ms: 560, face: "normal", keys: [k(0), k(0.25, TAP, "out"), k(0.42, { front: { x: -2 }, back: { x: 2 } }), k(0.62, TAP, "out"), k(1)] };
+
+export const HABITS = ["stepIn", "feint", "kneeCheck", "gloveTap", "stepIn"];
+
 /** Short moves played over the guard. `ms` = how long, `face` = the face during the move. */
 export const MOVES = {
-  jab: { ms: 260, face: "fierce", keys: [k(0), k(0.35, JAB, "out"), k(1)] },
-  cross: { ms: 300, face: "fierce", keys: [k(0), k(0.4, CROSS, "out"), k(1)] },
-  elbow: { ms: 300, face: "fierce", keys: [k(0), k(0.4, ELBOW, "out"), k(1)] },
-  elbowBack: { ms: 320, face: "fierce", keys: [k(0), k(0.42, ELBOW_BACK, "out"), k(1)] },
-  knee: { ms: 420, face: "fierce", keys: [k(0), k(0.25, CLINCH, "out"), k(0.5, KNEE, "out"), k(0.7, CLINCH), k(1)] },
-  teep: { ms: 380, face: "fierce", keys: [k(0), k(0.25, TEEP_LOAD, "out"), k(0.45, TEEP, "out"), k(0.7, TEEP_LOAD), k(1)] },
-  kick: {
+  jab: { ms: 300, face: "fierce", keys: blow(LOAD_FRONT, JAB, 0.38) },
+  cross: { ms: 340, face: "fierce", keys: blow(LOAD_BACK, CROSS, 0.42) },
+  elbow: { ms: 340, face: "fierce", keys: blow(LOAD_FRONT, ELBOW, 0.42) },
+  elbowBack: { ms: 360, face: "fierce", keys: blow(LOAD_BACK, ELBOW_BACK, 0.44) },
+  knee: { ms: 440, face: "fierce", keys: [k(0), k(0.25, CLINCH, "out"), k(0.5, KNEE, "out"), k(0.7, CLINCH), k(1, {}, "settle")] },
+  teep: {
     ms: 400,
+    face: "fierce",
+    keys: [k(0), k(0.25, TEEP_LOAD, "out"), k(0.45, TEEP, "out"), k(0.7, TEEP_LOAD), k(1, {}, "settle")],
+  },
+  kick: {
+    ms: 420,
     face: "fierce",
     keys: [
       k(0),
       k(0.28, { shiftX: 2, hipX: -3, lean: -8, frontFoot: { x: 10, y: -44 }, front: { x: -12, y: 10 } }, "out"),
       // Round kick to the head: the body leans far back and the arm on the kicking side swings down
-      k(0.5, { shiftX: 4, hipX: -6, lean: -22, head: 6, frontFoot: { x: 30, y: -80 }, front: { x: -30, y: 26 }, back: { x: -2, y: 3 } }, "out"),
+      k(0.5, {
+        shiftX: 4, hipX: -6, lean: -22, head: 6, turn: -4,
+        frontFoot: { x: 30, y: -80 }, front: { x: -30, y: 26 }, back: { x: -2, y: 3 },
+      }, "out"),
       k(0.75, { shiftX: 2, frontFoot: { x: 8, y: -24 } }),
-      k(1),
+      k(1, {}, "settle"),
     ],
   },
   // Super: elbow, elbow, then a knee in the clinch
@@ -113,18 +182,12 @@ export const MOVES = {
     face: "fierce",
     keys: [
       k(0), k(0.16, ELBOW, "out"), k(0.26), k(0.42, ELBOW_BACK, "out"),
-      k(0.56, CLINCH), k(0.74, KNEE, "out"), k(0.86, CLINCH), k(1),
+      k(0.56, CLINCH), k(0.74, KNEE, "out"), k(0.86, CLINCH), k(1, {}, "settle"),
     ],
   },
-  hit: {
-    ms: 340,
-    face: "hurt",
-    keys: [
-      k(0),
-      k(0.22, { shiftX: -8, hipX: -3, hipY: 3, lean: -15, head: -26, front: { x: -6, y: -5 }, back: { x: -4, y: -3 } }, "out"),
-      k(1),
-    ],
-  },
+  hit: reaction(HEAD_SNAP, 380),
+  hitTurn: reaction(HEAD_TURN, 400),
+  hitBody: reaction(BODY_FOLD, 460),
   // Thrown back by an ultimate in the middle of a fight: flies, lands, stumbles, guard up again
   bigHit: {
     ms: 1400,
@@ -137,11 +200,18 @@ export const MOVES = {
       }, "out"),
       k(0.4, { shiftX: -20, hipY: 10, lean: -10, head: -10, front: { x: -6, y: 8 }, back: { x: -6, y: 10 } }, "in"),
       k(0.62, { shiftX: -16, hipY: 6, lean: 6, head: 10, front: { x: -4, y: 6 }, back: { x: -4, y: 6 } }),
-      k(1),
+      // Shakes the head once and steps back into the guard
+      k(0.74, { shiftX: -12, hipY: 4, lean: 4, head: -6, front: { x: -3, y: 4 }, back: { x: -3, y: 4 } }),
+      k(0.84, { shiftX: -7, hipY: 2, lean: 2, head: 6, frontFoot: { x: 2, y: -5 } }),
+      k(1, {}, "settle"),
     ],
   },
   salute: { ms: 2000, face: "normal", keys: [k(0), k(0.3, BOW), k(0.5, BOW), k(0.75, BOW_UP), k(0.85, BOW_UP), k(1)] },
   ultimate: ULTIMATE,
+  stepIn: STEP_IN,
+  feint: FEINT,
+  kneeCheck: KNEE_CHECK,
+  gloveTap: GLOVE_TAP,
 };
 
 /**
@@ -151,7 +221,14 @@ export const MOVES = {
 export const STRIKES = {
   punch: ["jab", "elbow", "cross", "elbowBack"],
   kick: ["knee", "kick", "teep"],
+  hit: ["hit", "hitTurn"],
 };
+
+/** Strikes that land on the body (the other boxer folds forward); the rest land on the head. */
+const BODY_SHOTS = ["knee", "teep"];
+
+/** The move the boxer who was hit plays for a strike ("hit" = a head hit, one of two in turn). */
+export const reactionTo = (strike) => (BODY_SHOTS.includes(strike) ? "hitBody" : "hit");
 
 /** Lying on the back, knees up (the end of a knock-out). */
 const LYING = {
@@ -191,6 +268,8 @@ const EASE = {
   smooth: (t) => t * t * (3 - 2 * t),
   out: (t) => 1 - (1 - t) * (1 - t),
   in: (t) => t * t,
+  // Back into the guard a little past it, then home (like a real arm coming back)
+  settle: (t) => 1 + 2.6 * (t - 1) ** 3 + 1.6 * (t - 1) ** 2,
 };
 
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -218,6 +297,9 @@ const mixPose = (a, b, t) => {
 
   return out;
 };
+
+/** A delta fading out: all of it at t = 0, nothing at t = 1 (a cut move blends into the next). */
+export const fadePose = (delta, t) => mixPose(delta, {}, EASE.smooth(clamp(t, 0, 1)));
 
 /** The delta of a list of keys at progress p (0 – 1). */
 export const atKeys = (keys, p) => {
@@ -255,6 +337,23 @@ export const dizzyDelta = (seconds) => {
     front: { x: -3, y: 6 },
     back: { x: -3, y: 6 },
   };
+};
+
+/**
+ * Tired (low health): heavy breathing — the shoulders and chest go up and down, the gloves sit
+ * lower, the body leans forward. `level` 0 → 1 fades it in.
+ */
+export const tiredDelta = (seconds, level) => {
+  const breath = Math.sin((seconds * Math.PI * 2) / 1.25);
+  const full = {
+    hipY: 2,
+    lean: 5 + 1.6 * breath,
+    head: 3 - 2.4 * breath,
+    front: { x: -2, y: 6 - 1.4 * breath },
+    back: { x: -1, y: 7 - 1.4 * breath },
+  };
+
+  return mixPose({}, full, clamp(level, 0, 1));
 };
 
 /** Winner: both arms up, hopping, gloves pumping. `blend` 0 → 1 moves from guard into it. */
@@ -311,8 +410,10 @@ export const buildFrame = (pose) => {
   // A point on the body: `a` forward, `b` up from the hips
   const onBody = (a, b) => ({ x: hip.x + a * fwd.x + b * up.x, y: hip.y + a * fwd.y + b * up.y });
   const neck = onBody(0, BONES.torso);
-  const frontShoulder = onBody(4, BONES.torso - 4);
-  const backShoulder = onBody(-3, BONES.torso - 3);
+  // The turn brings one shoulder forward and the other one back
+  const turn = pose.turn ?? 0;
+  const frontShoulder = onBody(4 - turn * 0.5, BONES.torso - 4);
+  const backShoulder = onBody(-3 + turn, BONES.torso - 3);
   const to = (from, off) => ({ x: from.x + off.x, y: from.y + off.y });
 
   return {
