@@ -2,6 +2,7 @@
 import LessonDone from "@/components/learning/student/lesson/LessonDone.vue";
 import LessonStepsBar from "@/components/learning/student/lesson/LessonStepsBar.vue";
 import LessonView from "@/components/learning/student/LessonView.vue";
+import ListeningPlayer from "@/components/learning/student/ListeningPlayer.vue";
 import QuizPlayer from "@/components/learning/student/QuizPlayer.vue";
 import WordMatch from "@/components/learning/student/WordMatch.vue";
 import WritingTask from "@/components/learning/student/WritingTask.vue";
@@ -14,7 +15,8 @@ import { studentLessonRoute, studentLessonsRoute } from "@/utils/studentRoutes";
  * One lesson in the student system, in 3 steps on one page (no tabs: meta.focus):
  *   1 Learn    — the lesson (Khmer / English switch, examples with sound)
  *   2 Practice — what the lesson has, in this order: matching game (vocabulary),
- *                writing (writing lessons), quiz
+ *                writing (writing lessons), quiz (a listening lesson shows its audio
+ *                above the questions, so the student listens and answers together)
  *   3 Done     — the result and "Next lesson". The lesson is marked done by the API
  *                itself (quiz passed, writing sent, matching game without a quiz);
  *                a lesson with nothing to practise has "Finish lesson".
@@ -85,6 +87,8 @@ const afterPart = (from) =>
 // ---- Practice: quiz ----
 const lessonQuiz = useLessonQuiz(slug);
 const { quiz, notFound: quizMissing, answers, startedAt, isSubmitting } = lessonQuiz;
+// A listening lesson keeps its audio on the quiz screen
+const hasQuizAudio = computed(() => lesson.value?.skill === "listening" && Boolean(lesson.value?.audio_url));
 watch(
   () => step.value === "practice" && part.value?.key === "quiz" && slug.value,
   (needed) => needed && lessonQuiz.load(),
@@ -195,7 +199,12 @@ const finishLesson = async () => {
             :submitting="isSubmitting"
             reportable
             @submit="submitQuiz"
-          />
+          >
+            <!-- Listening lesson: listen and answer at the same time -->
+            <template v-if="hasQuizAudio" #top>
+              <ListeningPlayer :src="lesson.audio_url" :title="$t('Listen and answer')" />
+            </template>
+          </QuizPlayer>
           <p v-else-if="quizMissing" class="lesson-practice__empty">
             {{ $t("This lesson has no quiz yet, or it is not published.") }}
           </p>

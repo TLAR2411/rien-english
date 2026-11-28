@@ -5,12 +5,14 @@ import { api } from "@/utils/api";
  * Returns the `data` part of the reply.
  */
 
-export const getSiteHome = async () => (await api.get("site/home")).data.data;
+// Home and lesson list: no error pop-up, the page shows its own
+// "couldn't load" message with a Try again button.
+export const getSiteHome = async () => (await api.get("site/home", { silent: true })).data.data;
 
-export const getSiteLevels = async () => (await api.get("site/levels")).data.data;
+export const getSiteLevels = async () => (await api.get("site/levels", { silent: true })).data.data;
 
 /** Lessons page: { data, meta } — params: skill, level (code), search, page */
-export const getSiteLessons = async (params) => (await api.get("site/lessons", { params })).data.data;
+export const getSiteLessons = async (params) => (await api.get("site/lessons", { params, silent: true })).data.data;
 
 /** One lesson to read (no quiz questions). A missing or draft lesson → 404, no error pop-up. */
 export const getSiteLesson = async (slug) => (await api.get(`site/lessons/${encodeURIComponent(slug)}`, { silent: true })).data.data;

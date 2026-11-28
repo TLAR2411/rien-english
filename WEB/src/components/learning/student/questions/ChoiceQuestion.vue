@@ -31,7 +31,12 @@ const letter = (index) => String.fromCharCode(65 + index);
       :disabled="disabled"
       @click="emit('update:modelValue', option.id)"
     >
-      <span v-if="layout === 'list'" class="choice__letter" aria-hidden="true">{{ letter(index) }}</span>
+      <span
+        v-if="layout === 'list'"
+        class="choice__letter"
+        aria-hidden="true"
+        >{{ letter(index) }}</span
+      >
       <span class="choice__text">{{ $t(option.text) }}</span>
       <VIcon
         v-if="layout === 'list' && modelValue === option.id"
@@ -67,7 +72,7 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   align-items: center;
   gap: 1rem;
   min-height: 56px;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 1rem;
   border: 1.5px solid $line;
   border-radius: 14px;
   background: rgb(var(--v-theme-surface));

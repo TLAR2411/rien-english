@@ -1,12 +1,13 @@
 <script setup>
 import { SKILLS, findOption } from "@/constants/learning";
+import SiteLoadError from "@/components/site/SiteLoadError.vue";
 import { getSiteHome } from "@/services/site";
 import { lessonRoute, lessonsRoute, signUpRoute } from "@/utils/siteRoutes";
 
 /**
- * Public landing page (no login). Four calm sections, real content only
- * (PLAN.md Appendix C): welcome → level path → latest lessons → try a
- * real quiz question.
+ * Public landing page (no login). Calm sections, real content only
+ * (PLAN.md Appendix C): welcome + lesson preview → choose a skill →
+ * level path → latest lessons → try a real quiz question.
  */
 definePage({
   meta: {
@@ -19,16 +20,30 @@ definePage({
 
 const { locale } = useI18n({ useScope: "global" });
 
+// null while loading. On failure `loadError` is true and the page shows
+// "couldn't load" + Try again (not the "no lessons yet" message).
 const home = ref(null);
-onMounted(async () => {
+const isLoading = ref(true);
+const loadError = ref(false);
+
+const loadHome = async () => {
+  isLoading.value = true;
+  loadError.value = false;
   try {
     home.value = await getSiteHome();
   } catch {
-    home.value = { levels: [], skills: [], latest: [] };
+    loadError.value = true;
+  } finally {
+    isLoading.value = false;
   }
-});
+};
+onMounted(loadHome);
 
-// Skill quick links under the welcome; skills without lessons yet are shown as "soon"
+// Grey placeholders while loading
+const SKELETON_LEVELS = 5;
+const SKELETON_LESSONS = 4;
+
+// Skill cards under the welcome; skills without lessons yet are shown as "soon"
 const skills = computed(() =>
   SKILLS.map((skill) => ({
     ...skill,
@@ -45,70 +60,132 @@ const levelName = (level) => (locale.value === "km" && level.name_km ? level.nam
 // (quizzes are graded on the server only).
 const picked = ref(null);
 
-// Decoration around the welcome (wide screens only): simple real sentences
-// in speech bubbles, the same shape as the logo's bubble.
-const BUBBLES = [
-  { en: "Hello! How are you?", km: "សួស្តី! សុខសប្បាយទេ?", place: "top-left" },
-  { en: "I am a student.", km: "ខ្ញុំជាសិស្ស។", place: "top-right", main: true },
-  { en: "Where do you live?", km: "តើអ្នករស់នៅឯណា?", place: "bottom-left" },
-  { en: "Nice to meet you.", km: "រីករាយដែលបានជួបអ្នក។", place: "bottom-right" },
-];
+// Skill cards: the name in the other language under the title
+const skillSubtitle = (skill) => (isKhmer.value ? skill.title : skill.title_km);
 
-// "Scroll down" arrow at the bottom of the welcome
-const heroEl = ref(null);
-const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ behavior: "smooth" });
+// Real number of published lessons (no made-up numbers)
+const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + skill.count, 0));
 </script>
 
 <template>
   <div class="landing">
     <!-- 1. Welcome -->
-    <section ref="heroEl" class="landing-hero">
-      <div class="landing-bubbles" aria-hidden="true">
-        <div
-          v-for="(bubble, index) in BUBBLES"
-          :key="bubble.en"
-          class="landing-bubble"
-          :class="[`landing-bubble--${bubble.place}`, { 'landing-bubble--main': bubble.main }]"
-          :style="{ '--delay': `${0.5 + index * 0.15}s` }"
-        >
-          <span class="landing-bubble__en">{{ bubble.en }}</span>
-          <span v-if="isKhmer" class="landing-bubble__km site-km">{{ bubble.km }}</span>
-        </div>
-      </div>
-
+    <section class="landing-hero">
       <div class="site-container landing-hero__inner">
-        <h1 class="landing-hero__title">Learn English,<br>step by step.</h1>
-        <p v-if="isKhmer" class="landing-hero__km site-km">រៀនអង់គ្លេស មួយជំហានម្តងៗ</p>
-        <p class="site-lead landing-hero__lead">
-          {{ $t("Free lessons with Khmer explanations. Read any lesson — no account needed.") }}
-        </p>
+        <div class="landing-hero__text">
+          <p class="landing-badge">
+            <span class="landing-badge__free">{{ $t("FREE") }}</span>
+            {{ $t("Lessons explained in Khmer") }}
+          </p>
 
-        <div class="landing-hero__actions">
-          <RouterLink :to="lessonsRoute()" class="site-btn">{{ $t("Start learning") }}</RouterLink>
-          <RouterLink :to="signUpRoute()" class="site-link">
-            {{ $t("Sign up to take quizzes") }}
-            <VIcon icon="tabler-arrow-right" size="18" />
-          </RouterLink>
+          <h1 class="landing-hero__title">
+            Learn English,<br>
+            <span class="landing-hero__mark">
+              step by step.
+              <svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M3 10 C 70 4, 170 2, 297 7" />
+              </svg>
+            </span>
+          </h1>
+          <p class="landing-hero__km site-km">រៀនអង់គ្លេស មួយជំហានម្តងៗ</p>
+
+          <p class="site-lead landing-hero__lead">
+            {{ $t("Short lessons in grammar, reading, listening, writing and vocabulary — with every rule explained in Khmer. Read any lesson, no account needed.") }}
+          </p>
+
+          <div class="landing-hero__actions">
+            <RouterLink :to="lessonsRoute()" class="site-btn">
+              {{ $t("Start learning") }}
+              <VIcon icon="tabler-arrow-right" size="18" />
+            </RouterLink>
+            <RouterLink :to="signUpRoute()" class="site-link">{{ $t("Create free account to save progress") }}</RouterLink>
+          </div>
+
+          <ul class="landing-ticks">
+            <li><VIcon icon="tabler-check" size="16" />{{ $t("100% free") }}</li>
+            <li v-if="totalLessons">
+              <VIcon icon="tabler-check" size="16" />{{ $t("{count} lessons", { count: totalLessons }, totalLessons) }}
+            </li>
+            <li><VIcon icon="tabler-check" size="16" />{{ $t("Khmer explanations") }}</li>
+          </ul>
         </div>
 
-        <nav class="landing-skills" :aria-label="$t('Skill')">
-          <template v-for="skill in skills" :key="skill.value">
-            <RouterLink v-if="skill.count" :to="lessonsRoute({ skill: skill.value })" class="landing-skills__item">
-              <VIcon :icon="skill.icon" size="18" />
-              {{ $t(skill.title) }}
-            </RouterLink>
-            <span v-else class="landing-skills__item landing-skills__item--soon">
-              <VIcon :icon="skill.icon" size="18" />
-              {{ $t(skill.title) }}
-              <small>{{ $t("Soon") }}</small>
-            </span>
-          </template>
-        </nav>
-      </div>
+        <!-- A picture of a lesson (decoration only, not clickable) -->
+        <div class="demo" aria-hidden="true">
+          <div class="demo__phone">
+            <div class="demo__screen">
+              <div class="demo__head">
+                <span>Lesson 3 · Greetings</span>
+                <span class="demo__step">3 / 8</span>
+              </div>
+              <div class="demo__bar"><span /></div>
 
-      <button type="button" class="landing-hero__scroll" :aria-label="$t('Scroll down')" @click="scrollDown">
-        <VIcon icon="tabler-chevron-down" size="24" />
-      </button>
+              <div class="demo__msg">
+                Hello! What do you do?
+                <small class="site-km">សួស្តី! តើអ្នកធ្វើការអ្វី?</small>
+              </div>
+              <div class="demo__msg demo__msg--me">
+                I am a student.
+                <small class="site-km">ខ្ញុំជាសិស្ស។</small>
+              </div>
+
+              <div class="demo__tip">
+                <p class="demo__tip-label">Grammar tip · <span class="site-km">គន្លឹះ</span></p>
+                <p class="site-km">ពាក្យ <b>am</b> ប្រើតែជាមួយ <b>I</b> ប៉ុណ្ណោះ។</p>
+                <p class="demo__tip-forms">I <b>am</b> · You <b>are</b> · She <b>is</b></p>
+              </div>
+
+              <span class="demo__btn">Take the quiz</span>
+              <span class="demo__listen"><VIcon icon="tabler-volume" size="14" />Listen to the dialogue</span>
+            </div>
+          </div>
+
+          <div class="demo__float demo__float--ask">
+            Where do you live?
+            <small class="site-km">តើអ្នករស់នៅឯណា?</small>
+          </div>
+          <div class="demo__float demo__float--score">
+            <span class="demo__check"><VIcon icon="tabler-check" size="16" /></span>
+            <span>
+              Quiz passed
+              <small>9 / 10 correct</small>
+            </span>
+          </div>
+          <div class="demo__float demo__float--reply">
+            Nice to meet you.
+            <small class="site-km">រីករាយដែលបានជួបអ្នក។</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Choose a skill -->
+    <section class="landing-section">
+      <div class="site-container">
+        <h2 class="landing-eyebrow">{{ $t("Choose a skill") }}</h2>
+        <ul class="skills">
+          <li v-for="skill in skills" :key="skill.value">
+            <component
+              :is="skill.count ? 'RouterLink' : 'div'"
+              :to="skill.count ? lessonsRoute({ skill: skill.value }) : undefined"
+              class="skills__card skill-tone"
+              :class="[`skill-tone--${skill.value}`, { 'skills__card--soon': home && !skill.count }]"
+            >
+              <span class="skill-icon"><VIcon :icon="skill.icon" size="20" /></span>
+              <span class="skills__text">
+                <span class="skills__name">{{ $t(skill.title) }}</span>
+                <span class="skills__sub" :class="{ 'site-km': !isKhmer }">{{ skillSubtitle(skill) }}</span>
+                <span v-if="isLoading && !home" class="site-skeleton skills__skeleton" />
+                <span v-else-if="skill.count" class="skills__count">
+                  {{ $t("{count} lessons", { count: skill.count }, skill.count) }}
+                  <VIcon icon="tabler-arrow-right" size="14" />
+                </span>
+                <span v-else-if="home" class="skills__count skills__count--soon">{{ $t("Coming soon") }}</span>
+              </span>
+            </component>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <!-- 2. Level path: A1 → C1 -->
@@ -119,8 +196,19 @@ const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ beha
           <p class="landing-head__lead">{{ $t("New to English? Start at A1. Move up one level at a time.") }}</p>
         </div>
 
-        <ol class="path">
-          <li v-for="level in home?.levels ?? []" :key="level.id" class="path__step">
+        <ol v-if="isLoading && !home" class="path" aria-busy="true" :aria-label="$t('Loading')">
+          <li v-for="n in SKELETON_LEVELS" :key="n" class="path__step">
+            <span class="path__link">
+              <span class="path__dot path__dot--skeleton site-skeleton" />
+              <span class="path__text path__text--skeleton">
+                <span class="site-skeleton path__skeleton-line" />
+                <span class="site-skeleton path__skeleton-line path__skeleton-line--short" />
+              </span>
+            </span>
+          </li>
+        </ol>
+        <ol v-else-if="home?.levels?.length" class="path">
+          <li v-for="level in home.levels" :key="level.id" class="path__step">
             <RouterLink :to="lessonsRoute({ level: level.code })" class="path__link">
               <span class="path__dot" :class="{ 'path__dot--open': level.lessons_count }">{{ level.code }}</span>
               <span class="path__text">
@@ -159,7 +247,14 @@ const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ beha
             </RouterLink>
           </li>
         </ul>
-        <p v-else-if="home" class="landing-head__lead">{{ $t("No lessons yet. Please come back soon.") }}</p>
+        <SiteLoadError v-else-if="loadError" :loading="isLoading" @retry="loadHome" />
+        <ul v-else-if="isLoading" class="latest" aria-busy="true" :aria-label="$t('Loading')">
+          <li v-for="n in SKELETON_LESSONS" :key="n" class="latest__row">
+            <span class="site-skeleton latest__skeleton-level" />
+            <span class="site-skeleton latest__skeleton-title" />
+          </li>
+        </ul>
+        <p v-else class="landing-head__lead">{{ $t("No lessons yet. Please come back soon.") }}</p>
       </div>
     </section>
 
@@ -253,17 +348,22 @@ const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ beha
   }
 }
 
-// ── 1. Welcome ──
-// The welcome fills the first screen: the next section shows after scrolling
+// ── 1. Welcome: text on the left, a lesson preview on the right ──
 .landing-hero {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: calc(100svh - var(--rien-header-height));
-  padding-block: clamp(48px, 8vw, 88px) clamp(72px, 9vw, 104px);
+  padding-block: clamp(32px, 6vw, 72px) clamp(40px, 6vw, 72px);
   overflow: hidden;
-  text-align: center;
+
+  // very light dot paper behind everything, fading out at the bottom
+  &::before {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(var(--rien-line) 1px, transparent 1px);
+    background-size: 22px 22px;
+    content: "";
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    pointer-events: none;
+  }
 }
 
 // hero and the next white section: don't double the gap between them
@@ -273,137 +373,405 @@ const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ beha
 
 .landing-hero__inner {
   position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   align-items: center;
+  gap: clamp(32px, 5vw, 64px);
+
+  @media (max-width: 899px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.landing-hero__text {
+  position: relative;
+  z-index: 1; // above the blue circle behind the phone
 
   // Soft entrance, one part after the other
   > * {
     animation: landing-rise 0.6s ease-out both;
   }
 
-  @for $i from 2 through 5 {
+  @for $i from 2 through 7 {
     > :nth-child(#{$i}) {
-      animation-delay: #{($i - 1) * 0.08}s;
+      animation-delay: #{($i - 1) * 0.07}s;
     }
   }
 }
 
-.landing-hero__scroll {
-  position: absolute;
-  inset-block-end: 20px;
-  inset-inline-start: 50%;
+.landing-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-inline-start: -22px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--rien-orange-soft);
+  color: var(--rien-orange-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.landing-badge__free {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--rien-orange-text);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.landing-hero__title {
+  margin-block-start: 20px !important;
+  font-size: clamp(40px, 6.4vw, 68px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+// "step by step." with a hand-drawn orange line under it
+.landing-hero__mark {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+
+  svg {
+    position: absolute;
+    inset-block-end: -0.08em;
+    inset-inline: 0;
+    width: 100%;
+    height: 0.2em;
+    overflow: visible;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--rien-orange);
+    stroke-linecap: round;
+    stroke-width: 4;
+    stroke-dasharray: 320;
+    vector-effect: non-scaling-stroke;
+    animation: landing-draw 0.8s ease-out 0.5s both;
+  }
+}
+
+.landing-hero__km {
+  margin-block-start: 18px !important;
+  color: var(--rien-blue);
+  font-size: clamp(19px, 2.4vw, 22px);
+  font-weight: 600;
+}
+
+.landing-hero__lead {
+  max-width: 32rem;
+  margin-block-start: 16px !important;
+}
+
+.landing-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-block-start: 28px;
+
+  .site-btn {
+    min-height: 52px;
+    padding-inline: 26px;
+    box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45);
+  }
+
+  @media (max-width: 599px) {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+
+    .site-link {
+      justify-content: center;
+    }
+  }
+}
+
+.landing-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 20px 0 0;
+  padding: 0;
   color: var(--rien-grey);
-  cursor: pointer;
-  animation: landing-nudge 2.4s ease-in-out 1.2s infinite;
+  font-size: 14px;
+  list-style: none;
 
-  &:hover {
-    color: var(--rien-blue);
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .v-icon {
+    color: var(--rien-green);
+  }
+
+  @media (max-width: 599px) {
+    justify-content: center;
   }
 }
 
-// ── Speech bubbles around the welcome ──
-.landing-bubbles {
-  position: absolute;
-  inset: 0;
-  max-width: 1360px;
-  margin-inline: auto;
-  pointer-events: none;
+// ── Lesson preview: a phone on wide screens, a plain card on phones ──
+.demo {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-block: 24px;
+  animation: landing-rise 0.7s ease-out 0.25s both;
 
-  // Only where there is room beside the headline
-  @media (max-width: 1179px) {
-    display: none;
+  // soft blue circle behind the phone
+  &::before {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    width: min(560px, 120%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--rien-blue-soft);
+    content: "";
+    transform: translate(-50%, -50%);
   }
 }
 
-.landing-bubble {
-  position: absolute;
+.demo__phone {
+  position: relative;
+  width: 290px;
+  padding: 10px;
+  border-radius: 46px;
+  background: var(--rien-ink);
+  box-shadow: 0 30px 60px -20px rgba(29, 29, 31, 0.35);
+}
+
+.demo__screen {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 14px 18px;
-  border-radius: 18px;
+  gap: 12px;
+  min-height: 520px;
+  padding: 26px 16px 18px;
+  border-radius: 36px;
+  background: #fff;
+}
+
+.demo__head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--rien-grey);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.demo__step {
+  color: var(--rien-blue);
+}
+
+.demo__bar {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--rien-line);
+
+  span {
+    display: block;
+    width: 38%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--rien-blue);
+  }
+}
+
+.demo__msg {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  max-width: 85%;
+  margin-block-start: 6px;
+  padding: 9px 13px;
+  border-radius: 16px 16px 16px 4px;
   background: var(--rien-bg-alt);
-  text-align: start;
-  animation:
-    landing-pop 0.6s ease-out var(--delay) both,
-    landing-float 7s ease-in-out calc(var(--delay) + 0.6s) infinite;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
 
-  // the tail, like the logo's bubble
-  &::after {
-    position: absolute;
-    inset-block-end: -7px;
-    width: 16px;
-    height: 16px;
-    border-radius: 0 0 4px;
-    background: inherit;
-    content: "";
-    transform: rotate(45deg);
+  small {
+    color: var(--rien-grey);
+    font-size: 12px;
+    font-weight: 400;
   }
 
-  &--top-left {
-    inset-block-start: 16%;
-    inset-inline-start: 4%;
-  }
-
-  &--top-right {
-    inset-block-start: 22%;
-    inset-inline-end: 4%;
-  }
-
-  &--bottom-left {
-    inset-block-end: 24%;
-    inset-inline-start: 7%;
-    animation-duration: 0.6s, 8s;
-  }
-
-  &--bottom-right {
-    inset-block-end: 18%;
-    inset-inline-end: 6%;
-    animation-duration: 0.6s, 8s;
-  }
-
-  // tail on the side that faces the headline
-  &--top-left::after,
-  &--bottom-left::after {
-    inset-inline-end: 24px;
-  }
-
-  &--top-right::after,
-  &--bottom-right::after {
-    inset-inline-start: 24px;
-  }
-
-  &--main {
+  &--me {
+    align-self: flex-end;
+    margin-block-start: 0;
+    border-radius: 16px 16px 4px;
     background: var(--rien-blue);
     color: #fff;
 
-    .landing-bubble__km {
+    small {
       color: rgba(255, 255, 255, 0.8);
     }
   }
 }
 
-.landing-bubble__en {
-  font-size: 16px;
-  font-weight: 600;
-  white-space: nowrap;
+.demo__tip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--rien-orange-soft);
+  font-size: 13px;
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+  }
 }
 
-.landing-bubble__km {
+.demo__tip-label {
+  color: var(--rien-orange-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.demo__tip-forms {
   color: var(--rien-grey);
+  font-size: 12px;
+
+  b {
+    color: var(--rien-ink);
+  }
+}
+
+.demo__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-block-start: auto;
+  border-radius: 12px;
+  background: var(--rien-blue);
+  color: #fff;
   font-size: 14px;
+  font-weight: 600;
+}
+
+.demo__listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--rien-blue);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+// Small cards floating around the phone
+.demo__float {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 30px -10px rgba(29, 29, 31, 0.25);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
   white-space: nowrap;
+  animation: landing-float 7s ease-in-out infinite;
+
+  small {
+    color: var(--rien-grey);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  &--ask {
+    inset-block-start: 34%;
+    inset-inline-start: 0;
+  }
+
+  &--score {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    inset-block-start: 1%;
+    inset-inline-end: 0;
+    font-size: 13px;
+    animation-delay: -2s;
+
+    span:last-child {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  &--reply {
+    inset-block-end: 16%;
+    inset-inline-end: 0;
+    background: var(--rien-orange);
+    color: #fff;
+    animation-delay: -4s;
+    animation-duration: 8s;
+
+    small {
+      color: rgba(255, 255, 255, 0.9);
+    }
+  }
+}
+
+.demo__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #e8f6ed;
+  color: var(--rien-green);
+}
+
+// Phones and tablets: no phone frame, no floating cards — just the card
+@media (max-width: 899px) {
+  .demo {
+    padding-block: 0;
+
+    &::before {
+      width: 140%;
+    }
+  }
+
+  .demo__phone {
+    width: 100%;
+    max-width: 440px;
+    padding: 0;
+    border-radius: 22px;
+    background: none;
+    box-shadow: 0 16px 40px -18px rgba(29, 29, 31, 0.25);
+  }
+
+  .demo__screen {
+    min-height: 0;
+    padding: 18px 16px;
+    border: 1px solid var(--rien-line);
+    border-radius: 22px;
+  }
+
+  .demo__btn {
+    margin-block-start: 4px;
+  }
+
+  .demo__listen,
+  .demo__float {
+    display: none;
+  }
 }
 
 @keyframes landing-rise {
@@ -413,114 +781,128 @@ const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ beha
   }
 }
 
-@keyframes landing-pop {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.96);
-  }
-}
-
 @keyframes landing-float {
   50% {
     transform: translateY(-8px);
   }
 }
 
-@keyframes landing-nudge {
-  0%,
-  100% {
-    transform: translateY(0);
+@keyframes landing-draw {
+  from {
+    stroke-dashoffset: 320;
   }
 
-  50% {
-    transform: translateY(6px);
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
 // People who turn off motion on their device see everything still
 @media (prefers-reduced-motion: reduce) {
-  .landing-hero__inner > *,
-  .landing-bubble,
-  .landing-hero__scroll {
+  .landing-hero__text > *,
+  .landing-hero__mark path,
+  .demo,
+  .demo__float {
     animation: none;
   }
 }
 
-.landing-hero__title {
-  font-size: clamp(38px, 6.5vw, 64px);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-}
-
-.landing-hero__km {
-  margin-block-start: 16px;
-  font-size: clamp(19px, 2.6vw, 23px);
+// Khmer mode: the headline stays English; lighter Khmer headings
+.site--km .landing-hero__km {
   font-weight: 500;
 }
 
-.landing-hero__lead {
-  max-width: 36rem;
-  margin-block-start: 12px;
-  text-wrap: balance;
+// ── Choose a skill ──
+.landing-eyebrow {
+  margin-block-end: 16px !important;
+  color: var(--rien-grey) !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.landing-hero__actions {
+.skills {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (max-width: 899px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    // odd one out at the end takes the full row
+    li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+
+      .skills__card {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+  }
+}
+
+.skills__card {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 28px;
-  margin-block-start: 28px;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 18px;
+  border: 1px solid var(--rien-line);
+  border-radius: var(--rien-radius);
+  background: #fff;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+
+  &:is(a):hover {
+    border-color: var(--skill);
+    box-shadow: 0 10px 24px -16px rgba(29, 29, 31, 0.35);
+    transform: translateY(-2px);
+  }
+
+  &--soon .skill-icon {
+    opacity: 0.6;
+  }
 }
 
-.landing-skills {
+.skills__text {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-block-start: clamp(32px, 4vw, 44px);
+  flex-direction: column;
+  min-width: 0;
 }
 
-.landing-skills__item {
+.skills__name {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.skills__sub {
+  color: var(--rien-grey);
+  font-size: 13px;
+}
+
+.skills__count {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid var(--rien-line);
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color 0.15s, color 0.15s;
-
-  .v-icon {
-    color: var(--rien-blue);
-  }
-
-  &:hover {
-    border-color: var(--rien-blue);
-    color: var(--rien-blue);
-  }
+  gap: 4px;
+  margin-block-start: 8px;
+  color: var(--rien-blue);
+  font-size: 13px;
+  font-weight: 600;
 
   &--soon {
     color: var(--rien-grey);
-
-    .v-icon {
-      color: inherit;
-    }
-
-    &:hover {
-      border-color: var(--rien-line);
-      color: var(--rien-grey);
-    }
-
-    small {
-      font-size: 12px;
-      opacity: 0.8;
-    }
+    font-weight: 500;
   }
+}
+
+.skills__skeleton {
+  width: 72px;
+  height: 14px;
+  margin-block-start: 10px;
 }
 
 // ── 2. Level path ──
@@ -607,6 +989,31 @@ const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ beha
   transition: color 0.15s;
 }
 
+// Loading placeholders (this section is grey, so they use the line colour)
+.path__dot--skeleton,
+.path__skeleton-line {
+  border: 0;
+  background: var(--rien-line);
+}
+
+.path__text--skeleton {
+  align-items: center;
+  gap: 6px;
+
+  @media (max-width: 767px) {
+    align-items: flex-start;
+  }
+}
+
+.path__skeleton-line {
+  width: 96px;
+  height: 14px;
+
+  &--short {
+    width: 64px;
+  }
+}
+
 .path__count {
   color: var(--rien-grey);
   font-size: 14px;
@@ -668,6 +1075,16 @@ const scrollDown = () => heroEl.value?.nextElementSibling?.scrollIntoView({ beha
   @media (max-width: 599px) {
     display: none;
   }
+}
+
+.latest__skeleton-level {
+  flex: 0 0 32px;
+  height: 18px;
+}
+
+.latest__skeleton-title {
+  width: min(360px, 60%);
+  height: 18px;
 }
 
 .latest__arrow {

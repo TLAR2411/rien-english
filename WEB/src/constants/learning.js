@@ -32,12 +32,14 @@ export const REPORT_STATUSES = [
 ];
 
 // API/app/Enums/LessonSkill.php
+// `title_km`: shown under the English name on the public site (always Khmer,
+// whatever the page language). Colors: `.skill-tone--{value}` in site.scss.
 export const SKILLS = [
-  { value: "grammar", title: "Grammar", icon: "tabler-abc" },
-  { value: "reading", title: "Reading", icon: "tabler-book" },
-  { value: "listening", title: "Listening", icon: "tabler-headphones" },
-  { value: "writing", title: "Writing", icon: "tabler-pencil" },
-  { value: "vocabulary", title: "Vocabulary", icon: "tabler-vocabulary" },
+  { value: "grammar", title: "Grammar", title_km: "វេយ្យាករណ៍", icon: "tabler-abc" },
+  { value: "reading", title: "Reading", title_km: "ការអាន", icon: "tabler-book" },
+  { value: "listening", title: "Listening", title_km: "ការស្តាប់", icon: "tabler-headphones" },
+  { value: "writing", title: "Writing", title_km: "ការសរសេរ", icon: "tabler-pencil" },
+  { value: "vocabulary", title: "Vocabulary", title_km: "វាក្យសព្ទ", icon: "tabler-vocabulary" },
 ];
 
 // API/app/Enums/QuestionType.php — `limits` = optionLimits() there.

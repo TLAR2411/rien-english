@@ -4,6 +4,9 @@ import FighterBody from "@/components/games/typing-fight/fighter/FighterBody.vue
 import FighterHead from "@/components/games/typing-fight/fighter/FighterHead.vue";
 import FighterLeg from "@/components/games/typing-fight/fighter/FighterLeg.vue";
 import {
+  FIGHTER_INK,
+  FIGHTER_LOOKS,
+  FIGHTER_TEAMS,
   GUARD,
   HABITS,
   KO,
@@ -26,6 +29,7 @@ import {
 /**
  * One boxer of the Typing Fight game (our own drawing of a Kun Khmer fighter: no shirt, wide
  * boxing shorts, bare feet with ankle wraps, armbands and a headband — parts in ./fighter/).
+ * Blue and red are two different people (face, hair, skin, build: FIGHTER_LOOKS).
  * The body has joints (see fighterRig.js), so it moves like a person: bounces on the knees,
  * blinks, fights Kun Khmer style (jab, cross, elbows, knee in the clinch, push kick, round kick),
  * snaps back when hit (head or body), falls on a KO, jumps on a win. While waiting it keeps moving
@@ -38,10 +42,10 @@ import {
  * - dizzy: stunned by an ultimate — sways, gloves down
  * - tired: low health — breathes hard, gloves lower, mouth open
  * - idle: false = stand still (small pictures)
- * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "hitBody" | "salute" | "ultimate");
+ * Moves are played from the parent: fighterRef.act("punch" | "kick" | "special" | "hit" | "hitBody" | "salute" | "ultimate" | "finisher");
  * act() gives back the strike shown ("elbow", "knee"…), so the parent can label it.
  * An ultimate or a big hit is not cut by normal moves; act(name, true) cuts it anyway.
- * fighterRef.hold(ms) freezes the boxer for a moment (the "hit stop" of a big blow).
+ * fighterRef.hold(ms) freezes the boxer for a moment (the "hit stop" of a big blow); hold(ms, 0.3) = slow motion.
  */
 const props = defineProps({
   team: { type: String, default: "blue" },
@@ -53,14 +57,8 @@ const props = defineProps({
   tired: { type: Boolean, default: false },
 });
 
-const TEAMS = {
-  blue: { main: "#2563eb", dark: "#1d4ed8", deep: "#1e3a8a" },
-  red: { main: "#dc2626", dark: "#b91c1c", deep: "#7f1d1d" },
-};
-const INK = "#1d1d1f";
-const SKIN = "#c98b5e";
-const SKIN_BACK = "#b07650"; // arm and leg on the far side, a little darker
-const SKIN_SHADE = "#a26a43"; // muscle lines
+const TEAMS = FIGHTER_TEAMS;
+const INK = FIGHTER_INK;
 const BLINK_EVERY_MS = 3600;
 const BLEND_MS = 110; // a cut move fades into the next one this fast
 const HABIT_GAP_MS = [500, 1500]; // time between two small habits (random in this range)
@@ -69,19 +67,27 @@ const STEP_CHANCE = 0.75; // most habits are a step in or a step back
 const TIRED_FADE_MS = 700;
 
 const colors = computed(() => TEAMS[props.team] ?? TEAMS.blue);
+// skin.main, skin.back (arm and leg on the far side, a little darker), skin.shade (muscle lines)
+const look = computed(() => FIGHTER_LOOKS[props.team] ?? FIGHTER_LOOKS.blue);
 const frame = shallowRef(buildFrame(GUARD));
 const face = ref("normal"); // normal | fierce | hurt | happy | ko | sleep
 const blinking = ref(false);
 const flash = ref(false);
 const tailSwing = ref(0); // headband tails, degrees
 
-// The boxer's own clock. It stops during hold(), so every move waits too.
-let frozenUntil = 0;
-let frozenTotal = 0;
+// The boxer's own clock. It stops (or runs slower) during hold(), so every move waits too.
+let lost = 0; // ms the boxer's clock is behind the real clock, from holds that are over
+let slow = null; // the hold now: { from, until, rate } (rate 0 = stopped, 0.3 = slow motion)
+const endHold = (real) => {
+  if (!slow || real < slow.until) return;
+  lost += (slow.until - slow.from) * (1 - slow.rate);
+  slow = null;
+};
 const clock = () => {
   const real = performance.now();
+  endHold(real);
 
-  return real - frozenTotal - Math.max(0, frozenUntil - real);
+  return real - lost - (slow ? (real - slow.from) * (1 - slow.rate) : 0);
 };
 
 // Each boxer starts at a different time, so two boxers never move together
@@ -180,12 +186,6 @@ const swingTails = (f, dt) => {
 
 const tick = () => {
   raf = 0;
-  const real = performance.now();
-  if (real < frozenUntil) {
-    raf = requestAnimationFrame(tick);
-
-    return;
-  }
   const now = clock();
   const dt = lastNow === null ? 0 : Math.min(0.05, (now - lastNow) / 1000);
   lastNow = now;
@@ -205,7 +205,7 @@ const wake = () => {
   if (!raf) raf = requestAnimationFrame(tick);
 };
 
-const LONG_MOVES = ["ultimate", "bigHit"];
+const LONG_MOVES = ["ultimate", "finisher", "bigHit"];
 
 /** Play one move. A new move cuts the one before it; a punch or kick takes the next strike in STRIKES. */
 const act = (name, force = false) => {
@@ -233,13 +233,16 @@ const act = (name, force = false) => {
   return real;
 };
 
-/** Freeze for `ms` (a big blow lands), then go on from the same place. */
-const hold = (ms) => {
+/**
+ * Freeze for `ms` (a big blow lands), then go on from the same place. `rate` 0.3 = slow motion
+ * instead (the clock runs at 30 % for `ms`). A new hold replaces the one before.
+ */
+const hold = (ms, rate = 0) => {
   if (calm) return;
   const real = performance.now();
-  if (real < frozenUntil) frozenTotal -= frozenUntil - real;
-  frozenTotal += ms;
-  frozenUntil = real + ms;
+  endHold(real);
+  if (slow) lost += (real - slow.from) * (1 - slow.rate);
+  slow = { from: real, until: real + ms, rate };
   wake();
 };
 
@@ -283,7 +286,16 @@ const shadow = computed(() => {
 
   return { cx: 58 + shiftX - down * 0.12, rx: 30 - lift * 0.8 + down * 0.25 };
 });
-const shorts = computed(() => shortsShape(frame.value));
+const shorts = computed(() => shortsShape(frame.value, look.value.build));
+// Arm and leg colours: the far side is a little darker
+const limbLook = computed(() => {
+  const { skin, muscles } = look.value;
+
+  return {
+    back: { muscles, skin: skin.back, shade: skin.shade },
+    front: { muscles, skin: skin.main, shade: skin.shade },
+  };
+});
 
 // "Z z z" over the head of a sleeping boxer
 const sleepAt = computed(() => {
@@ -301,25 +313,36 @@ const sleepAt = computed(() => {
         <ellipse :cx="shadow.cx" cy="164" :rx="shadow.rx" ry="4.5" fill="rgba(29,29,31,.12)" />
 
         <g :transform="`translate(${deg(frame.shiftX)} ${deg(-frame.lift)})`" stroke-linecap="round" stroke-linejoin="round">
-          <FighterArm :arm="frame.armBack" :skin="SKIN_BACK" :glove="colors.deep" />
-          <FighterLeg :leg="frame.legBack" :skin="SKIN_BACK" />
+          <FighterArm v-bind="limbLook.back" :arm="frame.armBack" :glove="colors.deep" :cuff="colors.deep" />
+          <FighterLeg v-bind="limbLook.back" :leg="frame.legBack" />
           <g :transform="`${at(frame.hip)} rotate(${deg(frame.lean)})`">
-            <FighterBody :skin="SKIN" :shade="SKIN_SHADE" />
+            <FighterBody :skin="look.skin.main" :shade="look.skin.shade" :build="look.body" />
           </g>
-          <FighterLeg :leg="frame.legFront" :skin="SKIN" />
+          <FighterLeg v-bind="limbLook.front" :leg="frame.legFront" />
 
           <!-- Loose shorts: one shape around the waist and both thighs (rebuilt every frame) -->
           <polygon :points="shorts.outline" :fill="colors.main" :stroke="INK" stroke-width="2" />
-          <g :transform="`${at(frame.hip)} rotate(${deg(frame.pelvis)})`">
+          <g :transform="`${at(frame.hip)} rotate(${deg(frame.pelvis)}) scale(${look.build} 1)`">
+            <path d="M3 -3 Q5 4 4.4 10 M-6 -3 Q-7 3 -6.6 8" fill="none" :stroke="INK" stroke-width="0.9" opacity=".25" />
             <path d="M12 -4.6 L13.4 9" fill="none" stroke="#fff" stroke-width="1.8" opacity=".85" />
             <path d="M-12.8 -10.4 H12.8 V-4.6 H-12.8 Z" fill="#fff" :stroke="INK" stroke-width="1.6" />
             <path d="M-12 -7.5 H12" fill="none" :stroke="INK" stroke-width="0.7" opacity=".35" />
+            <path d="M9.6 -5 Q9 -1.6 10.6 0.4 M9.6 -5 Q11 -2 12.4 -0.6" fill="none" :stroke="INK" stroke-width="0.9" />
           </g>
 
           <g :transform="`${at(frame.neck)} rotate(${deg(frame.headAngle)})`">
-            <FighterHead :skin="SKIN" :band="colors.main" :face="face" :blinking="blinking" :swing="tailSwing" />
+            <FighterHead
+              :type="look.head"
+              :skin="look.skin.main"
+              :shade="look.skin.shade"
+              :hair="look.hair"
+              :band="colors.main"
+              :face="face"
+              :blinking="blinking"
+              :swing="tailSwing"
+            />
           </g>
-          <FighterArm :arm="frame.armFront" :skin="SKIN" :glove="colors.dark" near />
+          <FighterArm v-bind="limbLook.front" :arm="frame.armFront" :glove="colors.dark" :cuff="colors.deep" near />
         </g>
       </g>
 

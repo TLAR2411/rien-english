@@ -1,5 +1,5 @@
 <script setup>
-import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
+import FightFighterFront from "@/components/games/typing-fight/FightFighterFront.vue";
 import { signUpRoute } from "@/utils/siteRoutes";
 import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
 
@@ -59,7 +59,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
 <template>
   <section class="result" aria-live="polite">
     <header class="result__head">
-      <FightFighter :team="result.result === 'lose' ? 'red' : 'blue'" :mirror="result.result === 'lose'" class="result__art" :win="result.result !== 'draw'" />
+      <FightFighterFront :team="result.result === 'lose' ? 'red' : 'blue'" :win="result.result !== 'draw'" class="result__art" />
       <h1 class="result__title">{{ title }}</h1>
       <p class="result__how">{{ how }}</p>
     </header>

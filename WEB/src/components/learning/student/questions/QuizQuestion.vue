@@ -29,16 +29,24 @@ const type = computed(() => props.question.type);
 const blank = computed(() => {
   const prompt = props.question.prompt ?? "";
   const index = prompt.indexOf("___");
-  return index === -1 ? null : [prompt.slice(0, index), prompt.slice(index).replace(/^_+/, "")];
+  return index === -1
+    ? null
+    : [prompt.slice(0, index), prompt.slice(index).replace(/^_+/, "")];
 });
 
 // Multiple choice with a gap: the picked word appears in the gap
-const pickedText = computed(() => props.question.options?.find((option) => option.id === props.modelValue)?.text);
+const pickedText = computed(
+  () =>
+    props.question.options?.find((option) => option.id === props.modelValue)
+      ?.text,
+);
 
 const instruction = computed(
   () =>
     ({
-      multiple_choice: blank.value ? "Choose the correct word" : "Choose the correct answer",
+      multiple_choice: blank.value
+        ? "Choose the correct word"
+        : "Choose the correct answer",
       true_false: "True or false?",
       fill_blank: "Type the missing word",
       word_order: "Put the words in order",
@@ -72,14 +80,23 @@ const layout = computed(
       </p>
 
       <!-- Multiple choice with a gap: show the picked word in it -->
-      <p v-else-if="type === 'multiple_choice' && blank" class="quiz-question__prompt">
+      <p
+        v-else-if="type === 'multiple_choice' && blank"
+        class="quiz-question__prompt"
+      >
         {{ blank[0] }}
-        <span class="quiz-question__gap" :class="{ 'quiz-question__gap--filled': pickedText }">{{ pickedText }}</span>
+        <span
+          class="quiz-question__gap"
+          :class="{ 'quiz-question__gap--filled': pickedText }"
+          >{{ pickedText }}</span
+        >
         {{ blank[1] }}
       </p>
 
       <!-- Find the error: the sentence is made of the options below -->
-      <p v-else-if="type !== 'find_error'" class="quiz-question__prompt">{{ question.prompt }}</p>
+      <p v-else-if="type !== 'find_error'" class="quiz-question__prompt">
+        {{ question.prompt }}
+      </p>
     </div>
 
     <AppTextField
@@ -96,7 +113,12 @@ const layout = computed(
       :layout="layout"
       :disabled="disabled"
     />
-    <WordOrderQuestion v-else-if="question.words" v-model="answer" :question="question" :disabled="disabled" />
+    <WordOrderQuestion
+      v-else-if="question.words"
+      v-model="answer"
+      :question="question"
+      :disabled="disabled"
+    />
   </div>
 </template>
 

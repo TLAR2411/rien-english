@@ -5,12 +5,15 @@ import { getLevels } from "@/services/dataService";
 import { PUBLISH_STATUSES } from "@/constants/learning";
 import StatusChip from "@/components/learning/StatusChip.vue";
 import CourseDialog from "@/views/admin/learning/courses/CourseDialog.vue";
+import CourseLessonsDialog from "@/views/admin/learning/courses/CourseLessonsDialog.vue";
 
 const { t } = useI18n();
 const tableRef = ref(null);
 const isLoading = ref(false);
 const isDialogVisible = ref(false);
 const editing = ref({});
+const isViewVisible = ref(false);
+const viewing = ref({});
 const levels = ref([]);
 const filter = ref({ search: null, level_id: null, status: null });
 
@@ -38,6 +41,11 @@ const onEdit = (course) => {
   isDialogVisible.value = true;
 };
 
+const onView = (course) => {
+  viewing.value = course;
+  isViewVisible.value = true;
+};
+
 const onSave = async (form) => {
   if (await save(form)) isDialogVisible.value = false;
 };
@@ -51,6 +59,8 @@ const onSave = async (form) => {
     :loading="isSaving"
     @save="onSave"
   />
+
+  <CourseLessonsDialog v-model:is-dialog-visible="isViewVisible" :course="viewing" />
 
   <AppCardTable
     ref="tableRef"
@@ -66,6 +76,8 @@ const onSave = async (form) => {
     is-filter
     create-dialog
     can-create="add-courses"
+    is-view
+    can-view="view-lessons"
     is-edit
     can-edit="edit-courses"
     is-move-up
@@ -73,6 +85,7 @@ const onSave = async (form) => {
     is-delete
     can-delete="delete-courses"
     :is-back="false"
+    @on-view="onView"
     @on-edit="onEdit"
     @on-move-up="(item) => move(item, 'up')"
     @on-move-down="(item) => move(item, 'down')"

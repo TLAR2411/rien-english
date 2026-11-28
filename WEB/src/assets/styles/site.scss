@@ -16,6 +16,10 @@
   --rien-red-text: #b91c1c;
   --rien-red-soft: #fef2f2;
   --rien-amber: #f59e0b;
+  // Warm accent: small touches only (badge, underline, tips) — never buttons
+  --rien-orange: #e07020;
+  --rien-orange-text: #b4541a;
+  --rien-orange-soft: #fff4ea;
   --rien-radius: 14px;
   --rien-header-height: 64px;
 
@@ -191,6 +195,71 @@
 
   &:hover {
     background: #dfe8fd;
+  }
+}
+
+// Skill colors: a calm color per skill, for small icons and labels only.
+// Use with var(--skill) / var(--skill-soft). Grammar = the main blue.
+.skill-tone {
+  --skill: var(--rien-blue);
+  --skill-soft: var(--rien-blue-soft);
+
+  &--reading {
+    --skill: var(--rien-orange-text);
+    --skill-soft: var(--rien-orange-soft);
+  }
+
+  &--listening {
+    --skill: #15803d;
+    --skill-soft: #ebf7ef;
+  }
+
+  &--writing {
+    --skill: #475569;
+    --skill-soft: #f1f4f8;
+  }
+
+  &--vocabulary {
+    --skill: #0f766e;
+    --skill-soft: #e8f5f3;
+  }
+}
+
+// Small square with a skill icon
+.skill-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--skill-soft);
+  color: var(--skill);
+
+  &--small {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+}
+
+// Grey placeholder shapes while content loads (a soft pulse; still for
+// people who turn off motion)
+.site-skeleton {
+  display: block;
+  border-radius: 8px;
+  background: var(--rien-bg-alt);
+  animation: site-skeleton-pulse 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes site-skeleton-pulse {
+  50% {
+    opacity: 0.55;
   }
 }
 

@@ -18,15 +18,34 @@ const language = defineModel("language", { type: String, default: "en" });
 <template>
   <div class="steps-bar">
     <div class="steps-bar__top">
-      <RouterLink :to="closeTo" class="steps-bar__close" :aria-label="$t('Close lesson')">
+      <RouterLink
+        :to="closeTo"
+        class="steps-bar__close"
+        :aria-label="$t('Close lesson')"
+      >
         <VIcon icon="tabler-x" size="22" />
       </RouterLink>
       <span class="steps-bar__title">{{ title }}</span>
-      <div v-if="showLanguage" class="steps-bar__lang" role="group" :aria-label="$t('Explanation language')">
-        <button type="button" :class="{ 'is-on': language === 'en' }" :aria-pressed="language === 'en'" @click="language = 'en'">
+      <div
+        v-if="showLanguage"
+        class="steps-bar__lang"
+        role="group"
+        :aria-label="$t('Explanation language')"
+      >
+        <button
+          type="button"
+          :class="{ 'is-on': language === 'en' }"
+          :aria-pressed="language === 'en'"
+          @click="language = 'en'"
+        >
           EN
         </button>
-        <button type="button" :class="{ 'is-on': language === 'km' }" :aria-pressed="language === 'km'" @click="language = 'km'">
+        <button
+          type="button"
+          :class="{ 'is-on': language === 'km' }"
+          :aria-pressed="language === 'km'"
+          @click="language = 'km'"
+        >
           ខ្មែរ
         </button>
       </div>
@@ -42,10 +61,16 @@ const language = defineModel("language", { type: String, default: "en" });
         :aria-current="step.state === 'current' ? 'step' : undefined"
       >
         <span class="steps-bar__line" aria-hidden="true" />
-        <RouterLink v-if="step.to && step.state !== 'current'" :to="step.to" class="steps-bar__label">
+        <RouterLink
+          v-if="step.to && step.state !== 'current'"
+          :to="step.to"
+          class="steps-bar__label"
+        >
           {{ index + 1 }} {{ step.title }}
         </RouterLink>
-        <span v-else class="steps-bar__label">{{ index + 1 }} {{ step.title }}</span>
+        <span v-else class="steps-bar__label"
+          >{{ index + 1 }} {{ step.title }}</span
+        >
       </li>
     </ol>
   </div>
@@ -61,6 +86,7 @@ const language = defineModel("language", { type: String, default: "en" });
 }
 
 .steps-bar__top {
+  margin-top: -30px;
   display: flex;
   align-items: center;
   justify-content: space-between;

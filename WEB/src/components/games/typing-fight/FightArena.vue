@@ -1,7 +1,7 @@
 <script setup>
 import FightCrowd from "@/components/games/typing-fight/FightCrowd.vue";
 import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
-import { ULTIMATE, reactionTo } from "@/components/games/typing-fight/fighterRig";
+import { MOVES, reactionTo } from "@/components/games/typing-fight/fighterRig";
 import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
 import { useCpuFighter } from "@/composables/games/useCpuFighter";
 import { useFightSounds } from "@/composables/games/useFightSounds";
@@ -19,12 +19,17 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * finished word is sent to the server, the friend's typing shows live, and health and the end
  * of the fight come from the server (Laravel is the judge). "finished" then has the server's result.
  *
- * The end of a fight with a winner: the ring goes dark, the winner powers up and plays the
- * ultimate (two elbows and a knee, then one big slow flying knee with a freeze and a white flash), the loser is
- * thrown down and sleeps on the floor, and the crowd roars. People behind the ring cheer every hit.
+ * The end of a fight with a winner: the blow that knocks out IS the finishing ultimate (no normal hit
+ * first). The ring goes dark with black bars (like a film), the camera moves in, the winner powers up
+ * (gold light, sparks) and plays a clean combo (right hand, left hand, a round kick — a hit counter
+ * goes up, each blow freezes a moment), then a flying knee in slow motion: freeze, white flash,
+ * shock wave. The loser's health bar runs down with the blows and hits 0 on the last one; the loser is
+ * thrown down and sleeps on the floor, the bell rings and the crowd roars. When time runs out the
+ * winner plays the same finish after the bell. People behind the ring cheer every hit.
  * The boxers fight Kun Khmer style (elbows, knees, kicks — see fighterRig.js) and bow before the fight.
- * 3 clean words in a row (super combo) play the same ultimate in the middle of the fight: the other
- * boxer is thrown back and gets up again (the damage is the game's normal super damage).
+ * 3 clean words in a row (super combo) play the same combo in the middle of the fight, a little faster
+ * and without slow motion (it must fit in the fight's pause): the other boxer is thrown back and gets
+ * up again (the normal super damage).
  */
 const props = defineProps({
   game: { type: Object, required: true },
@@ -43,8 +48,15 @@ const effects = ref([]); // POW stars and damage numbers on the ring
 const shaking = ref(false);
 const countdown = ref("");
 const ending = ref(null); // "win" | "lose" | "draw" while the fighters fall / cheer
-const finale = ref(""); // "" | "charge" (dark ring, winner powers up) | "impact" (the last blow landed)
-const powerSide = ref(null); // "you" | "cpu": the winner who plays the ultimate
+const finale = ref(""); // "" | "charge" (dark ring, an ultimate is on) | "impact" (the last blow landed)
+const powerSide = ref(null); // "you" | "cpu": the one who plays the ultimate
+const poweringUp = ref(false); // gold light and sparks before the first blow
+const hitCount = ref(0); // the combo counter of an ultimate
+const slowMotion = ref(false); // the flying knee of the finisher
+const cinema = ref(false); // black bars at the top and bottom (the end of the fight)
+// The health shown while the finisher plays: it runs down with the blows (null = the real health)
+const heldHp = reactive({ you: null, cpu: null });
+let finalBlow = null; // the hit that knocked out: { side, damage } (the finisher shows it)
 const koSide = ref(null); // the one knocked down
 const winSide = ref(null); // the one cheering at the end
 const impactFlash = ref(false);
@@ -57,14 +69,22 @@ let effectId = 0;
 const timers = [];
 
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const calm = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** A star with a word ("POW" + the Khmer word) and the damage number over the fighter who was hit. */
-const showHit = (onCpu, label, damage, small = false) => {
+const showHit = (onCpu, label, damage, size = "") => {
   const id = ++effectId;
   const left = onCpu ? 64 + Math.random() * 6 : 36 - Math.random() * 6;
-  if (label) effects.value.push({ id, kind: "pow", label: label.en ?? label, km: label.km, small, left, top: 30 + Math.random() * 10 });
-  effects.value.push({ id: `${id}d`, kind: "damage", label: `−${damage}`, left: onCpu ? 74 : 20, top: 18 });
-  later(() => (effects.value = effects.value.filter((e) => e.id !== id && e.id !== `${id}d`)), 820);
+  if (label) effects.value.push({ id, kind: "pow", label: label.en ?? label, km: label.km, size, left, top: 30 + Math.random() * 10 });
+  effects.value.push({ id: `${id}d`, kind: "damage", label: `−${damage}`, size, left: onCpu ? 74 : 20, top: 18 });
+  later(() => (effects.value = effects.value.filter((e) => e.id !== id && e.id !== `${id}d`)), size === "big" ? 1300 : 820);
+};
+
+/** A shock wave from the place a big blow lands. */
+const showWave = (onCpu) => {
+  const id = `${++effectId}w`;
+  effects.value.push({ id, kind: "wave", left: onCpu ? 60 : 40, top: 48 });
+  later(() => (effects.value = effects.value.filter((e) => e.id !== id)), 700);
 };
 
 const shake = () => {
@@ -85,15 +105,13 @@ const LABELS = {
   knee: KNEE,
   kick: { en: "KICK", km: "ទាត់" },
   teep: { en: "PUSH", km: "ធាក់" },
+  flyingKnee: { en: "FLYING KNEE", km: "ជង្គង់ហោះ" },
 };
 
-// ── The ultimate: dark ring, power up, two elbows and a knee, then one big slow flying knee ──
-const HIT_STOP_MS = 200;
-const BLOWS = [
-  { label: ELBOW, sound: "elbow" },
-  { label: ELBOW, sound: "elbow" },
-  { label: KNEE, sound: "knee" },
-];
+// ── The ultimates: dark ring, power up, a combo of blows, then one big flying knee ──
+const HIT_STOP_MS = 200; // both boxers freeze when the big blow lands
+const BLOW_STOP_MS = 70; // … and a little on every blow of the finisher
+const SLOW_RATE = 0.3; // the flying knee of the finisher plays at 30 % speed
 let comboTimers = [];
 
 const stopCombo = () => {
@@ -101,48 +119,96 @@ const stopCombo = () => {
   comboTimers = [];
 };
 
+/** The health the bar shows: held up while the finisher plays, then the real one. */
+const shownHp = (side) => heldHp[side] ?? fight[side].hp;
+
 /**
- * Play the ultimate of `by` ("you" | "cpu"), starting in `startIn` ms.
+ * Play an ultimate of `by` ("you" | "cpu"), starting in `startIn` ms. `name` = "ultimate" (in the
+ * middle of the fight) or "finisher" (the end: longer, a stop on every blow, a slow-motion flying knee).
  * `schedule(fn, ms)` keeps the timers; `bigBlow(target)` runs when the flying knee lands.
- * Gives back when the flying knee lands (ms from now).
+ * Gives back { landsAt, endsAt } (ms from now).
  */
-const ultimate = (by, startIn, schedule, bigBlow) => {
+const ultimate = (by, startIn, schedule, name, bigBlow) => {
+  const { ms, hits, slowFrom } = MOVES[name];
+  const finisher = name === "finisher";
   const youAttack = by === "you";
   const [attacker, target] = youAttack ? [youRef, cpuRef] : [cpuRef, youRef];
-  const blowAt = (part) => startIn + ULTIMATE.ms * part;
+  const targetSide = youAttack ? "cpu" : "you";
+  const stops = finisher && !calm;
+  // The boxers play the move on their own clock; every stop pushes the rest of it later
+  let shift = startIn;
+  const realAt = (part) => shift + ms * part;
   powerSide.value = by;
 
   schedule(() => {
     finale.value = "charge";
+    poweringUp.value = true;
+    hitCount.value = 0;
     sounds.play.charge();
-    attacker.value?.act("ultimate", true);
+    attacker.value?.act(name, true);
   }, startIn);
 
-  ULTIMATE.hits.slice(0, -1).forEach((part, i) =>
+  const blows = hits.slice(0, -1);
+  blows.forEach((hit) => {
     schedule(() => {
-      const blow = BLOWS[i % BLOWS.length];
-      target.value?.act(reactionTo(blow.sound), true);
-      showHit(youAttack, blow.label, 0, true);
-      sounds.play[blow.sound]();
+      poweringUp.value = false;
+      hitCount.value += 1;
+      target.value?.act(hit.react ?? reactionTo(hit.strike), true);
+      showHit(youAttack, LABELS[hit.strike] ?? PUNCH, 0, "small");
+      (sounds.play[hit.strike] ?? sounds.play.punch)();
       cheer.value += 1;
-    }, blowAt(part)),
-  );
+      // The loser's health runs down with the blows (it reaches the real value on the last one)
+      const held = heldHp[targetSide];
+      if (held !== null) heldHp[targetSide] = Math.max(fight[targetSide].hp + 1, held - Math.ceil(held / (hits.length - hitCount.value + 1)));
+      if (stops) {
+        attacker.value?.hold(BLOW_STOP_MS);
+        target.value?.hold(BLOW_STOP_MS);
+      }
+    }, realAt(hit.at));
+    if (stops) shift += BLOW_STOP_MS;
+  });
 
-  // The big one: freeze, white flash, the ring shakes
-  const landsAt = blowAt(ULTIMATE.hits.at(-1));
+  // The flying knee: in slow motion for the finisher (the camera moves in more)
+  const last = hits.at(-1);
+  let landsAt = realAt(last.at);
+  if (stops && slowFrom !== undefined) {
+    const slowAt = realAt(slowFrom);
+    const slowMs = (ms * (last.at - slowFrom)) / SLOW_RATE;
+    schedule(() => {
+      slowMotion.value = true;
+      attacker.value?.hold(slowMs, SLOW_RATE);
+      target.value?.hold(slowMs, SLOW_RATE);
+      sounds.play.charge();
+    }, slowAt);
+    landsAt = slowAt + slowMs;
+    shift = landsAt - ms * last.at;
+  }
+
+  // The big one: freeze, white flash, shock wave, the ring shakes
   schedule(() => {
+    slowMotion.value = false;
+    hitCount.value += 1;
     bigBlow(target);
     attacker.value?.hold(HIT_STOP_MS);
     target.value?.hold(HIT_STOP_MS);
     finale.value = "impact";
     impactFlash.value = true;
     quake.value = true;
+    showWave(youAttack);
     sounds.play.finalHit();
     later(() => (impactFlash.value = false), 450);
     later(() => (quake.value = false), 700);
   }, landsAt);
 
-  return landsAt;
+  return { landsAt, endsAt: landsAt + HIT_STOP_MS + ms * (1 - last.at) };
+};
+
+/** The ultimate is over (in the middle of the fight): the ring is normal again. */
+const endUltimate = () => {
+  finale.value = "";
+  powerSide.value = null;
+  poweringUp.value = false;
+  hitCount.value = 0;
 };
 
 /**
@@ -150,34 +216,36 @@ const ultimate = (by, startIn, schedule, bigBlow) => {
  * 3 wrong letters in a row (reason "mistakes"). The other boxer gets up again.
  */
 const superCombo = (by, reason) => {
-  if (ending.value) return; // that hit ended the fight: the end shows its own ultimate
+  if (ending.value) return; // the fight is over: the finisher plays instead
   stopCombo();
   const schedule = (fn, ms) => comboTimers.push(setTimeout(fn, ms));
   bannerText.value = reason === "mistakes" ? t("3 wrong letters in a row!") : t("Super combo!");
-  const landsAt = ultimate(by, 0, schedule, (target) => {
+  const { landsAt } = ultimate(by, 0, schedule, "ultimate", (target) => {
     target.value?.act("bigHit", true);
+    showHit(by === "you", LABELS.flyingKnee, 0, "big");
     sounds.play.roar(0.5);
   });
-  schedule(() => {
-    finale.value = "";
-    powerSide.value = null;
-  }, landsAt + 700);
+  schedule(endUltimate, landsAt + 700);
 };
 
 const onHit = ({ by, move, damage, small, reason }) => {
+  if (ending.value) return; // the end is playing: the finisher shows the last blows
   const [attacker, target] = by === "you" ? [youRef, cpuRef] : [cpuRef, youRef];
-  cheer.value += 1;
+  const targetSide = by === "you" ? "cpu" : "you";
 
+  // This hit knocks out: no normal strike — the finisher plays it (the end starts now)
+  if (fight[targetSide].hp <= 0) return knockOutBlow(targetSide, fight[targetSide].hp + damage, damage);
+
+  cheer.value += 1;
   if (move === "special" && !small) {
     showHit(by === "you", null, damage);
     sounds.play.cheer();
-    // Wait one moment: if this word ended the fight, the end plays instead
-    return later(() => superCombo(by, reason), 0);
+    return superCombo(by, reason);
   }
 
   const strike = attacker.value?.act(move) ?? move;
   target.value?.act(reactionTo(strike));
-  showHit(by === "you", small ? "BAM" : LABELS[strike] ?? PUNCH, damage, small);
+  showHit(by === "you", small ? "BAM" : LABELS[strike] ?? PUNCH, damage, small ? "small" : "");
   if (small) sounds.play.hurt();
   else {
     (sounds.play[strike] ?? sounds.play[move])();
@@ -187,36 +255,71 @@ const onHit = ({ by, move, damage, small, reason }) => {
   if (!small && (move !== "punch" || by === "cpu")) shake();
 };
 
-// The end of the fight: when each part starts (ms after the bell)
+/**
+ * The blow that ends the fight: keep the loser's health bar where it was (`hpBefore`), so it runs down
+ * with the finisher's blows. With a friend the server says when the fight is over; if it does not
+ * (it saw the hit differently), the bar shows the real health again.
+ */
+function knockOutBlow(side, hpBefore, damage) {
+  if (finalBlow) return;
+  finalBlow = { side, damage };
+  heldHp[side] = Math.max(1, hpBefore);
+  if (duel) {
+    later(() => {
+      if (ending.value) return;
+      finalBlow = null;
+      heldHp[side] = null;
+    }, 2500);
+  }
+}
+
+// The end of the fight: when the time runs out, the winner powers up this long after the bell
 const POWER_UP_AT = 500;
 const ASLEEP_FOR_MS = 3000; // the loser sleeps on the floor this long before the result
 
-/** The winner's ultimate on the loser, then `done()`. A draw just ends. */
-const finish = (result, done) => {
+/**
+ * The winner's finisher on the loser, then `done()`. A draw just ends.
+ * knockOut: the last blow ended the fight, so the finisher starts at once (that blow is the finisher)
+ * and the bell rings after the K.O.; when time ran out the bell rings first.
+ */
+const finish = (result, done, knockOut = false) => {
   stopCombo();
-  sounds.play.bell();
   ending.value = result;
   if (result === "draw") {
-    finale.value = "";
+    sounds.play.bell();
+    endUltimate();
     return later(done, 1700);
   }
+  if (!knockOut) sounds.play.bell();
 
   const youWon = result === "win";
+  const loser = youWon ? "cpu" : "you";
+  // The server saw it the other way round (friend mode): show the real health of that side
+  if (finalBlow && finalBlow.side !== loser) {
+    heldHp[finalBlow.side] = null;
+    finalBlow = null;
+  }
   bannerText.value = t("Final hit!");
-  const landsAt = ultimate(youWon ? "you" : "cpu", POWER_UP_AT, later, () => {
-    koSide.value = youWon ? "cpu" : "you";
+  cinema.value = true;
+  const { landsAt, endsAt } = ultimate(youWon ? "you" : "cpu", knockOut ? 0 : POWER_UP_AT, later, "finisher", () => {
+    heldHp[loser] = null;
+    showHit(youWon, LABELS.flyingKnee, finalBlow?.damage ?? 0, "big");
+    koSide.value = loser;
     roar.value = true;
     sounds.play.roar();
-    later(() => (koStamp.value = true), HIT_STOP_MS + 150);
+    later(() => {
+      koStamp.value = true;
+      if (knockOut) sounds.play.bell();
+    }, HIT_STOP_MS + 150);
   });
 
-  later(() => (winSide.value = powerSide.value), POWER_UP_AT + ULTIMATE.ms + HIT_STOP_MS);
+  later(() => (winSide.value = powerSide.value), endsAt);
   later(done, landsAt + ASLEEP_FOR_MS);
 };
 
 const onEnd = (result) => {
   cpuPlayer.stop();
-  finish(result.result, () => emit("finished", result));
+  finish(result.result, () => emit("finished", result), result.knock_out);
 };
 
 // ── With a friend: words go to the server, the server's health and end win ──
@@ -249,17 +352,23 @@ if (duel) {
       const room = duel.room.value;
       if (!room) return;
       const hit = room.last_hit;
+      const over = room.status === "finished";
       // The friend finished a word: their wrong letters hit themselves, their word hits me
       if (hit && hit.seq > seenHit && hit.by !== duel.me.value?.id && fight.phase.value !== "ready") {
-        if (hit.mistakes) onHit({ by: "you", move: "punch", damage: hit.mistakes * FIGHT.missDamage, small: true });
-        // damage 0 = finished during an ultimate: no hit
-        if (hit.damage > 0) later(() => onHit({ by: "cpu", move: hit.move, damage: hit.damage }), hit.mistakes ? 260 : 0);
-        if (hit.move === "special") fight.friendUltimate(); // my friend's super combo pauses the fight
+        if (over) {
+          // Their word ended the fight: it is the finisher (no normal hit first)
+          if (hit.damage > 0) knockOutBlow("you", fight.you.hp, hit.damage);
+        } else {
+          if (hit.mistakes) onHit({ by: "you", move: "punch", damage: hit.mistakes * FIGHT.missDamage, small: true });
+          // damage 0 = finished during an ultimate: no hit
+          if (hit.damage > 0) later(() => onHit({ by: "cpu", move: hit.move, damage: hit.damage }), hit.mistakes ? 260 : 0);
+          if (hit.move === "special") fight.friendUltimate(); // my friend's super combo pauses the fight
+        }
         fight.setOpponent(duel.opponent.value?.word ?? 0, 0);
       }
       if (hit) seenHit = Math.max(seenHit, hit.seq);
       syncFromServer();
-      if (room.status === "finished") friendFightOver(room);
+      if (over) friendFightOver(room);
     },
   );
   watch(
@@ -275,8 +384,10 @@ function friendFightOver(room) {
   const mine = room.results?.[duel.you.value];
   if (!mine) return;
   const friend = room.results[duel.you.value === "host" ? "guest" : "host"];
-  finish(mine.result, () =>
-    emit("finished", { ...mine, knock_out: room.knock_out, gap: Math.abs(mine.hp_left - (friend?.hp_left ?? 0)), left: room.left }),
+  finish(
+    mine.result,
+    () => emit("finished", { ...mine, knock_out: room.knock_out, gap: Math.abs(mine.hp_left - (friend?.hp_left ?? 0)), left: room.left }),
+    room.knock_out,
   );
 }
 
@@ -374,28 +485,28 @@ const opponentTypingLabel = computed(() =>
 
     <!-- Health bars and the clock -->
     <div class="hud">
-      <div class="hp hp--you" :class="{ 'hp--low': fight.you.hp <= 25 }">
+      <div class="hp hp--you" :class="{ 'hp--low': shownHp('you') <= 25 }">
         <div class="hp__top">
           <span class="hp__who">{{ $t("You") }}</span>
-          <span class="hp__num">{{ fight.you.hp }}</span>
+          <span class="hp__num">{{ shownHp("you") }}</span>
         </div>
-        <div class="hp__bar" role="meter" :aria-label="$t('Your health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="fight.you.hp">
-          <i class="hp__ghost" :style="{ width: hpPercent(fight.you.hp) }" />
-          <i class="hp__fill" :style="{ width: hpPercent(fight.you.hp) }" />
+        <div class="hp__bar" role="meter" :aria-label="$t('Your health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="shownHp('you')">
+          <i class="hp__ghost" :style="{ width: hpPercent(shownHp('you')) }" />
+          <i class="hp__fill" :style="{ width: hpPercent(shownHp('you')) }" />
         </div>
       </div>
       <div class="clock" :class="{ 'clock--hurry': fight.phase.value === 'play' && fight.secondsLeft.value <= 10 }">
         <b>{{ fight.phase.value === "ready" ? game.round_seconds : fight.secondsLeft.value }}</b>
         <span>{{ $t("sec") }}</span>
       </div>
-      <div class="hp hp--cpu" :class="{ 'hp--low': fight.cpu.hp <= 25 }">
+      <div class="hp hp--cpu" :class="{ 'hp--low': shownHp('cpu') <= 25 }">
         <div class="hp__top">
           <span class="hp__who">{{ opponentLabel }}</span>
-          <span class="hp__num">{{ fight.cpu.hp }}</span>
+          <span class="hp__num">{{ shownHp("cpu") }}</span>
         </div>
-        <div class="hp__bar" role="meter" :aria-label="duel ? $t('Your friend\'s health') : $t('Computer health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="fight.cpu.hp">
-          <i class="hp__ghost" :style="{ width: hpPercent(fight.cpu.hp) }" />
-          <i class="hp__fill" :style="{ width: hpPercent(fight.cpu.hp) }" />
+        <div class="hp__bar" role="meter" :aria-label="duel ? $t('Your friend\'s health') : $t('Computer health')" aria-valuemin="0" :aria-valuemax="FIGHT.maxHp" :aria-valuenow="shownHp('cpu')">
+          <i class="hp__ghost" :style="{ width: hpPercent(shownHp('cpu')) }" />
+          <i class="hp__fill" :style="{ width: hpPercent(shownHp('cpu')) }" />
         </div>
       </div>
     </div>
@@ -408,7 +519,7 @@ const opponentTypingLabel = computed(() =>
     </p>
 
     <!-- The ring -->
-    <div class="ring" :class="{ 'ring--finale': finale }">
+    <div class="ring" :class="{ 'ring--finale': finale, 'ring--slow': slowMotion }">
       <FightCrowd class="ring__crowd" :cheer="cheer" :roar="roar" />
       <span class="ring__rope ring__rope--1" />
       <span class="ring__rope ring__rope--2" />
@@ -417,7 +528,21 @@ const opponentTypingLabel = computed(() =>
       <span class="ring__post ring__post--right" />
       <span class="ring__floor" />
       <span class="ring__dim" />
-      <div ref="stageRef" class="ring__stage" :class="{ 'ring__stage--shake': shaking, 'ring__stage--quake': quake }">
+      <span class="ring__speed" />
+      <div
+        ref="stageRef"
+        class="ring__stage"
+        :class="{
+          'ring__stage--shake': shaking,
+          'ring__stage--quake': quake,
+          'ring__stage--zoom': finale,
+          'ring__stage--slow': slowMotion,
+        }"
+      >
+        <!-- Powering up: gold light and sparks rising around the one who plays the ultimate -->
+        <span v-if="poweringUp" class="aura" :class="`aura--${powerSide}`">
+          <i v-for="n in 10" :key="n" :style="{ '--n': n }" />
+        </span>
         <FightFighter
           ref="youRef"
           team="blue"
@@ -426,7 +551,7 @@ const opponentTypingLabel = computed(() =>
           :ko="koSide === 'you'"
           :win="winSide === 'you'"
           :dizzy="fight.you.wait === 'stunned'"
-          :tired="fight.you.hp <= 25"
+          :tired="shownHp('you') <= 25"
         />
         <FightFighter
           ref="cpuRef"
@@ -437,13 +562,13 @@ const opponentTypingLabel = computed(() =>
           :ko="koSide === 'cpu'"
           :win="winSide === 'cpu'"
           :dizzy="fight.cpu.wait === 'stunned'"
-          :tired="fight.cpu.hp <= 25"
+          :tired="shownHp('cpu') <= 25"
         />
         <template v-for="effect in effects" :key="effect.id">
           <div
             v-if="effect.kind === 'pow'"
             class="pow"
-            :class="{ 'pow--small': effect.small }"
+            :class="effect.size && `pow--${effect.size}`"
             :style="{ left: `${effect.left}%`, top: `${effect.top}%` }"
           >
             <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -459,12 +584,24 @@ const opponentTypingLabel = computed(() =>
               <small v-if="effect.km" class="site-km">{{ effect.km }}</small>
             </b>
           </div>
-          <div v-else-if="effect.label !== '−0'" class="damage" :style="{ left: `${effect.left}%`, top: `${effect.top}%` }">
+          <span v-else-if="effect.kind === 'wave'" class="wave" :style="{ left: `${effect.left}%`, top: `${effect.top}%` }" />
+          <div
+            v-else-if="effect.label !== '−0'"
+            class="damage"
+            :class="effect.size === 'big' && 'damage--big'"
+            :style="{ left: `${effect.left}%`, top: `${effect.top}%` }"
+          >
             {{ effect.label }}
           </div>
         </template>
       </div>
       <p v-if="finale === 'charge'" class="finale-banner">{{ bannerText }}</p>
+      <!-- The combo counter of an ultimate (from the 2nd blow) -->
+      <p v-if="hitCount > 1" :key="hitCount" class="hit-count" :class="`hit-count--${powerSide}`" aria-hidden="true">
+        <b>{{ hitCount }}</b>
+        <span>{{ $t("hits") }}</span>
+      </p>
+      <span class="ring__bars" :class="{ 'is-on': cinema }" />
       <p v-if="koStamp" class="ko-stamp" :class="`ko-stamp--${koSide}`">K.O.</p>
       <span v-if="impactFlash" class="ring__flash" />
       <div v-if="countdown" :key="countdown" class="countdown" :class="{ 'countdown--go': countdown.length > 1 }" aria-live="assertive">
@@ -760,9 +897,37 @@ const opponentTypingLabel = computed(() =>
   }
 }
 
+// Speed lines while the flying knee flies in slow motion
+.ring__speed {
+  position: absolute;
+  inset: -30%;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.16) 0deg 1.5deg, transparent 1.5deg 9deg);
+  mask-image: radial-gradient(circle, transparent 28%, #000 62%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+
+  .ring--slow & {
+    opacity: 1;
+    animation: speed-spin 1.2s linear infinite;
+  }
+}
+
+// The camera moves in during an ultimate (`scale` adds to the shake / quake `transform`)
 .ring__stage {
   position: absolute;
   inset: 0;
+  transform-origin: 50% 72%;
+  transition: scale 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
+
+  &--zoom {
+    scale: 1.08;
+  }
+
+  &--slow {
+    scale: 1.2;
+    transition-duration: 1s;
+  }
 
   &--shake {
     animation: ring-shake 0.32s ease;
@@ -775,6 +940,117 @@ const opponentTypingLabel = computed(() =>
 
 .ring__fighter--power {
   animation: power-glow 0.35s ease-in-out infinite alternate;
+}
+
+// Gold light and sparks behind the one powering up (same box as the boxer)
+.aura {
+  position: absolute;
+  inset-block-end: 10px;
+  block-size: 85%;
+  aspect-ratio: 120 / 170;
+  pointer-events: none;
+
+  &--you {
+    inset-inline-end: 50%;
+    translate: 12% 0;
+  }
+
+  &--cpu {
+    inset-inline-start: 50%;
+    translate: -12% 0;
+  }
+
+  &::before {
+    position: absolute;
+    inset: 4% 6% 0;
+    border-radius: 50% 50% 40% 40%;
+    background: radial-gradient(ellipse at 50% 62%, rgba(255, 209, 102, 0.7), rgba(255, 209, 102, 0) 68%);
+    content: "";
+    animation: aura-pulse 0.4s ease-in-out infinite alternate;
+  }
+
+  i {
+    position: absolute;
+    inset-block-end: 6%;
+    inset-inline-start: calc(12% + var(--n) * 7%);
+    inline-size: 4px;
+    block-size: 9px;
+    border-radius: 2px;
+    background: #ffd166;
+    box-shadow: 0 0 6px #ffd166;
+    opacity: 0;
+    animation: spark-rise 0.7s ease-out infinite;
+    animation-delay: calc(var(--n) * 0.07s);
+  }
+}
+
+// The combo counter, on the side of the one playing the ultimate
+.hit-count {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  inset-block-start: 17%;
+  color: #fff;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 2px 0 var(--rien-ink);
+  animation: count-pop 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+
+  &--you {
+    inset-inline-start: 6%;
+  }
+
+  &--cpu {
+    inset-inline-end: 6%;
+  }
+
+  b {
+    color: #ffd166;
+    font-size: 34px;
+  }
+
+  span {
+    font-size: 14px;
+    text-transform: uppercase;
+  }
+}
+
+// Black bars at the top and bottom, like a film (the end of the fight)
+.ring__bars {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    position: absolute;
+    inset-inline: 0;
+    block-size: 9%;
+    background: #0b0b10;
+    content: "";
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  &::before {
+    inset-block-start: 0;
+    transform: translateY(-100%);
+  }
+
+  &::after {
+    inset-block-end: 0;
+    transform: translateY(100%);
+  }
+
+  &.is-on::before,
+  &.is-on::after {
+    transform: none;
+  }
 }
 
 // High up, so it does not cover the boxers' heads
@@ -906,6 +1182,41 @@ const opponentTypingLabel = computed(() =>
       font-size: 10px;
     }
   }
+
+  // The flying knee
+  &--big {
+    z-index: 5;
+    inline-size: 136px;
+    block-size: 136px;
+    margin: -68px 0 0 -68px;
+    animation-duration: 1.2s;
+
+    svg {
+      filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.9));
+    }
+
+    b {
+      font-size: 17px;
+    }
+
+    small {
+      font-size: 15px;
+    }
+  }
+}
+
+// A ring of light going out from where the big blow lands
+.wave {
+  position: absolute;
+  z-index: 4;
+  inline-size: 40px;
+  block-size: 40px;
+  margin: -20px 0 0 -20px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 14px #ffd166, inset 0 0 10px #ffd166;
+  pointer-events: none;
+  animation: wave-out 0.65s ease-out forwards;
 }
 
 .damage {
@@ -918,6 +1229,11 @@ const opponentTypingLabel = computed(() =>
   pointer-events: none;
   text-shadow: 0 1px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff;
   animation: damage-rise 0.8s ease-out forwards;
+
+  &--big {
+    font-size: 30px;
+    animation-duration: 1.3s;
+  }
 }
 
 .countdown {
@@ -1063,6 +1379,31 @@ const opponentTypingLabel = computed(() =>
   35% { transform: translate(-7px, 3px) scale(1.02); }
   50% { transform: translate(5px, -2px); }
   70% { transform: translate(-2px, 1px); }
+}
+
+@keyframes speed-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes aura-pulse {
+  from { opacity: 0.6; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes spark-rise {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-90px) scaleY(1.6); }
+}
+
+@keyframes count-pop {
+  0% { opacity: 0; transform: scale(1.8); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes wave-out {
+  0% { opacity: 1; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(5); }
 }
 
 @keyframes power-glow {

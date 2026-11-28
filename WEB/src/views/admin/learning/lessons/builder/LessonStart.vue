@@ -17,8 +17,10 @@ import { getCourses } from "@/services/dataService";
  */
 const { t } = useI18n();
 const router = useRouter();
+const route = useRoute();
 
-const form = ref({ skill: "grammar", course_id: null, title_en: "", title_km: "" });
+// "Add a lesson" from a course's View dialog opens this page with ?course_id=
+const form = ref({ skill: "grammar", course_id: Number(route.query.course_id) || null, title_en: "", title_km: "" });
 const courses = ref([]);
 const { isSaving, save } = useCrud("admin/lessons");
 

@@ -11,6 +11,7 @@ import { themeConfig } from "@themeConfig";
 import { VerticalNavLayout } from "@layouts";
 import { useRoute } from "vue-router";
 import NavbarClearAppDataButton from "./NavbarClearAppDataButton.vue";
+import RienLogo from "@/components/site/RienLogo.vue";
 const currentNavItems = useSystemPartNavItems();
 
 const configStore = useLayoutConfigStore();
@@ -46,6 +47,15 @@ onUnmounted(() => {
         >
           <VIcon size="26" icon="tabler-menu-2" />
         </IconBtn>
+
+        <!-- Small screens hide the side menu, so the logo shows here instead.
+             data-nav-logo: where the logo lands after login (utils/flyLogoToNav.js) -->
+        <RienLogo
+          v-if="isMobileNav"
+          :height="26"
+          class="ms-2"
+          data-nav-logo
+        />
 
         <IconBtn
           v-else

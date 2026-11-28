@@ -261,7 +261,12 @@ api.interceptors.response.use(
 
     const authStore = useAuthStore();
     const statusCode = error.response?.status;
-    const errorMessage = error.response?.data?.message || error.message || getI18n().global.t("Connection Error");
+    // No reply at all (offline, server down, timeout) or a server crash:
+    // one friendly, translated line instead of "Network Error" / "Server Error"
+    const cannotConnect = !error.response || statusCode >= 500;
+    const errorMessage = cannotConnect
+      ? getI18n().global.t("Can't connect right now. Please try again.")
+      : error.response?.data?.message || error.message || getI18n().global.t("An error occurred");
     const original = error.config;
 
     // Token rejected: refresh once and replay the same request

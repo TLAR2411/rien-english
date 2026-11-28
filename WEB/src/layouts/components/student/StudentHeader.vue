@@ -25,7 +25,8 @@ const tabs = useStudentTabs();
         class="student-header__logo"
         aria-label="Rien English — home"
       >
-        <RienLogo :height="26" />
+        <!-- data-nav-logo: where the logo lands after login (utils/flyLogoToNav.js) -->
+        <RienLogo :height="26" data-nav-logo />
       </RouterLink>
 
       <nav v-if="!focus" class="student-header__tabs" :aria-label="$t('Main menu')">

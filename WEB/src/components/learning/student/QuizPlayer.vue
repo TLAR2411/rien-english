@@ -10,12 +10,14 @@ import { isAnswered } from "@/utils/quiz";
  * A student takes a quiz: one question at a time.
  * - Top: title, clock, progress (one bar part per question).
  * - Phone: a bar at the bottom (Back, all questions, Next). "All questions" opens a sheet.
- * - Desktop: Back, question numbers, Next.
+ * - Desktop: Back, question numbers, Next — in a bar that stays at the bottom of the screen.
  * "Submit" asks first. When the time limit ends, the answers are sent.
  *
  * `quiz` is the API's StudentQuizResource + lesson (no correct answers — grading is on the server).
  * v-model:answers = { [questionId]: answer } (the page keeps it, so it can save a draft).
  * `reportable`: a flag button to report a mistake in the current question (lesson quizzes only).
+ * Slot `top`: shown above the questions and kept while the student moves between them
+ * (the lesson page puts the audio of a listening lesson there).
  */
 const props = defineProps({
   quiz: { type: Object, required: true },
@@ -141,6 +143,12 @@ watch(
       </div> -->
     </header>
 
+    <!-- Above the questions (e.g. the audio of a listening lesson). It stays while
+         the student moves between questions, so the audio keeps playing. -->
+    <div v-if="$slots.top" class="quiz-player__top">
+      <slot name="top" />
+    </div>
+
     <!-- Progress: one part per question -->
     <div class="quiz-progress">
       <div class="quiz-progress__text">
@@ -251,7 +259,7 @@ watch(
     <footer class="quiz-bar d-md-none">
       <VBtn
         variant="outlined"
-        size="x-large"
+        size="large"
         icon="tabler-arrow-left"
         rounded="lg"
         :disabled="index === 0 || submitting"
@@ -260,7 +268,7 @@ watch(
       />
       <VBtn
         variant="outlined"
-        size="x-large"
+        size="large"
         icon="tabler-grid-dots"
         rounded="lg"
         :aria-label="$t('All questions')"
@@ -269,7 +277,7 @@ watch(
       <VBtn
         v-if="!isLast"
         color="primary"
-        size="x-large"
+        size="large"
         class="flex-grow-1"
         append-icon="tabler-arrow-right"
         @click="go(index + 1)"
@@ -279,7 +287,7 @@ watch(
       <VBtn
         v-else
         color="primary"
-        size="x-large"
+        size="large"
         class="flex-grow-1"
         append-icon="tabler-send"
         :loading="submitting"
@@ -452,6 +460,10 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
   }
 }
 
+.quiz-player__top {
+  margin-block-end: 1.5rem;
+}
+
 // ---- Progress ----
 .quiz-progress {
   margin-block-end: 2rem;
@@ -561,8 +573,6 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-block-start: 1.5rem;
-  border-block-start: 1px solid $line;
 
   > .v-btn {
     min-width: 8.5rem;
@@ -582,8 +592,8 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
   z-index: 2;
   inset-block-end: 0;
   display: flex;
-  gap: 0.75rem;
-  padding-block: 0.875rem calc(0.875rem + env(safe-area-inset-bottom));
+  gap: 0.5rem;
+  padding-block: 0.625rem calc(0.625rem + env(safe-area-inset-bottom));
   border-block-start: 1px solid $line;
   background: rgb(var(--v-theme-background));
 
@@ -689,6 +699,19 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
   .quiz-clock {
     border-color: transparent;
     background: $soft;
+  }
+
+  // Back · numbers · Next stay at the bottom of the screen: no scrolling to find Next.
+  // Negative margins: the bar fills the card's width and sits on its bottom edge.
+  .quiz-pager {
+    position: sticky;
+    z-index: 2;
+    inset-block-end: 0;
+    margin: 0 -2.5rem -2.5rem;
+    padding: 1rem 2.5rem;
+    border-block-start: 1px solid $line;
+    border-radius: 0 0 12px 12px;
+    background: rgb(var(--v-theme-surface));
   }
 }
 </style>

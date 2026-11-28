@@ -65,30 +65,57 @@ const FLYING_KNEE = {
 };
 const stepped = (pose, shiftX) => ({ ...pose, shiftX });
 
+/** Round kick to the head: the body leans far back, the arm on the kicking side swings down. */
+const KICK_LOAD = { shiftX: 2, hipX: -3, lean: -8, frontFoot: { x: 10, y: -44 }, front: { x: -12, y: 10 } };
+const ROUND_KICK = {
+  shiftX: 4, hipX: -6, lean: -22, head: 6, turn: -4,
+  frontFoot: { x: 30, y: -80 }, front: { x: -30, y: 26 }, back: { x: -2, y: 3 },
+};
+
+/** A strong left hand after the right: the body turns back the other way into it. */
+const LEFT_HAND = { ...JAB, lean: 11, head: -3, turn: -6 };
+
 /**
- * The winner's ultimate, Kun Khmer style: charge up, front elbow, back elbow, a knee in the
- * clinch, then one big slow flying knee.
- * `hits` = when each blow lands (part of `ms`); the last one is the knock-down.
+ * The ultimate, a clean combo of 4 blows: power up, right hand, left hand, a round kick to the
+ * head, then one big flying knee. `slowFrom` (finisher only) = the arena plays the jump of the
+ * flying knee in slow motion. `hits` = when each blow lands (part of `ms`), the strike and how the
+ * other boxer reacts; the last one is the big blow.
  */
-export const ULTIMATE = {
-  ms: 2600,
-  hits: [0.36, 0.5, 0.64, 0.8],
+const ultimateCombo = (ms, slowFrom) => ({
+  ms,
   face: "fierce",
+  slowFrom,
+  hits: [
+    { at: 0.34, strike: "cross", react: "hitTurn" },
+    { at: 0.47, strike: "jab", react: "hit" },
+    { at: 0.62, strike: "kick", react: "hitTurn" },
+    { at: 0.82, strike: "flyingKnee" },
+  ],
   keys: [
     k(0),
-    k(0.22, CHARGE, "out"),
-    k(0.3, { ...CHARGE, hipY: 10 }),
-    k(0.36, stepped(ELBOW, 12), "out"),
-    k(0.43, { shiftX: 12 }),
-    k(0.5, stepped(ELBOW_BACK, 14), "out"),
-    k(0.56, stepped(CLINCH, 14)),
-    k(0.64, stepped(KNEE, 16), "out"),
-    k(0.73, FLY_LOAD),
-    k(0.8, FLYING_KNEE, "out"),
-    k(0.9, { ...FLYING_KNEE, shiftX: 18, lift: 12 }),
+    k(0.18, CHARGE, "out"),
+    k(0.25, { ...CHARGE, hipY: 11, head: 6 }),
+    // Right hand (the back hand), then the left hand (the front hand)
+    k(0.29, stepped(LOAD_BACK, 8)),
+    k(0.34, stepped(CROSS, 12), "out"),
+    k(0.4, stepped(LOAD_FRONT, 12)),
+    k(0.47, stepped(LEFT_HAND, 13), "out"),
+    // A small step back to make room for the kick
+    k(0.54, stepped(KICK_LOAD, 8)),
+    k(0.62, stepped(ROUND_KICK, 9), "out"),
+    k(0.69, { shiftX: 8, frontFoot: { x: 8, y: -24 } }),
+    k(0.74, FLY_LOAD),
+    k(0.82, FLYING_KNEE, "out"),
+    k(0.91, { ...FLYING_KNEE, shiftX: 18, lift: 12 }),
     k(1),
   ],
-};
+});
+
+/** In the middle of a fight (super combo): it must fit in FIGHT.ultimateMs. */
+export const ULTIMATE = ultimateCombo(2550);
+
+/** The blow that ends the fight: the same combo, a little heavier, the flying knee in slow motion. */
+export const FINISHER = ultimateCombo(2900, 0.74);
 
 /** Before the fight: a short bow with the gloves together, to honour the teacher (like the kun kru). */
 const BOW = { hipY: 6, lean: 20, head: 14, front: { x: -9, y: -7 }, back: { x: 2, y: -2 } };
@@ -189,17 +216,7 @@ export const MOVES = {
   kick: {
     ms: 420,
     face: "fierce",
-    keys: [
-      k(0),
-      k(0.28, { shiftX: 2, hipX: -3, lean: -8, frontFoot: { x: 10, y: -44 }, front: { x: -12, y: 10 } }, "out"),
-      // Round kick to the head: the body leans far back and the arm on the kicking side swings down
-      k(0.5, {
-        shiftX: 4, hipX: -6, lean: -22, head: 6, turn: -4,
-        frontFoot: { x: 30, y: -80 }, front: { x: -30, y: 26 }, back: { x: -2, y: 3 },
-      }, "out"),
-      k(0.75, { shiftX: 2, frontFoot: { x: 8, y: -24 } }),
-      k(1, {}, "settle"),
-    ],
+    keys: [k(0), k(0.28, KICK_LOAD, "out"), k(0.5, ROUND_KICK, "out"), k(0.75, { shiftX: 2, frontFoot: { x: 8, y: -24 } }), k(1, {}, "settle")],
   },
   // Super: elbow, elbow, then a knee in the clinch
   special: {
@@ -233,6 +250,7 @@ export const MOVES = {
   },
   salute: { ms: 2000, face: "normal", keys: [k(0), k(0.3, BOW), k(0.5, BOW), k(0.75, BOW_UP), k(0.85, BOW_UP), k(1)] },
   ultimate: ULTIMATE,
+  finisher: FINISHER,
   stepIn: STEP_IN,
   stepBack: STEP_BACK,
   feint: FEINT,
@@ -503,12 +521,58 @@ export const limbShape = (a, b, widths) => {
   ].join(" ");
 };
 
+/** Colours of a boxer (shared by the side view and the front view). */
+export const FIGHTER_TEAMS = {
+  blue: { main: "#2563eb", dark: "#1d4ed8", deep: "#1e3a8a" },
+  red: { main: "#dc2626", dark: "#b91c1c", deep: "#7f1d1d" },
+};
+export const FIGHTER_INK = "#1d1d1f";
+
 /** Muscle widths (left side, right side): shoulder and biceps, forearm, thigh, calf. */
 export const MUSCLES = {
   upperArm: [[0, 7, 7], [0.38, 7.6, 7.2], [1, 5, 5]],
   foreArm: [[0, 5.4, 5.4], [0.3, 5.9, 5.6], [1, 3.9, 3.9]],
   thigh: [[0, 8.6, 8.6], [0.32, 9, 9.4], [1, 6, 6]],
   shin: [[0, 5.6, 5.6], [0.3, 7.4, 5.6], [1, 4, 4]],
+};
+
+/** MUSCLES made thicker (build > 1) or thinner (build < 1). The ends grow less than the middle. */
+const scaleMuscles = (build) =>
+  Object.fromEntries(
+    Object.entries(MUSCLES).map(([name, widths]) => [
+      name,
+      widths.map(([t, l, r], i) => {
+        const k = i === widths.length - 1 ? 1 + (build - 1) * 0.5 : build;
+
+        return [t, l * k, r * k];
+      }),
+    ]),
+  );
+
+/**
+ * The two boxers are two different people (same moves, same game):
+ * - blue: young and lean, lighter skin, spiky hair, smooth face, slim neck
+ * - red: older and heavier, darker skin, buzz cut, beard and moustache, thick brows,
+ *   a scar over the eye, square jaw, thick neck, a yant tattoo on the back
+ * `build` makes the muscles thicker; `body` / `head` pick the drawing in ./fighter/.
+ */
+export const FIGHTER_LOOKS = {
+  blue: {
+    skin: { main: "#d29a6b", back: "#b9845a", shade: "#a8744b", lip: "#a8614a" },
+    hair: "#1d1d1f",
+    build: 1,
+    body: "lean",
+    head: "young",
+    muscles: scaleMuscles(1),
+  },
+  red: {
+    skin: { main: "#a86d45", back: "#8f5a37", shade: "#7a4b2d", lip: "#7f4632" },
+    hair: "#2a2320",
+    build: 1.14,
+    body: "heavy",
+    head: "rugged",
+    muscles: scaleMuscles(1.14),
+  },
 };
 
 /** Smallest shape around some points (convex hull), for the loose shorts. */
@@ -533,9 +597,10 @@ const SHORTS = { waist: 13, waistY: -10, length: 18, hem: 11 };
 /**
  * The loose boxing shorts, rebuilt every frame from the waist and both thighs, so the legs always
  * come out of them in the right place (standing, kicking, kneeing, lying down).
+ * `build` = the boxer's build (FIGHTER_LOOKS): a heavier boxer has wider shorts.
  * Gives `outline` (SVG polygon points).
  */
-export const shortsShape = (frame) => {
+export const shortsShape = (frame, build = 1) => {
   const turn = rad(frame.pelvis);
   const waist = (x, y) => ({
     x: frame.hip.x + x * Math.cos(turn) - y * Math.sin(turn),
@@ -546,13 +611,13 @@ export const shortsShape = (frame) => {
     const d = { x: (joint.x - root.x) / long, y: (joint.y - root.y) / long };
     const at = (w) => ({ x: root.x + d.x * SHORTS.length - d.y * w, y: root.y + d.y * SHORTS.length + d.x * w });
 
-    return [at(SHORTS.hem), at(-SHORTS.hem)];
+    return [at(SHORTS.hem * build), at(-SHORTS.hem * build)];
   };
   const [frontA, frontB] = hem(frame.legFront);
   const [backA, backB] = hem(frame.legBack);
   const outline = hull([
-    waist(-SHORTS.waist, SHORTS.waistY),
-    waist(SHORTS.waist, SHORTS.waistY),
+    waist(-SHORTS.waist * build, SHORTS.waistY),
+    waist(SHORTS.waist * build, SHORTS.waistY),
     frontA,
     frontB,
     backA,

@@ -2,15 +2,16 @@
 import authV1BottomShape from "@images/svg/auth-v1-bottom-shape.svg?raw";
 import authV1TopShape from "@images/svg/auth-v1-top-shape.svg?raw";
 import { VNodeRenderer } from "@layouts/components/VNodeRenderer";
-import { themeConfig } from "@themeConfig";
 import { useAuthStore } from "@/stores/authStore";
-import { api } from "@/utils/api";
 import { debounce } from "lodash";
 
 import AppTextField from "@/@core/components/app-form-elements/AppTextField.vue";
 import { requiredValidator } from "@/@core/utils/validators";
 import { usePwaInstall } from "@/composables/usePwaInstall";
 import { forgotPasswordRoute, signUpRoute } from "@/utils/siteRoutes";
+import { startLogoFlight } from "@/utils/flyLogoToNav";
+import LoginLogoScreen from "@/components/site/LoginLogoScreen.vue";
+import RienLogo from "@/components/site/RienLogo.vue";
 
 const { canInstall, needsIosInstructions } = usePwaInstall();
 const showInstallRow = computed(
@@ -25,31 +26,33 @@ definePage({
   },
 });
 
-const company = import.meta.env.VITE_BASE_COMPANY;
-const MainLogo = `/logo/${company}/logo-64.png`;
-
-// Stays empty until loaded, so the built-in name doesn't flash first.
-const appName = ref("");
-
-const loadAppName = async () => {
-  try {
-    const res = await api.get("app-name");
-    appName.value = res.data.data || themeConfig.app.mainTitle;
-  } catch {
-    appName.value = themeConfig.app.mainTitle;
-  }
-};
-
-onMounted(loadAppName);
-
 const route = useRoute();
 const refForm = ref();
 const isLoading = ref(false);
 const isPasswordVisible = ref(false);
 
+// After a good login, just before the next page opens: show the logo screen,
+// wait until the book has opened and the logo has drawn (see
+// LoginLogoScreen.vue), then fly the logo into the top bar.
+const LOGO_SHOW_MS = 2000;
+const showLogoScreen = ref(false);
+
+const playLogoAnimation = async () => {
+  showLogoScreen.value = true;
+  await new Promise((resolve) => setTimeout(resolve, LOGO_SHOW_MS));
+  startLogoFlight(document.querySelector(".login-logo-screen .rien-logo"));
+};
+
+// Dev-only autofill. The values live in WEB/.env.development.local
+// (gitignored, and never loaded by `npm run build`), so they are
+// never shipped to visitors.
+const devLogin = import.meta.env.DEV
+  ? { username: import.meta.env.VITE_LOGIN_USERNAME, password: import.meta.env.VITE_LOGIN_PASSWORD }
+  : {};
+
 const form = ref({
-  username: import.meta.env.VITE_LOGIN_USERNAME || null,
-  password: import.meta.env.VITE_LOGIN_PASSWORD || null,
+  username: devLogin.username || null,
+  password: devLogin.password || null,
   remember: false,
 });
 
@@ -81,11 +84,14 @@ const submit = async () => {
 
   isLoading.value = true;
   try {
-    await useAuthStore().login({
-      ...form.value,
-      latitude: coords.value.latitude,
-      longitude: coords.value.longitude,
-    });
+    await useAuthStore().login(
+      {
+        ...form.value,
+        latitude: coords.value.latitude,
+        longitude: coords.value.longitude,
+      },
+      { beforeRedirect: playLogoAnimation },
+    );
   } finally {
     isLoading.value = false;
   }
@@ -100,6 +106,9 @@ const forgotPasswordLink = computed(() =>
 </script>
 
 <template>
+  <!-- Logo animation after a good login (stays until the next page opens) -->
+  <LoginLogoScreen v-if="showLogoScreen" />
+
   <div class="auth-wrapper d-flex align-center justify-center">
     <div class="position-relative my-sm-16">
       <!-- 👉 Top shape -->
@@ -117,23 +126,11 @@ const forgotPasswordLink = computed(() =>
       <!-- 👉 Auth Card -->
       <VCard class="auth-card" width="350" max-width="90vw">
         <VCardItem class="justify-center text-center pb-2">
-          <!-- Logo Container -->
-          <div class="logo-wrapper mx-auto mb-1">
-            <img
-              class="app-logo-img"
-              :src="MainLogo"
-              alt="App Logo"
-              style="width: 50px !important"
-            />
+          <!-- Logo (hover it: the globe spins) -->
+          <div class="d-flex justify-center mb-2">
+            <RienLogo :height="44" />
           </div>
 
-          <!-- App Title -->
-          <VCardTitle
-            class="text-primary font-weight-bold"
-            style="font-family: moul; font-size: 16px !important"
-          >
-            {{ appName || '\u00A0' }}
-          </VCardTitle>
           <VCardSubtitle
             class="text-medium-emphasis mt-1"
             style="font-size: 13px !important"

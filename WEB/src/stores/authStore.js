@@ -30,10 +30,12 @@ export const useAuthStore = defineStore("auth", {
     }
   },
   actions: {
-    async login(payload) {
+    // options.beforeRedirect: optional async fn awaited right before opening the
+    // next page (the login page uses it to let the logo animation finish)
+    async login(payload, { beforeRedirect } = {}) {
       try {
         const response = await api.post("login", { ...payload });
-        if (response.data.status) await this.startSession(response.data.data);
+        if (response.data.status) await this.startSession(response.data.data, null, { beforeRedirect });
       } catch (error) {
         console.error("Login error:", error);
       }
@@ -47,7 +49,7 @@ export const useAuthStore = defineStore("auth", {
     },
     // Save the tokens, load the user, then open the page that sent the user
     // here (e.g. a lesson's quiz) or their own home page.
-    async startSession(data, homePath = null) {
+    async startSession(data, homePath = null, { beforeRedirect } = {}) {
       setAccessToken(data.access_token);
       setRefreshToken(data.refresh_token);
 
@@ -62,6 +64,8 @@ export const useAuthStore = defineStore("auth", {
       useAppStore().getAllAppStore(); // after bootstrap: it needs the permissions
       usePartStore().setSystemPart(data.default_part);
       useSettingStore().setBranchId(data.default_branch);
+
+      if (beforeRedirect) await beforeRedirect();
 
       const redirect = safeRedirect(router.currentRoute.value.query.redirect);
       router.push(redirect ?? homePath ?? homePathFor(data.default_part));

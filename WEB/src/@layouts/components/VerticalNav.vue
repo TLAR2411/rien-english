@@ -12,19 +12,8 @@ import {
 } from "@layouts/components";
 import { useLayoutConfigStore } from "@layouts/stores/config";
 import { injectionKeyIsVerticalNavHovered } from "@layouts/symbols";
-import { themeConfig } from "@themeConfig";
 import VerticalNavUserProfile from "./VerticalNavUserProfile.vue";
-import { useAuthStore } from "@/stores/authStore";
-
-const company = import.meta.env.VITE_BASE_COMPANY;
-const logoSize = import.meta.env.VITE_BASE_COMPANY_LOGO_SIZE || 32;
-const MainLogo = `/logo/${company}/logo-64.png`;
-
-// The owner's saved name; the built-in one is only the fallback.
-const authStore = useAuthStore();
-const appName = computed(
-  () => authStore.company?.name_kh || themeConfig.app.mainTitle,
-);
+import RienLogo from "@/components/site/RienLogo.vue";
 
 const props = defineProps({
   tag: {
@@ -104,21 +93,14 @@ watch(
     <div class="nav-header mr-0 ml-0">
       <slot name="nav-header">
         <div class="app-logo app-title-wrapper w-100">
-          <div class="d-flex flex-column justify-center align-center">
-            <img
-              class="justify-center align-center"
-              :style="`width: ${logoSize}px !important`"
-              :src="MainLogo"
-              :alt="hideTitleAndBadge ? appName : ''"
-            />
-            <span
-              class="mt-1 app-logo-title text-primary"
-              v-if="!hideTitleAndBadge"
-              style="font-family: moul; font-size: 12px"
-            >
-              {{ appName }}</span
-            >
-          </div>
+          <!-- Open menu: full "rien" logo. Closed (mini) menu: small square icon.
+               data-nav-logo: where the logo lands after login (utils/flyLogoToNav.js) -->
+          <RienLogo
+            :key="hideTitleAndBadge ? 'icon' : 'full'"
+            :variant="hideTitleAndBadge ? 'icon' : 'full'"
+            :height="hideTitleAndBadge ? 40 : 34"
+            data-nav-logo
+          />
         </div>
       </slot>
     </div>
