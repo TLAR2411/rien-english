@@ -8,6 +8,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * Typing Fight: the keys a student typed in one game — keys = [[ms after the round started, "a"–"z"], …].
+ * A paragraph game (T86) may also have "_" (a space: Laravel trims plain spaces away).
  * - Only the student's own game (else 404), only once (else 409).
  * - Keys in time order, inside the round.
  * - Keys may not be later than the time that really passed since the game started (+ a little, for a slow internet).
@@ -25,12 +26,13 @@ class TypingFightFinishRequest extends FormRequest
     public function rules(): array
     {
         $roundMs = $this->game()->round_seconds * 1000;
+        $key = $this->game()->isParagraph() ? '/^[a-z_]$/' : '/^[a-z]$/';
 
         return [
             'keys' => ['present', 'array', 'max:'.config('learning.typing_fight.max_keys')],
             'keys.*' => ['required', 'array', 'size:2'],
             'keys.*.0' => ['required', 'integer', 'min:0', "max:{$roundMs}"],
-            'keys.*.1' => ['required', 'string', 'regex:/^[a-z]$/'],
+            'keys.*.1' => ['required', 'string', "regex:{$key}"],
         ];
     }
 
@@ -61,7 +63,7 @@ class TypingFightFinishRequest extends FormRequest
     {
         return [
             'keys.*.0.max' => 'A key was typed after the end of the round.',
-            'keys.*.1.regex' => 'Only the letters a to z can be typed.',
+            'keys.*.1.regex' => $this->game()->isParagraph() ? 'Only the letters a to z and space can be typed.' : 'Only the letters a to z can be typed.',
         ];
     }
 

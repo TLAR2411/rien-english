@@ -2,7 +2,11 @@
 /**
  * Letter keys a–z for phones and tablets (Typing Fight). Shown only on touch screens:
  * a computer uses its own keyboard. Keys react on touch-down, so fast typing feels right.
+ * space = also a Space key (Paragraph mode, T86): it sends " ".
  */
+defineProps({
+  space: { type: Boolean, default: false },
+});
 const emit = defineEmits(["key"]);
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row) => [...row]);
@@ -32,6 +36,18 @@ onBeforeUnmount(() => clearTimeout(timer));
         @keydown.enter.prevent="press(letter)"
       >
         {{ letter }}
+      </button>
+    </div>
+    <div v-if="space" class="keys__row">
+      <button
+        type="button"
+        class="keys__key keys__key--space"
+        :class="{ 'is-pressed': pressed === ' ' }"
+        :aria-label="$t('Space')"
+        @pointerdown.prevent="press(' ')"
+        @keydown.enter.prevent="press(' ')"
+      >
+        {{ $t("space") }}
       </button>
     </div>
   </div>
@@ -74,6 +90,12 @@ onBeforeUnmount(() => clearTimeout(timer));
 
   &.is-pressed {
     background: #b8bcc4;
+  }
+
+  &--space {
+    flex-basis: 60%;
+    font-size: 15px;
+    color: var(--rien-grey);
   }
 }
 </style>

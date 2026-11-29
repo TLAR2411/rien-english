@@ -5,19 +5,25 @@ import { api } from "@/utils/api";
  * The game turned off in Admin → 404 (no pop-up: the page shows its own message).
  */
 
-/** Typing Fight choose screen → { topics: [{ id, name_en, name_km, icon, words_count }], round_seconds, cpu_wpm, best: { best_wpm, wins, games } }. */
+/**
+ * Typing Fight choose screen → { topics: [{ id, name_en, name_km, icon, words_count, paragraphs_count }],
+ * round_seconds, cpu_wpm, paragraph_hit: { easy, normal, hard }, best: { best_wpm, wins, games } }.
+ */
 export const getTypingFight = async () => (await api.get("student/games/typing-fight", { silent: true })).data.data;
 
-/** Start a game (topic = id, null = Mixed) → { id, topic, round_seconds, words, cpu: { words, moves } } (the computer's moves come from the server). */
-export const startTypingFight = async ({ topic, speed }) =>
-  (await api.post("student/games/typing-fight", { topic, speed }, { silent: true })).data.data;
+/**
+ * Start a game (topic = id, null = Mixed; kind = "words" | "paragraph", T86)
+ * → { id, kind, topic, round_seconds, words, paragraph, hit, cpu: { words, moves } } (the computer's moves come from the server).
+ */
+export const startTypingFight = async ({ topic, speed, kind }) =>
+  (await api.post("student/games/typing-fight", { topic, speed, kind }, { silent: true })).data.data;
 
-/** Visitors, no login (T83): the choose screen → { topics, round_seconds, cpu_wpm } (no best: nothing is saved). */
+/** Visitors, no login (T83): the choose screen → { topics, round_seconds, cpu_wpm, paragraph_hit } (no best: nothing is saved). */
 export const getGuestTypingFight = async () => (await api.get("site/games/typing-fight", { silent: true })).data.data;
 
-/** Visitors, no login (T83): a round (topic = id, null = Mixed) → { topic, round_seconds, words, cpu: { words, moves } }. Not saved, no id. */
-export const startGuestTypingFight = async ({ topic, speed }) =>
-  (await api.post("site/games/typing-fight", { topic, speed }, { silent: true })).data.data;
+/** Visitors, no login (T83): a round (topic = id, null = Mixed; kind as above) → the same as startTypingFight, not saved, no id. */
+export const startGuestTypingFight = async ({ topic, speed, kind }) =>
+  (await api.post("site/games/typing-fight", { topic, speed, kind }, { silent: true })).data.data;
 
 /*
  * Typing Fight with a friend (T82): a room with a 6-letter code. Every call returns the room

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
  * Typing Fight game against the computer (T79, T80, T85).
  * - show:   the choose screen — topics, settings, my best speed and wins
  * - start:  a new game — the words of the topic (or Mixed) and every move of the computer
- *           (decided and saved on the server)
+ *           (decided and saved on the server); kind "paragraph" (T86): one paragraph of the topic
  * - finish: the keys I typed → Laravel replays the fight, saves and returns the result
  */
 class TypingFightController extends Controller
@@ -32,6 +32,7 @@ class TypingFightController extends Controller
             'topics' => $this->game->topicChoices(),
             'round_seconds' => $this->game->roundSeconds(),
             'cpu_wpm' => $this->game->cpuWordsPerMinute(),
+            'paragraph_hit' => $this->game->paragraphHits(),
             'best' => $this->game->best($request->user()),
         ]);
     }
@@ -39,14 +40,14 @@ class TypingFightController extends Controller
     public function start(TypingFightStartRequest $request): JsonResponse
     {
         $this->abortWhenOff();
-        $game = $this->game->start($request->user(), $request->topic(), $request->validated('speed'));
+        $speed = $request->validated('speed');
+        $game = $this->game->start($request->user(), $request->topic(), $speed, $request->kind());
+        $round = $game->only(['kind', 'round_seconds', 'words', 'paragraph', 'cpu_words', 'cpu_events']);
 
         return $this->ok([
             'id' => $game->id,
             'topic' => $game->game_topic_id,
-            'round_seconds' => $game->round_seconds,
-            'words' => $game->words,
-            'cpu' => ['words' => $game->cpu_words, 'moves' => $game->cpu_events],
+            ...$this->game->roundForBrowser($round, $speed),
         ], code: 201);
     }
 

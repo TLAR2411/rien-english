@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
 
-/** T84 — Admin → Game topics: Typing Fight topics with their words (admin + teacher). */
+/** T84 — Admin → Game topics: Typing Fight topics with their words (admin + teacher). T86 — and paragraphs. */
 class GameTopicAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -123,6 +123,43 @@ class GameTopicAdminTest extends TestCase
         $this->deleteJson(self::URL."/{$fruits->id}")->assertOk();
         $this->assertModelMissing($fruits);
         $this->assertDatabaseMissing('game_topic_words', ['game_topic_id' => $fruits->id]);
+    }
+
+    public function test_a_teacher_saves_the_paragraphs_of_a_topic(): void
+    {
+        $text = 'I play football with my friends after school. It is fun and good for my body.';
+        $id = $this->postJson(self::URL, $this->topic(['paragraphs' => ["  {$text}\n", '', "Basketball is a fast game.\nWe play it  in the park every Sunday."]]))
+            ->assertCreated()
+            ->assertJsonPath('data.paragraphs_count', 2)
+            ->assertJsonPath('data.paragraphs.0', $text)
+            ->assertJsonPath('data.paragraphs.1', 'Basketball is a fast game. We play it in the park every Sunday.')
+            ->json('data.id');
+
+        $this->putJson(self::URL."/{$id}", $this->topic(['paragraphs' => []]))->assertOk()->assertJsonPath('data.paragraphs_count', 0);
+        $this->assertSame(0, GameTopic::findOrFail($id)->paragraphs()->count());
+
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.data.0.paragraphs_count', 2);
+    }
+
+    public function test_bad_paragraphs_are_refused(): void
+    {
+        $long = str_repeat('We like to play games. ', 20);
+        foreach (['I have 10 cats and 2 dogs at home with my family.', 'Too short.', $long, 'Hello <b>friend</b>, how are you today? I am fine.'] as $bad) {
+            $this->postJson(self::URL, $this->topic(['paragraphs' => [$bad]]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrorFor('paragraphs.0');
+        }
+
+        $same = 'My school is near the river and it has a big garden.';
+        $this->postJson(self::URL, $this->topic(['paragraphs' => [$same, $same]]))->assertUnprocessable()->assertJsonValidationErrorFor('paragraphs.1');
+        $this->postJson(self::URL, $this->topic(['paragraphs' => array_map(fn ($i) => "Paragraph number {$this->numberWord($i)} is here for the test.", range(1, 21))]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('paragraphs');
+    }
+
+    private function numberWord(int $i): string
+    {
+        return str_repeat('a', $i).'b';
     }
 
     public function test_students_cannot_manage_topics(): void

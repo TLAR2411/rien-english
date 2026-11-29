@@ -97,6 +97,8 @@ return [
             'enabled' => true,
             'round_seconds' => 90,
             'cpu_wpm' => ['easy' => 20, 'normal' => 30, 'hard' => 45],
+            // Paragraph mode (T86): the time is enough to type the paragraph at this many words a minute
+            'paragraph_wpm' => 15,
         ],
         // Allowed range for the round time (seconds)
         'round_seconds_min' => 30,
@@ -121,6 +123,23 @@ return [
         'submit_per_minute' => (int) env('TYPING_FIGHT_SUBMIT_PER_MINUTE', 10),
         // Visitors without login (T83): rounds one visitor (internet address) may start per minute
         'guest_start_per_minute' => (int) env('TYPING_FIGHT_GUEST_START_PER_MINUTE', 10),
+        // Paragraph mode (T86): HP lost for a wrong key (Easy / Normal / Hard), allowed paragraph
+        // (letters to type, spaces included), most paragraphs in one topic, extra seconds to start reading
+        'paragraph_hit' => ['easy' => 2, 'normal' => 4, 'hard' => 6],
+        'paragraph_letters_min' => 40,
+        'paragraph_letters_max' => 400,
+        'paragraph_wpm_min' => 5,
+        'paragraph_wpm_max' => 60,
+        'max_paragraphs' => 20,
+        'paragraph_extra_seconds' => 5,
+        // English letters, spaces and simple punctuation only (no numbers: write "ten", not "10")
+        'paragraph_pattern' => "/^[A-Za-z\\s.,!?'’\":;-]+$/u",
+        // Paragraphs for Mixed when no topic has one
+        'fallback_paragraphs' => [
+            'My name is Dara. I live in a small village with my family. Every day I go to school by bicycle. I want to learn English to talk with people from other countries.',
+            'Today is Sunday. I help my mother cook rice and soup. In the afternoon I read a book and play football with my friends. In the evening we eat together.',
+            'Learning English is not hard if you practice every day. Read a little, write a little and speak a little. Make mistakes and learn from them.',
+        ],
         // Play with a friend (T81, T82): a room closes this many minutes after it is made
         'room_minutes' => 10,
         // Games started but never finished are deleted after this many days

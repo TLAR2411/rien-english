@@ -22,6 +22,7 @@ const headers = computed(() => [
   { title: t("Topic"), key: "name_en", visible: true },
   { title: t("Name Khmer"), key: "name_km", visible: true },
   { title: t("Words"), key: "words_count", visible: true },
+  { title: t("Paragraphs"), key: "paragraphs_count", visible: true },
   { title: t("Status"), key: "is_active", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
 ]);

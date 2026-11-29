@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** Admin → Game topics (T84): Typing Fight topics and their words (admin + teacher). */
+/** Admin → Game topics (T84): Typing Fight topics, their words and paragraphs (T86) (admin + teacher). */
 class GameTopicController extends AdminController
 {
     public const PERMISSION_GROUP = 'game-topics';
@@ -18,8 +18,8 @@ class GameTopicController extends AdminController
     public function index(Request $request): JsonResponse
     {
         $topics = GameTopic::query()
-            ->withCount('words')
-            ->with('words')
+            ->withCount(['words', 'paragraphs'])
+            ->with(['words', 'paragraphs'])
             ->when($this->filter($request, 'search'), fn ($q, $search) => $q->where(
                 fn ($q) => $q->where('name_en', 'like', "%{$search}%")->orWhere('name_km', 'like', "%{$search}%")
             ))
@@ -40,11 +40,12 @@ class GameTopicController extends AdminController
         $topic = DB::transaction(function () use ($request) {
             $topic = GameTopic::create($request->topic());
             $topic->replaceWords($request->words());
+            $topic->replaceParagraphs($request->paragraphs());
 
             return $topic;
         });
 
-        return $this->created(new GameTopicResource($topic->load('words')->loadCount('words')));
+        return $this->created(new GameTopicResource($topic->load(['words', 'paragraphs'])->loadCount(['words', 'paragraphs'])));
     }
 
     public function update(GameTopicRequest $request, GameTopic $gameTopic): JsonResponse
@@ -52,9 +53,10 @@ class GameTopicController extends AdminController
         DB::transaction(function () use ($request, $gameTopic) {
             $gameTopic->update($request->topic());
             $gameTopic->replaceWords($request->words());
+            $gameTopic->replaceParagraphs($request->paragraphs());
         });
 
-        return $this->ok(new GameTopicResource($gameTopic->load('words')->loadCount('words')), 'Saved.');
+        return $this->ok(new GameTopicResource($gameTopic->load(['words', 'paragraphs'])->loadCount(['words', 'paragraphs'])), 'Saved.');
     }
 
     public function move(MoveRequest $request, GameTopic $gameTopic): JsonResponse

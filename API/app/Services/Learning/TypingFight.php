@@ -4,6 +4,7 @@ namespace App\Services\Learning;
 
 use App\Models\Core\Setting;
 use App\Models\Learning\GameTopic;
+use App\Models\Learning\GameTopicParagraph;
 use App\Models\Learning\GameTopicWord;
 use App\Models\Learning\LessonWord;
 use App\Models\Learning\TypingFightGame;
@@ -24,13 +25,22 @@ use Illuminate\Validation\ValidationException;
  * Start: the server picks the words and decides every move of the computer, and saves them.
  * Finish: the browser sends only the keys typed; TypingFightReplay works out the result.
  *
- * Admin → Settings: on / off, round seconds, computer speed (config holds the defaults).
+ * Paragraph mode (T86, against the computer only): one short text of the topic (Mixed: of any topic).
+ * The computer does not type; a wrong key hits the student (Easy / Normal / Hard = how hard).
+ * The time depends on the paragraph's length. TypingFightParagraphReplay works out the result.
+ *
+ * Admin → Settings: on / off, round seconds, computer speed, paragraph time (config holds the defaults).
  */
 class TypingFight
 {
     public const SPEEDS = ['easy', 'normal', 'hard'];
 
-    public function __construct(private readonly TypingFightReplay $replay) {}
+    public const KINDS = ['words', TypingFightParagraphReplay::KIND];
+
+    public function __construct(
+        private readonly TypingFightReplay $replay,
+        private readonly TypingFightParagraphReplay $paragraphReplay,
+    ) {}
 
     /** Admin → Settings: is the game on for students? */
     public function isOn(): bool
@@ -64,6 +74,33 @@ class TypingFight
         return $speeds;
     }
 
+    /** Admin → Settings: the paragraph time is enough to type it at this many words a minute (T86). */
+    public function paragraphWordsPerMinute(): int
+    {
+        $value = (int) ($this->setting('typing_fight_paragraph_wpm') ?? config('learning.typing_fight.defaults.paragraph_wpm'));
+
+        return max(config('learning.typing_fight.paragraph_wpm_min'), min(config('learning.typing_fight.paragraph_wpm_max'), $value));
+    }
+
+    /**
+     * Paragraph mode: HP a wrong key costs, by computer strength.
+     *
+     * @return array{easy: int, normal: int, hard: int}
+     */
+    public function paragraphHits(): array
+    {
+        return array_map('intval', config('learning.typing_fight.paragraph_hit'));
+    }
+
+    /** Seconds to type this paragraph: its letters at the paragraph speed, + a moment to start reading. */
+    public function paragraphSeconds(string $paragraph): int
+    {
+        $letters = strlen(TypingFightParagraphReplay::typedText($paragraph));
+        $seconds = (int) ceil($letters / ($this->paragraphWordsPerMinute() * 5) * 60) + (int) config('learning.typing_fight.paragraph_extra_seconds');
+
+        return max(config('learning.typing_fight.round_seconds_min'), min(config('learning.typing_fight.round_seconds_max'), $seconds));
+    }
+
     /**
      * The topics students may choose (on, with enough words), in the Admin order.
      *
@@ -73,7 +110,7 @@ class TypingFight
     {
         return GameTopic::query()
             ->active()
-            ->withCount('words')
+            ->withCount(['words', 'paragraphs'])
             ->ordered()
             ->get(['id', 'name_en', 'name_km', 'icon', 'sort_order'])
             ->filter(fn (GameTopic $topic) => $topic->words_count >= (int) config('learning.typing_fight.min_topic_words'))
@@ -81,13 +118,13 @@ class TypingFight
     }
 
     /**
-     * The topics for the choose screen: [{ id, name_en, name_km, icon, words_count }].
+     * The topics for the choose screen: [{ id, name_en, name_km, icon, words_count, paragraphs_count }].
      *
      * @return array<int, array<string, mixed>>
      */
     public function topicChoices(): array
     {
-        return $this->topics()->map->only(['id', 'name_en', 'name_km', 'icon', 'words_count'])->values()->all();
+        return $this->topics()->map->only(['id', 'name_en', 'name_km', 'icon', 'words_count', 'paragraphs_count'])->values()->all();
     }
 
     /**
@@ -168,22 +205,88 @@ class TypingFight
     }
 
     /**
-     * A student starts a game: the round is saved, so Laravel can work out the result at the end (T80).
-     * topic = null: Mixed. The round does not start with the same word as the student's last game.
+     * A new paragraph round (T86): one paragraph of the topic (Mixed: of any topic that is on),
+     * not $notText (the last one played) when there is another. The computer does not type.
+     *
+     * @return array{kind: string, round_seconds: int, paragraph: string, words: array, cpu_words: array, cpu_events: array}
      */
-    public function start(User $student, ?GameTopic $topic, string $speed): TypingFightGame
+    public function newParagraphRound(?GameTopic $topic, ?string $notText = null): array
+    {
+        $paragraph = $this->pickParagraph($topic, $notText);
+
+        return [
+            'kind' => TypingFightParagraphReplay::KIND,
+            'round_seconds' => $this->paragraphSeconds($paragraph),
+            'paragraph' => $paragraph,
+            'words' => [],
+            'cpu_words' => [],
+            'cpu_events' => [],
+        ];
+    }
+
+    /** A new round of this kind ("words" | "paragraph"). */
+    public function round(string $kind, ?GameTopic $topic, string $speed, ?string $notSame = null): array
+    {
+        return $kind === TypingFightParagraphReplay::KIND
+            ? $this->newParagraphRound($topic, $notSame)
+            : ['kind' => 'words', 'paragraph' => null, ...$this->newRound($topic, $speed, $notSame)];
+    }
+
+    private function pickParagraph(?GameTopic $topic, ?string $notText): string
+    {
+        $topicIds = $topic ? [$topic->id] : $this->topics()->pluck('id')->all();
+        $texts = GameTopicParagraph::query()->whereIn('game_topic_id', $topicIds)->pluck('text');
+
+        if ($texts->isEmpty()) {
+            if ($topic) {
+                throw ValidationException::withMessages(['topic' => 'This topic has no paragraphs yet. Choose another topic.']);
+            }
+            $texts = collect(config('learning.typing_fight.fallback_paragraphs'));
+        }
+
+        $others = $texts->reject(fn (string $text) => $text === $notText);
+
+        return ($others->isEmpty() ? $texts : $others)->random();
+    }
+
+    /**
+     * A student starts a game: the round is saved, so Laravel can work out the result at the end (T80).
+     * topic = null: Mixed. kind = "words" | "paragraph" (T86). The round does not start with the same
+     * word (or play the same paragraph) as the student's last game of that kind.
+     */
+    public function start(User $student, ?GameTopic $topic, string $speed, string $kind = 'words'): TypingFightGame
     {
         $this->forgetOldUnfinished($student);
-        $lastFirst = TypingFightGame::where('user_id', $student->id)->latest('id')->first(['words'])?->words[0]['word'] ?? null;
+        $last = TypingFightGame::where('user_id', $student->id)->where('kind', $kind)->latest('id')->first(['words', 'paragraph']);
+        $notSame = $kind === TypingFightParagraphReplay::KIND ? $last?->paragraph : ($last?->words[0]['word'] ?? null);
 
         return TypingFightGame::create([
             'user_id' => $student->id,
             'mode' => 'cpu',
             'game_topic_id' => $topic?->id,
             'speed' => $speed,
-            ...$this->newRound($topic, $speed, $lastFirst),
+            ...$this->round($kind, $topic, $speed, $notSame),
             'started_at' => now(),
         ]);
+    }
+
+    /**
+     * What the browser needs to play a round (a saved game, or a visitor's round that is not saved).
+     *
+     * @param  array<string, mixed>  $round  newRound / round, or the game's attributes
+     */
+    public function roundForBrowser(array $round, string $speed): array
+    {
+        $paragraph = ($round['kind'] ?? 'words') === TypingFightParagraphReplay::KIND;
+
+        return [
+            'kind' => $paragraph ? TypingFightParagraphReplay::KIND : 'words',
+            'round_seconds' => $round['round_seconds'],
+            'words' => $round['words'],
+            'paragraph' => $paragraph ? $round['paragraph'] : null,
+            'hit' => $paragraph ? $this->paragraphHits()[$speed] : null,
+            'cpu' => ['words' => $round['cpu_words'], 'moves' => $round['cpu_events']],
+        ];
     }
 
     /**
@@ -236,13 +339,20 @@ class TypingFight
      */
     public function finish(TypingFightGame $game, array $keys): array
     {
-        $replay = $this->replay->run(
-            collect($game->words)->pluck('word')->all(),
-            $game->cpu_words,
-            $game->cpu_events,
-            $keys,
-            $game->round_seconds * 1000,
-        );
+        $replay = $game->isParagraph()
+            ? $this->paragraphReplay->run(
+                TypingFightParagraphReplay::typedText($game->paragraph),
+                $keys,
+                $game->round_seconds * 1000,
+                $this->paragraphHits()[$game->speed] ?? $this->paragraphHits()['normal'],
+            )
+            : $this->replay->run(
+                collect($game->words)->pluck('word')->all(),
+                $game->cpu_words,
+                $game->cpu_events,
+                $keys,
+                $game->round_seconds * 1000,
+            );
 
         $this->refuseTooFast($replay['finished_words']);
 
@@ -272,9 +382,9 @@ class TypingFight
         $game->refresh();
 
         $best = $this->best($game->user);
-        $meanings = collect($game->words)->keyBy('word');
 
         return [
+            'kind' => $game->kind,
             'result' => $game->result,
             'knock_out' => $game->knock_out,
             'seconds' => $game->seconds,
@@ -283,10 +393,30 @@ class TypingFight
             'accuracy' => $game->accuracy,
             'words' => $game->words_typed,
             'mistakes' => $game->mistakes,
-            'missed' => collect($replay['missed'])->take(5)->map(fn (string $w) => $meanings->get($w))->filter()->values(),
+            'missed' => $this->missedWords($game, collect($replay['missed'])->take(5)->all()),
             'best' => $best,
             'new_best_wpm' => $game->wpm > 0 && $game->wpm > $before['best_wpm'],
         ];
+    }
+
+    /**
+     * The words typed wrong, with their meaning (to learn them). A paragraph's words get the meaning
+     * of the same word in a game topic, when there is one.
+     *
+     * @param  array<int, string>  $missed
+     * @return array<int, array{word: string, meaning_km: ?string, meaning_en: ?string}>
+     */
+    private function missedWords(TypingFightGame $game, array $missed): array
+    {
+        $meanings = $game->isParagraph()
+            ? GameTopicWord::query()->whereIn('word', $missed)->get(['word', 'meaning_km', 'meaning_en'])->keyBy('word')->map->only(['word', 'meaning_km', 'meaning_en'])
+            : collect($game->words)->keyBy('word');
+
+        return collect($missed)
+            ->map(fn (string $w) => $meanings->get($w) ?? ($game->isParagraph() ? ['word' => $w, 'meaning_km' => null, 'meaning_en' => null] : null))
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**

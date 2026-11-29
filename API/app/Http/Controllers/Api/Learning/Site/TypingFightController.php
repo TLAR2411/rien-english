@@ -28,21 +28,21 @@ class TypingFightController extends Controller
             'topics' => $this->game->topicChoices(),
             'round_seconds' => $this->game->roundSeconds(),
             'cpu_wpm' => $this->game->cpuWordsPerMinute(),
+            'paragraph_hit' => $this->game->paragraphHits(),
         ]);
     }
 
-    /** A new round: the words of the topic (or Mixed) and the computer's moves (not saved). */
+    /** A new round: the words of the topic (or Mixed) and the computer's moves, or a paragraph (T86). Not saved. */
     public function start(TypingFightStartRequest $request): JsonResponse
     {
         $this->abortWhenOff();
         $topic = $request->topic();
-        $round = $this->game->newRound($topic, $request->validated('speed'));
+        $speed = $request->validated('speed');
+        $round = $this->game->round($request->kind(), $topic, $speed);
 
         return $this->ok([
             'topic' => $topic?->id,
-            'round_seconds' => $round['round_seconds'],
-            'words' => $round['words'],
-            'cpu' => ['words' => $round['cpu_words'], 'moves' => $round['cpu_events']],
+            ...$this->game->roundForBrowser($round, $speed),
         ]);
     }
 

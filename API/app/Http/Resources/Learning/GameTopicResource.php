@@ -19,6 +19,8 @@ class GameTopicResource extends JsonResource
             'sort_order' => $this->sort_order,
             'words_count' => $this->whenCounted('words'),
             'words' => $this->whenLoaded('words', fn () => $this->words->map->only(['word', 'meaning_km', 'meaning_en'])->values()),
+            'paragraphs_count' => $this->whenCounted('paragraphs'),
+            'paragraphs' => $this->whenLoaded('paragraphs', fn () => $this->paragraphs->pluck('text')->values()),
         ];
     }
 }

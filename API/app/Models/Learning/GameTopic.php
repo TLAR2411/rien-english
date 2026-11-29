@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
-/** A Typing Fight topic (T84), e.g. "Animals — សត្វ", with its words. Admin → Game topics. */
+/** A Typing Fight topic (T84), e.g. "Animals — សត្វ", with its words and paragraphs (T86). Admin → Game topics. */
 class GameTopic extends Model
 {
     use HasSortOrder;
@@ -27,6 +27,12 @@ class GameTopic extends Model
     public function words(): HasMany
     {
         return $this->hasMany(GameTopicWord::class)->orderBy('sort_order');
+    }
+
+    /** Short texts for "Paragraph" mode (T86). */
+    public function paragraphs(): HasMany
+    {
+        return $this->hasMany(GameTopicParagraph::class)->orderBy('sort_order');
     }
 
     /**
@@ -48,6 +54,26 @@ class GameTopic extends Model
                 'created_at' => $now,
                 'updated_at' => $now,
             ], $words, array_keys($words)));
+        });
+    }
+
+    /**
+     * The topic gets exactly these paragraphs (in this order).
+     *
+     * @param  array<int, string>  $texts
+     */
+    public function replaceParagraphs(array $texts): void
+    {
+        DB::transaction(function () use ($texts) {
+            $this->paragraphs()->delete();
+            $now = now();
+            GameTopicParagraph::insert(array_map(fn (string $text, int $i) => [
+                'game_topic_id' => $this->id,
+                'text' => $text,
+                'sort_order' => $i + 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], array_values($texts), array_keys(array_values($texts))));
         });
     }
 }

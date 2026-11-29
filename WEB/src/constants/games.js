@@ -49,3 +49,25 @@ export function parseTopicWords(text) {
 /** The topic's words back as text lines, for editing. */
 export const topicWordsToText = (words = []) =>
   words.map((w) => [w.word, w.meaning_km, w.meaning_en].filter(Boolean).join(" = ")).join("\n");
+
+/*
+ * Paragraphs of a topic (T86, Paragraph mode), typed in the topic form: an empty line between
+ * paragraphs (line breaks inside one paragraph become spaces). The server checks them again.
+ */
+export const PARAGRAPH_RULES = {
+  max: 20,
+  lettersMin: 40,
+  lettersMax: 400,
+  // English letters, spaces and . , ! ? ' " : ; - (no numbers: write "ten", not "10")
+  pattern: /^[A-Za-z\s.,!?'’":;-]+$/,
+};
+
+/** The paragraphs typed in the form → ["My family has a dog. …", …]. */
+export const parseParagraphs = (text) =>
+  String(text ?? "")
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+/** The topic's paragraphs back as text, for editing. */
+export const paragraphsToText = (paragraphs = []) => paragraphs.join("\n\n");

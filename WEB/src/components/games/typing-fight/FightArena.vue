@@ -3,8 +3,10 @@ import FightCrowd from "@/components/games/typing-fight/FightCrowd.vue";
 import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
 import { MOVES, reactionTo } from "@/components/games/typing-fight/fighterRig";
 import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
+import FightParagraph from "@/components/games/typing-fight/FightParagraph.vue";
 import { useCpuFighter } from "@/composables/games/useCpuFighter";
 import { useFightSounds } from "@/composables/games/useFightSounds";
+import { useParagraphFight } from "@/composables/games/useParagraphFight";
 import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
 
 /**
@@ -14,6 +16,10 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * typed (the page sends the keys; the server's result is the real one), "quit" when closed.
  *
  * game = { id, words, round_seconds, cpu: { words, moves } } from the server, speed = "easy" | "normal" | "hard" (label)
+ *
+ * Paragraph mode (T86, game.kind "paragraph", against the computer): game = { paragraph, hit, round_seconds }.
+ * The student types the paragraph (FightParagraph, the phone keyboard gets a Space key); a finished
+ * word punches, every wrong key is a punch from the computer (useParagraphFight). No super combos.
  *
  * With a friend (T82): duel = useFightRoom(). The countdown ends at the server's start time, each
  * finished word is sent to the server, the friend's typing shows live, and health and the end
@@ -40,6 +46,7 @@ const emit = defineEmits(["finished", "quit"]);
 
 const { t, locale } = useI18n({ useScope: "global" });
 const sounds = useFightSounds();
+const paragraph = props.game.kind === "paragraph";
 
 const youRef = ref(null);
 const cpuRef = ref(null);
@@ -228,7 +235,8 @@ const superCombo = (by, reason) => {
   schedule(endUltimate, landsAt + 700);
 };
 
-const onHit = ({ by, move, damage, small, reason }) => {
+// mistake: a wrong key in Paragraph mode — a real punch from the computer, but the ring does not shake
+const onHit = ({ by, move, damage, small, reason, mistake }) => {
   if (ending.value) return; // the end is playing: the finisher shows the last blows
   const [attacker, target] = by === "you" ? [youRef, cpuRef] : [cpuRef, youRef];
   const targetSide = by === "you" ? "cpu" : "you";
@@ -249,10 +257,10 @@ const onHit = ({ by, move, damage, small, reason }) => {
   if (small) sounds.play.hurt();
   else {
     (sounds.play[strike] ?? sounds.play[move])();
-    sounds.play.cheer();
+    if (!mistake) sounds.play.cheer();
   }
   // Big hits shake the ring: a kick, or any word the computer finishes
-  if (!small && (move !== "punch" || by === "cpu")) shake();
+  if (!small && !mistake && (move !== "punch" || by === "cpu")) shake();
 };
 
 /**
@@ -342,7 +350,9 @@ const onWord = (index, keys) => {
   });
 };
 
-const fight = useTypingFight({ onHit, onEnd, onWord, onTimeUp: () => duel?.timeUp(), friend: Boolean(duel) });
+const fight = paragraph
+  ? useParagraphFight({ onHit, onEnd })
+  : useTypingFight({ onHit, onEnd, onWord, onTimeUp: () => duel?.timeUp(), friend: Boolean(duel) });
 const cpuPlayer = useCpuFighter(fight);
 
 if (duel) {
@@ -408,7 +418,9 @@ const begin = () => {
   later(() => {
     countdown.value = t("Fight!");
     sounds.play.go();
-    if (duel) {
+    if (paragraph) {
+      fight.start(props.game.paragraph, props.game.round_seconds, props.game.hit);
+    } else if (duel) {
       fight.start(props.game.words, props.game.round_seconds, [], Math.max(0, -startIn));
       syncFromServer();
     } else {
@@ -432,11 +444,11 @@ const type = (letter) => {
   duel?.whisper(fight.you.index, fight.you.letter);
 };
 
-// The real keyboard (computer): letters a–z only
+// The real keyboard (computer): letters a–z only (Paragraph mode: and space)
 const onKeydown = (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key?.toLowerCase();
-  if (!/^[a-z]$/.test(key ?? "")) return;
+  if (!(paragraph ? /^[a-z ]$/ : /^[a-z]$/).test(key ?? "")) return;
   if (fight.phase.value !== "play") return;
   event.preventDefault();
   type(key);
@@ -460,6 +472,7 @@ const cpuTyped = computed(() => fight.cpu.word?.word.slice(0, fight.cpu.letter) 
 const cpuLeft = computed(() => fight.cpu.word?.word.slice(fight.cpu.letter) ?? "");
 const speedTitle = computed(() => ({ easy: t("Easy"), normal: t("Normal"), hard: t("Hard") })[props.speed]);
 const opponentLabel = computed(() => (duel ? duel.opponent.value?.name || t("Your friend") : `${t("Computer")} · ${speedTitle.value}`));
+const hitLabel = computed(() => t("Wrong key: the computer hits you (−{n})", { n: props.game.hit }));
 const opponentTypingLabel = computed(() =>
   duel ? t("{name} is typing", { name: duel.opponent.value?.name || t("Your friend") }) : t("Computer is typing"),
 );
@@ -511,7 +524,8 @@ const opponentTypingLabel = computed(() =>
       </div>
     </div>
     <p class="cpu-typing" aria-hidden="true">
-      <span v-if="fight.cpu.wait" class="cpu-typing__wait">{{ fight.cpu.wait === "ultimate" ? $t("Ultimate!") : $t("Stunned!") }}</span>
+      <span v-if="paragraph">{{ hitLabel }}</span>
+      <span v-else-if="fight.cpu.wait" class="cpu-typing__wait">{{ fight.cpu.wait === "ultimate" ? $t("Ultimate!") : $t("Stunned!") }}</span>
       <template v-else>
         <span>{{ opponentTypingLabel }}</span>
         <span class="cpu-typing__word"><b>{{ cpuTyped }}</b>{{ cpuLeft }}</span>
@@ -609,9 +623,17 @@ const opponentTypingLabel = computed(() =>
       </div>
     </div>
 
+    <!-- Paragraph mode: the paragraph to type and how many words are done -->
+    <div v-if="paragraph" class="target target--paragraph">
+      <FightParagraph :text="game.paragraph" :pos="fight.pos.value" :wrong="fight.you.wrong" />
+      <p class="target__combo">
+        <span>{{ $t("Words {done} / {all}", { done: fight.wordsDone.value, all: fight.wordsTotal.value }) }}</span>
+      </p>
+    </div>
+
     <!-- The word to type -->
     <!-- During an ultimate: hit by it → the word waits (dimmed); doing it → the next word shows after it -->
-    <div class="target" :class="fight.you.wait && `target--${fight.you.wait}`">
+    <div v-else class="target" :class="fight.you.wait && `target--${fight.you.wait}`">
       <p v-if="fight.you.wait" class="target__wait" :class="`target__wait--${fight.you.wait}`" role="status">
         {{ fight.you.wait === "ultimate" ? $t("Ultimate! The next word comes after it.") : $t("Stunned! Wait a moment...") }}
       </p>
@@ -633,7 +655,7 @@ const opponentTypingLabel = computed(() =>
       </p>
     </div>
 
-    <FightKeyboard class="arena__keyboard" @key="type" />
+    <FightKeyboard class="arena__keyboard" :space="paragraph" @key="type" />
   </section>
 </template>
 
@@ -1269,6 +1291,11 @@ const opponentTypingLabel = computed(() =>
 
   &--ultimate > :not(.target__wait) {
     visibility: hidden;
+  }
+
+  &--paragraph {
+    justify-items: stretch;
+    padding-block: 12px 10px;
   }
 }
 

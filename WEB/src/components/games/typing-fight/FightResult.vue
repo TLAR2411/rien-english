@@ -9,6 +9,7 @@ import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
  * saved = the result came from the server (T80: worked out by Laravel, counts for the streak);
  * false = the result could not be sent (it shows what the browser saw, with a note).
  * guest = a visitor without login (T83): nothing is saved, so they are asked to sign up.
+ * result.kind "paragraph" (T86): the texts speak of the paragraph.
  * opponentName = a fight with a friend (T82): the texts name the friend; "Fight again" asks for a
  * rematch in the same room (only while the friend is still there), the second link leaves the room.
  */
@@ -45,6 +46,11 @@ const how = computed(() => {
     return r.result === "win"
       ? t("Time is up. You had {n} more health.", { n: r.gap })
       : t("Time is up. {name} had {n} more health.", { name, n: r.gap });
+  }
+  // Paragraph mode (T86): only the whole paragraph wins
+  if (r.kind === "paragraph") {
+    if (r.result === "win") return t("You typed the whole paragraph in {time}. Knock-out!", { time: minutes.value });
+    return r.knock_out ? t("Too many wrong letters. The computer won by knock-out.") : t("Time is up. Finish the whole paragraph to win.");
   }
   if (r.result === "draw") return t("Time is up. You both have the same health.");
   if (r.knock_out) return r.result === "win" ? t("Knock-out in {time}", { time: minutes.value }) : t("The computer won by knock-out in {time}", { time: minutes.value });

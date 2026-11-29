@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Learning;
 
+use App\Services\Learning\TypingFightParagraphReplay;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -9,6 +11,8 @@ use Illuminate\Validation\Rule;
  * Admin → Game topics (T84): a topic with its words.
  * words = [{ word, meaning_km, meaning_en? }] — each word: letters a–z only, 2–12 letters
  * (the game keyboard), once per topic, with its Khmer meaning.
+ * paragraphs = ["My family has a dog. …"] (T86, optional, for Paragraph mode) — English letters,
+ * spaces and simple punctuation (no numbers), 40–400 letters to type, at most 20.
  */
 class GameTopicRequest extends FormRequest
 {
@@ -28,9 +32,18 @@ class GameTopicRequest extends FormRequest
             ->values()
             ->all();
 
+        // One space between words; empty paragraphs are dropped
+        $paragraphs = collect($this->input('paragraphs', []))
+            ->filter(fn ($p) => is_string($p))
+            ->map(fn (string $p) => trim(preg_replace('/\s+/u', ' ', $p)))
+            ->filter()
+            ->values()
+            ->all();
+
         $this->merge([
             'name_en' => trim((string) $this->name_en),
             'words' => $words,
+            'paragraphs' => $paragraphs,
             'is_active' => $this->boolean('is_active', true),
         ]);
     }
@@ -46,7 +59,22 @@ class GameTopicRequest extends FormRequest
             'words.*.word' => ['required', 'string', 'regex:/^[a-z]{2,12}$/', 'distinct'],
             'words.*.meaning_km' => ['required', 'string', 'max:100'],
             'words.*.meaning_en' => ['nullable', 'string', 'max:100'],
+            'paragraphs' => ['array', 'max:'.config('learning.typing_fight.max_paragraphs')],
+            'paragraphs.*' => ['string', 'max:600', 'regex:'.config('learning.typing_fight.paragraph_pattern'), 'distinct', $this->paragraphLength(...)],
         ];
+    }
+
+    /** Not too short or long to type (letters and spaces, without punctuation). */
+    private function paragraphLength(string $attribute, mixed $value, Closure $fail): void
+    {
+        $min = (int) config('learning.typing_fight.paragraph_letters_min');
+        $max = (int) config('learning.typing_fight.paragraph_letters_max');
+        $length = strlen(TypingFightParagraphReplay::typedText((string) $value));
+        $number = (int) substr($attribute, strlen('paragraphs.')) + 1;
+
+        if ($length < $min || $length > $max) {
+            $fail("Paragraph {$number} is too ".($length < $min ? 'short' : 'long')." ({$length} letters). Write {$min} to {$max} letters.");
+        }
     }
 
     public function messages(): array
@@ -56,17 +84,26 @@ class GameTopicRequest extends FormRequest
             'words.*.word.regex' => 'Word ":input": use letters a–z only, 2 to 12 letters (no spaces).',
             'words.*.word.distinct' => 'Word ":input" is in the list twice.',
             'words.*.meaning_km.required' => 'Every word needs its Khmer meaning.',
+            'paragraphs.max' => 'A topic can have at most :max paragraphs.',
+            'paragraphs.*.regex' => 'Paragraphs: use English letters and . , ! ? \' " : ; - only. Write numbers as words ("ten", not "10").',
+            'paragraphs.*.distinct' => 'A paragraph is in the list twice.',
         ];
     }
 
-    /** The topic's own fields (the words are saved apart). */
+    /** The topic's own fields (the words and paragraphs are saved apart). */
     public function topic(): array
     {
-        return collect($this->validated())->except('words')->all() + ['icon' => $this->validated('icon') ?: 'tabler-category'];
+        return collect($this->validated())->except(['words', 'paragraphs'])->all() + ['icon' => $this->validated('icon') ?: 'tabler-category'];
     }
 
     public function words(): array
     {
         return $this->validated('words');
+    }
+
+    /** @return array<int, string> */
+    public function paragraphs(): array
+    {
+        return $this->validated('paragraphs') ?? [];
     }
 }

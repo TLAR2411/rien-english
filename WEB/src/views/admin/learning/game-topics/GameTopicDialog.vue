@@ -1,12 +1,14 @@
 <script setup>
 import AppDialog from "@/components/AppDialog.vue";
 import { requiredValidator } from "@/@core/utils/validators";
-import { GAME_TOPIC_ICONS, parseTopicWords, topicWordsToText } from "@/constants/games";
+import { typedText } from "@/composables/games/useParagraphFight";
+import { GAME_TOPIC_ICONS, PARAGRAPH_RULES, paragraphsToText, parseParagraphs, parseTopicWords, topicWordsToText } from "@/constants/games";
 
 /**
  * Add / edit a Typing Fight topic (T84): names, icon, on/off, and its words —
  * one per line "apple = ផ្លែប៉ោម" (paste many at once). The list saves it (emits "save").
  * The server checks every word again (a–z only, 2–12 letters, once, with a meaning).
+ * Paragraphs (T86, optional, for Paragraph mode): an empty line between them.
  */
 const props = defineProps({
   isDialogVisible: { type: Boolean, required: true },
@@ -21,15 +23,15 @@ const { t } = useI18n();
 const MIN_WORDS = 5;
 const WORD_PATTERN = /^[a-z]{2,12}$/;
 
-const emptyForm = () => ({ name_en: "", name_km: "", icon: "tabler-category", is_active: true, wordsText: "" });
+const emptyForm = () => ({ name_en: "", name_km: "", icon: "tabler-category", is_active: true, wordsText: "", paragraphsText: "" });
 const form = ref(emptyForm());
 const isEdit = computed(() => !!form.value.id);
 
 watch(
   () => [props.isDialogVisible, props.topic],
   () => {
-    const { words, ...topic } = props.topic ?? {};
-    form.value = { ...emptyForm(), ...topic, wordsText: topicWordsToText(words) };
+    const { words, paragraphs, ...topic } = props.topic ?? {};
+    form.value = { ...emptyForm(), ...topic, wordsText: topicWordsToText(words), paragraphsText: paragraphsToText(paragraphs) };
   },
   { immediate: true },
 );
@@ -49,11 +51,27 @@ const wordsRule = () => {
   return true;
 };
 
+const paragraphs = computed(() => parseParagraphs(form.value.paragraphsText));
+
+const paragraphsRule = () => {
+  const { max, lettersMin, lettersMax, pattern } = PARAGRAPH_RULES;
+  if (paragraphs.value.length > max) return t("A topic can have at most {n} paragraphs.", { n: max });
+  for (const [i, text] of paragraphs.value.entries()) {
+    if (!pattern.test(text)) return t("Paragraph {n}: use English letters and . , ! ? ' only. Write numbers as words.", { n: i + 1 });
+    const length = typedText(text).length;
+    if (length < lettersMin || length > lettersMax) {
+      return t("Paragraph {n} has {length} letters. Write {min} to {max} letters.", { n: i + 1, length, min: lettersMin, max: lettersMax });
+    }
+  }
+  if (new Set(paragraphs.value).size !== paragraphs.value.length) return t("A paragraph is in the list twice.");
+  return true;
+};
+
 const onSubmit = async (validation) => {
   const { valid } = (await validation) || { valid: true };
   if (!valid) return;
-  const { wordsText, ...topic } = form.value;
-  emit("save", { ...topic, words: parsed.value.words });
+  const { wordsText, paragraphsText, ...topic } = form.value;
+  emit("save", { ...topic, words: parsed.value.words, paragraphs: paragraphs.value });
 };
 </script>
 
@@ -106,6 +124,20 @@ const onSubmit = async (validation) => {
           class="topic-words"
           :rules="[wordsRule]"
           :hint="$t('One word per line: the English word, then =, then the Khmer meaning. Paste many at once.')"
+          persistent-hint
+        />
+      </VCol>
+      <VCol cols="12">
+        <AppTextarea
+          v-model="form.paragraphsText"
+          :label="$t('Paragraphs ({n})', { n: paragraphs.length })"
+          :placeholder="'My family has a big dog. It runs in the garden every morning.\n\nMango is sweet and yellow. I buy it at the market.'"
+          rows="6"
+          auto-grow
+          max-rows="14"
+          class="topic-words"
+          :rules="[paragraphsRule]"
+          :hint="$t('Optional, for Paragraph mode. Leave an empty line between paragraphs. Short and simple: 40 to 400 letters.')"
           persistent-hint
         />
       </VCol>
