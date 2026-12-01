@@ -105,6 +105,10 @@ const submitQuiz = async () => {
 const partDone = ref(false);
 watch(() => [step.value, part.value?.key], () => (partDone.value = false));
 
+// ---- Done: celebrate only when the student just finished here (not an old result opened later) ----
+const celebrate = ref(false);
+watch(step, (now, before) => (celebrate.value = now === "done" && before === "practice"));
+
 // ---- Done: the quiz result ----
 const result = ref(null);
 watch(
@@ -245,6 +249,7 @@ const finishLesson = async () => {
         :result="result"
         :activity="doneActivity"
         :retry-to="needsRetry ? null : stepTo('practice', { part: 'quiz' })"
+        :celebrate="celebrate"
       >
         <p v-if="lesson.completed_at" class="lesson-completed">
           <VIcon icon="tabler-circle-check-filled" size="20" />

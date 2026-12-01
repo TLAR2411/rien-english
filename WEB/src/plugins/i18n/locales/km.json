@@ -3077,5 +3077,8 @@
   "Not checked": "មិនទាន់ពិនិត្យ",
   "Lessons & quizzes": "មេរៀន និងតេស្ត",
   "Quiz: check each answer": "តេស្ត៖ ពិនិត្យចម្លើយនីមួយៗភ្លាម",
-  "On: students see right or wrong after each answer. Off: only at the end": "បើក៖ សិស្សឃើញត្រូវ ឬខុស ក្រោយចម្លើយនីមួយៗ។ បិទ៖ ឃើញតែនៅចុងបញ្ចប់"
+  "On: students see right or wrong after each answer. Off: only at the end": "បើក៖ សិស្សឃើញត្រូវ ឬខុស ក្រោយចម្លើយនីមួយៗ។ បិទ៖ ឃើញតែនៅចុងបញ្ចប់",
+  "Sounds": "សំឡេង",
+  "Sounds in lessons": "សំឡេងក្នុងមេរៀន",
+  "A short sound for right and wrong answers, and when you finish a lesson.": "សំឡេងខ្លីៗ ពេលឆ្លើយត្រូវ ឬខុស និងពេលរៀនចប់មេរៀន។"
 }

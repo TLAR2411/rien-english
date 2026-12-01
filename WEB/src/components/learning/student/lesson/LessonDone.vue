@@ -1,4 +1,5 @@
 <script setup>
+import { useLearningSounds } from "@/composables/useLearningSounds";
 import { quizResultRoute } from "@/utils/studentRoutes";
 
 /**
@@ -6,22 +7,45 @@ import { quizResultRoute } from "@/utils/studentRoutes";
  * and whether it passed; writing and the matching game say what happened.
  * `result` = the API's quiz result (or null). `retryTo` opens the quiz again.
  * The main button goes in the `actions` slot (the page decides where to go next).
+ * `celebrate` (T90): the student just finished — a passed lesson gets a short happy sound,
+ * the check mark pops with a few sparks and the stars appear one by one ("reduce motion": no movement).
  */
 const props = defineProps({
   lesson: { type: Object, required: true },
   result: { type: Object, default: null },
   activity: { type: String, default: null }, // quiz | write | match | null
   retryTo: { type: [String, Object], default: null },
+  celebrate: { type: Boolean, default: false },
 });
 
 const rightCount = computed(() => props.result?.questions?.filter((question) => question.is_correct).length ?? 0);
 const passed = computed(() => !props.result || props.result.passed);
+
+// Celebrate once, when the result is known (a quiz result loads after the page opens)
+const SPARK_COLORS = ["var(--rien-blue)", "var(--rien-amber)", "var(--rien-green)", "var(--rien-orange)"];
+const sparks = Array.from({ length: 12 }, (_, i) => ({ angle: `${i * 30}deg`, color: SPARK_COLORS[i % 4] }));
+const { play } = useLearningSounds();
+const isCelebrating = ref(false);
+watch(
+  () => props.celebrate && passed.value && (props.activity !== "quiz" || Boolean(props.result)),
+  (go) => {
+    if (!go || isCelebrating.value) return;
+    isCelebrating.value = true;
+    play("done");
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
-  <section class="done" aria-live="polite">
-    <span class="done__mark" :class="{ 'done__mark--again': !passed }" aria-hidden="true">
-      <VIcon :icon="passed ? 'tabler-check' : 'tabler-refresh'" size="44" />
+  <section class="done" :class="{ 'done--celebrate': isCelebrating }" aria-live="polite">
+    <span class="done__mark-wrap" aria-hidden="true">
+      <template v-if="isCelebrating">
+        <i v-for="(spark, i) in sparks" :key="i" class="done__spark" :style="{ '--angle': spark.angle, '--color': spark.color }" />
+      </template>
+      <span class="done__mark" :class="{ 'done__mark--again': !passed }">
+        <VIcon :icon="passed ? 'tabler-check' : 'tabler-refresh'" size="44" />
+      </span>
     </span>
 
     <div>
@@ -47,6 +71,7 @@ const passed = computed(() => !props.result || props.result.passed);
               :key="n"
               :icon="n <= result.stars ? 'tabler-star-filled' : 'tabler-star'"
               :class="n <= result.stars ? 'done__star--on' : 'done__star'"
+              :style="{ '--i': n }"
               size="22"
             />
           </span>
@@ -97,6 +122,80 @@ const passed = computed(() => !props.result || props.result.passed);
 
   &--again {
     background: var(--rien-amber);
+  }
+}
+
+// ---- Celebration (T90): small and calm — a pop, a few sparks, stars one by one ----
+.done__mark-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.done__spark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: var(--color);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.done--celebrate {
+  .done__mark {
+    animation: done-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .done__spark {
+    animation: done-spark 0.9s ease-out 0.15s both;
+  }
+
+  .done__star--on {
+    animation: done-star 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(0.3s + var(--i) * 0.15s);
+  }
+}
+
+@keyframes done-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes done-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-30px) scale(0.6);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-80px) scale(1);
+  }
+}
+
+@keyframes done-star {
+  from {
+    transform: scale(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done--celebrate .done__mark,
+  .done--celebrate .done__star--on {
+    animation: none;
+  }
+
+  .done__spark {
+    display: none;
   }
 }
 

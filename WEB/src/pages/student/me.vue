@@ -1,4 +1,5 @@
 <script setup>
+import { useLearningSounds } from "@/composables/useLearningSounds";
 import { useTelegramConnect } from "@/composables/useTelegramConnect";
 import { useAuthStore } from "@/stores/authStore";
 import { useStudentLevelStore } from "@/stores/studentLevelStore";
@@ -7,7 +8,7 @@ import { myWordsRoute, placementRoute, typingFightRoute } from "@/utils/studentR
 
 /**
  * "Me" tab: who I am, my level (change it here), placement test, My words,
- * reminders on Telegram, website language, privacy policy and log out.
+ * reminders on Telegram, website language, sounds on / off (this device), privacy policy and log out.
  */
 definePage({
   meta: {
@@ -50,6 +51,13 @@ const LANGUAGES = [
 const setLanguage = (value) => {
   locale.value = value;
   auth.saveLocale(value);
+};
+
+// Sounds (T90): one switch for right / wrong / lesson done; turning it on plays a sample
+const sounds = useLearningSounds();
+const setSounds = (on) => {
+  sounds.isOn.value = on;
+  sounds.play("right");
 };
 
 const isLoggingOut = ref(false);
@@ -224,6 +232,27 @@ const logout = async () => {
           {{ item.label }}
         </button>
       </div>
+    </section>
+
+    <!-- Sounds (kept on this device) -->
+    <section class="me__group" aria-labelledby="me-sounds">
+      <h2 id="me-sounds" class="me__label">{{ $t("Sounds") }}</h2>
+      <label class="me__row me__row--static">
+        <span class="me__row-text">
+          <span class="me__row-title">{{ $t("Sounds in lessons") }}</span>
+          <span class="me__row-sub">{{ $t("A short sound for right and wrong answers, and when you finish a lesson.") }}</span>
+        </span>
+        <VSwitch
+          :model-value="sounds.isOn.value"
+          color="primary"
+          inset
+          hide-details
+          density="compact"
+          :aria-label="$t('Sounds in lessons')"
+          class="flex-grow-0"
+          @update:model-value="setSounds"
+        />
+      </label>
     </section>
 
     <!-- Account -->
