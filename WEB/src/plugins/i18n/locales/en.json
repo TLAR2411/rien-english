@@ -3054,5 +3054,14 @@
   "A question is in the list twice.": "A question is in the list twice.",
   "Optional, for Question mode. One per line: the question, then =, then the right answer first and two wrong ones, with | between them. Students need at least 5.": "Optional, for Question mode. One per line: the question, then =, then the right answer first and two wrong ones, with | between them. Students need at least 5.",
   "Question time (seconds)": "Question time (seconds)",
-  "Seconds to answer one question in Question mode (5 to 60)": "Seconds to answer one question in Question mode (5 to 60)"
+  "Seconds to answer one question in Question mode (5 to 60)": "Seconds to answer one question in Question mode (5 to 60)",
+  "Correct!": "Correct!",
+  "Not quite": "Not quite",
+  "Skip": "Skip",
+  "See my score": "See my score",
+  "Wrong": "Wrong",
+  "Not checked": "Not checked",
+  "Lessons & quizzes": "Lessons & quizzes",
+  "Quiz: check each answer": "Quiz: check each answer",
+  "On: students see right or wrong after each answer. Off: only at the end": "On: students see right or wrong after each answer. Off: only at the end"
 }

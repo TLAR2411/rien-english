@@ -1,5 +1,6 @@
 <script setup>
 import ChoiceQuestion from "@/components/learning/student/questions/ChoiceQuestion.vue";
+import QuizCheckFeedback from "@/components/learning/student/questions/QuizCheckFeedback.vue";
 import WordOrderQuestion from "@/components/learning/student/questions/WordOrderQuestion.vue";
 
 /**
@@ -14,9 +15,18 @@ const props = defineProps({
   question: { type: Object, required: true },
   modelValue: { type: [Number, String, Array], default: null },
   disabled: { type: Boolean, default: false },
+  // After "Check" (T89): the API's result for this question — the answer is locked and marked
+  result: { type: Object, default: null },
 });
 
-const emit = defineEmits(["update:modelValue"]);
+// "enter": the student pressed Enter in a typed answer (the quiz may check it)
+const emit = defineEmits(["update:modelValue", "enter"]);
+
+// A checked answer cannot change
+const locked = computed(() => props.disabled || Boolean(props.result));
+const typedMark = computed(() =>
+  props.result ? (props.result.is_correct ? "quiz-question__gap--right" : "quiz-question__gap--wrong") : null,
+);
 
 const answer = computed({
   get: () => props.modelValue,
@@ -70,11 +80,14 @@ const layout = computed(
         <input
           v-model="answer"
           class="quiz-question__gap quiz-question__gap--input"
+          :class="typedMark"
           :aria-label="$t('Your answer')"
-          :disabled="disabled"
+          :disabled="locked"
+          enterkeyhint="done"
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
+          @keydown.enter.prevent="emit('enter')"
         />
         {{ blank[1] }}
       </p>
@@ -87,7 +100,7 @@ const layout = computed(
         {{ blank[0] }}
         <span
           class="quiz-question__gap"
-          :class="{ 'quiz-question__gap--filled': pickedText }"
+          :class="[{ 'quiz-question__gap--filled': pickedText }, typedMark]"
           >{{ pickedText }}</span
         >
         {{ blank[1] }}
@@ -103,8 +116,10 @@ const layout = computed(
       v-if="type === 'fill_blank' && !blank"
       v-model="answer"
       :placeholder="$t('Your answer')"
-      :disabled="disabled"
+      :disabled="locked"
       autocomplete="off"
+      enterkeyhint="done"
+      @keydown.enter.prevent="emit('enter')"
     />
     <ChoiceQuestion
       v-else-if="question.options"
@@ -112,13 +127,16 @@ const layout = computed(
       :question="question"
       :layout="layout"
       :disabled="disabled"
+      :result="result"
     />
     <WordOrderQuestion
       v-else-if="question.words"
       v-model="answer"
       :question="question"
-      :disabled="disabled"
+      :disabled="locked"
     />
+
+    <QuizCheckFeedback v-if="result" :key="question.id" :result="result" />
   </div>
 </template>
 
@@ -173,6 +191,19 @@ $primary: rgb(var(--v-theme-primary));
     border-block-end-style: solid;
     background: rgba(var(--v-theme-primary), 0.1);
   }
+}
+
+// After a check (T89): the answer in the sentence turns green or red
+.quiz-question__gap--right {
+  border-block-end: 2px solid var(--rien-green, #16a34a);
+  background: var(--rien-green-soft, #f0fdf4);
+  color: var(--rien-green-text, #15803d);
+}
+
+.quiz-question__gap--wrong {
+  border-block-end: 2px solid var(--rien-red, #dc2626);
+  background: var(--rien-red-soft, #fef2f2);
+  color: var(--rien-red-text, #b91c1c);
 }
 
 // Desktop: the sentence sits in a soft box (like the lesson page)

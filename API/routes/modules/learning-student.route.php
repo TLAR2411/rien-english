@@ -48,6 +48,9 @@ Route::get('lessons/{lesson:slug}/next', [LessonProgressController::class, 'next
 Route::get('lessons/{lesson:slug}/quiz', [QuizController::class, 'show']);
 Route::post('quizzes/{quiz}/submit', [QuizController::class, 'submit'])
     ->middleware('throttle:'.config('learning.quiz.submit_per_minute').',1,quiz-submit');
+// T89: check one answer right away (the first check of a question is locked and scored at submit)
+Route::post('quizzes/{quiz}/check', [QuizController::class, 'check'])
+    ->middleware('throttle:'.config('learning.quiz.check_per_minute').',1,quiz-check');
 
 // Practice my mistakes: quiz questions the student got wrong, checked on the server
 Route::get('mistakes', [MistakeController::class, 'show']);

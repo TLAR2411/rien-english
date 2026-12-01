@@ -86,7 +86,7 @@ const afterPart = (from) =>
 
 // ---- Practice: quiz ----
 const lessonQuiz = useLessonQuiz(slug);
-const { quiz, notFound: quizMissing, answers, startedAt, isSubmitting } = lessonQuiz;
+const { quiz, notFound: quizMissing, answers, startedAt, isSubmitting, checkEach, checks, checkingId } = lessonQuiz;
 // A listening lesson keeps its audio on the quiz screen
 const hasQuizAudio = computed(() => lesson.value?.skill === "listening" && Boolean(lesson.value?.audio_url));
 watch(
@@ -197,8 +197,12 @@ const finishLesson = async () => {
             :quiz="quiz"
             :started-at="startedAt"
             :submitting="isSubmitting"
+            :check-each="checkEach"
+            :checks="checks"
+            :checking-id="checkingId"
             reportable
             @submit="submitQuiz"
+            @check="lessonQuiz.check"
           >
             <!-- Listening lesson: listen and answer at the same time -->
             <template v-if="hasQuizAudio" #top>

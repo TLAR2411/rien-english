@@ -30,6 +30,10 @@ return [
         'one_star' => 50,
         // Quiz submits allowed per minute for one student (stops answer-guessing scripts)
         'submit_per_minute' => (int) env('QUIZ_SUBMIT_PER_MINUTE', 10),
+        // T89: check each answer right away (Admin → Settings can change it; this is the default)
+        'check_each_answer' => true,
+        // Answer checks allowed per minute for one student
+        'check_per_minute' => (int) env('QUIZ_CHECK_PER_MINUTE', 60),
     ],
 
     'mistakes' => [

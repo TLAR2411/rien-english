@@ -3068,5 +3068,14 @@
   "A question is in the list twice.": "សំណួរមួយមានពីរដងក្នុងបញ្ជី។",
   "Optional, for Question mode. One per line: the question, then =, then the right answer first and two wrong ones, with | between them. Students need at least 5.": "មិនចាំបាច់ សម្រាប់របៀបសំណួរ។ មួយបន្ទាត់មួយ៖ សំណួរ បន្ទាប់មក = បន្ទាប់មកចម្លើយត្រូវមុន និងចម្លើយខុសពីរ ដោយមាន | នៅចន្លោះ។ សិស្សត្រូវការយ៉ាងតិច 5។",
   "Question time (seconds)": "ពេលឆ្លើយសំណួរ (វិនាទី)",
-  "Seconds to answer one question in Question mode (5 to 60)": "វិនាទីសម្រាប់ឆ្លើយសំណួរមួយ ក្នុងរបៀបសំណួរ (5 ដល់ 60)"
+  "Seconds to answer one question in Question mode (5 to 60)": "វិនាទីសម្រាប់ឆ្លើយសំណួរមួយ ក្នុងរបៀបសំណួរ (5 ដល់ 60)",
+  "Correct!": "ត្រឹមត្រូវ!",
+  "Not quite": "មិនទាន់ត្រូវទេ",
+  "Skip": "រំលង",
+  "See my score": "មើលពិន្ទុរបស់ខ្ញុំ",
+  "Wrong": "ខុស",
+  "Not checked": "មិនទាន់ពិនិត្យ",
+  "Lessons & quizzes": "មេរៀន និងតេស្ត",
+  "Quiz: check each answer": "តេស្ត៖ ពិនិត្យចម្លើយនីមួយៗភ្លាម",
+  "On: students see right or wrong after each answer. Off: only at the end": "បើក៖ សិស្សឃើញត្រូវ ឬខុស ក្រោយចម្លើយនីមួយៗ។ បិទ៖ ឃើញតែនៅចុងបញ្ចប់"
 }

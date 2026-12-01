@@ -59,6 +59,10 @@ export const getStudentQuiz = async (slug) =>
 /** Send the answers ({ answers: [{ question_id, answer }], started_at }) → the graded result */
 export const submitQuiz = async (quizId, payload) => (await api.post(`student/quizzes/${quizId}/submit`, payload)).data.data;
 
+/** Check one answer now ({ question_id, answer }) → that question with its result (T89; the first check is kept) */
+export const checkQuizAnswer = async (quizId, payload) =>
+  (await api.post(`student/quizzes/${quizId}/check`, payload)).data.data;
+
 /** Practice my mistakes → { count, questions } (the next round, no answers; each question has its lesson) */
 export const getMistakes = async () => (await api.get("student/mistakes")).data.data;
 

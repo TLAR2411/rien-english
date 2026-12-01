@@ -55,8 +55,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 13 | Learn more, come back daily | T69–T73 | 5/5 |
 | 14 | Website extras | T74–T77 | 4/4 |
 | 15 | Typing Fight game | T78–T88 | 10/11 |
+| 16 | More fun, easier to find (UX review) | T89–T96 | 1/8 |
 
-**Current task:** T88 — Question mode with a friend (owner asked 2026-12-01). T87 (Question mode vs the computer) is done. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
+**Current task:** T90 — Sounds and a small celebration (Phase 16, owner asked 2026-12-01 to do this before T88). T88 — Question mode with a friend waits. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -436,6 +437,27 @@ Added 2026-11-25 by owner: a typing game with two cartoon boxers. Type a word ri
 - [ ] **T88 — Question mode with a friend** both players get the same question at the same time; a right answer punches the friend, a wrong answer (or time up) and the friend punches you; the next question comes when both have answered or the time is up. Laravel checks every answer and keeps both HP (like T82).
   - ✅ Done when: two students in two browsers see the same questions and HP, and the winner is saved; Feature tests.
 
+## Phase 16 — More fun, easier to find (UX review)
+
+Added 2026-12-01 by owner, after a UX review: make learning more fun and make good features easier to find. Done before T88 (owner asked). One task at a time, in this order.
+
+- [x] **T89 — Check each quiz answer right away** lesson quizzes get a **Check** button under each question. Laravel checks the answer (new `POST student/quizzes/{quiz}/check`) and the student sees ✓ / ✗, the right answer and the explanation at once. **The first checked answer counts**: it is kept on the server (table `quiz_answer_checks`) and used at submit, so a student cannot see the right answer and then change theirs; after submit the checks are cleared. Opening the quiz again shows the checked answers and starts at the first question not checked yet (a reload does not reset them). The last question → "See my score". Placement test and old results do not change. **Admin → Settings → "Quiz: check each answer"** (on by default); off = the old way (all answers at the end).
+  - ✅ Done when: a right / wrong answer shows at once; a checked answer cannot be changed and is the one scored; the right answer is never sent before the check; setting off = old way; Feature tests.
+- [ ] **T90 — Sounds and a small celebration** a soft sound for a right answer, a low one for a wrong answer, and a short calm animation + sound when a lesson is done (made in code, like Typing Fight — no big files). Sound on / off in Me (kept on this device). No sound when "reduce motion" or sound off.
+  - ✅ Done when: sounds play in the quiz and on Lesson done; the switch in Me turns them off; build passes.
+- [ ] **T91 — Practice tab** a 5th tab **Practice** (phone bottom bar + computer top bar): Review words, Practice my mistakes, My words, Typing Fight, with a count when something is waiting. Me keeps settings only.
+  - ✅ Done when: every practice feature is one tap from the tab bar on a 375 px phone; Feature test for the counts.
+- [ ] **T92 — Search and skill filter in Learn** the student Learn page gets a search box and skill chips (All, Grammar, Reading, Listening, Writing, Vocabulary). Searching shows matching lessons of every level, with ✓ Done.
+  - ✅ Done when: a student finds a lesson by title or skill; published lessons only; Feature tests.
+- [ ] **T93 — Khmer headline on the home page** when the website language is Khmer, the big headline is Khmer and the English line is small under it (and the other way in English).
+  - ✅ Done when: switching language swaps the big and small headline; build passes.
+- [ ] **T94 — Share to Telegram / Facebook** Share buttons on a lesson, a quiz score and a certificate (phone share sheet when it exists, else Telegram / Facebook / copy link). Shared lesson links show the lesson title, summary and a picture (Laravel gives these to Facebook / Telegram).
+  - ✅ Done when: a shared lesson link shows its own title in Telegram / Facebook; Feature test for the preview.
+- [ ] **T95 — Weekly top students** a small "This week" ranking: lessons and quizzes done this week, top 10, resets every Monday (Cambodia time). First name only; a student can hide themselves in Me. Admin → Settings: on / off.
+  - ✅ Done when: points count only this week; hidden students are not shown; turned off = not shown; Feature tests.
+- [ ] **T96 — Dark mode (owner decides first)** a dark look for night study. Needs new dark colors added to Appendix C first — ask the owner before starting.
+  - ✅ Done when: the owner approves the dark colors and every student page is readable in dark mode.
+
 ---
 
 ## Appendix A — Grammar Lesson Template
@@ -680,3 +702,5 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-12-01 — T86 — fix (owner asked: capitals and symbols must be typed too): Paragraph mode is typed exactly — capital letters count ("f" for "F" = a hit), punctuation . , ! ? ' " : ; - must be typed; phone keyboard gets Shift + a punctuation row; server replay and key check updated; ring shorter in Paragraph mode so the keyboard fits a 375×812 phone — tests: pass
 - 2026-12-01 — T79 / T86 — fix (owner asked: the fight must fit small phones too): on phones the fight fills the screen below the header and the ring takes the height that is left (110–216 px), the keyboard sits at the bottom; short screens get slightly lower keys, less space, a smaller paragraph (2 lines under 660 px tall); the words counter shows the total from the start. Checked in Words and Paragraph mode at 360×640, 375×667, 375×812, 430×932: everything fits — tests: pass
 - 2026-12-01 — T87 — Question mode (owner asked): third kind on the choose screen; a question of the topic with 3 answers, type one (only keys that fit an answer are taken, Backspace to change, a whole answer is sent); Laravel checks each answer (`TypingFightQuestions`, new `answer` endpoints; visitors get the right answers sealed/encrypted) — right = −20 HP for the computer, wrong or time up = −15/−20/−25 HP for you and the right answer shows; 10 questions, K.O. or more HP wins; result lists missed questions; Admin → Game topics Questions box + column, 50 starter questions; Admin → Settings Question time (default 15 s); checked in a 375×812 phone browser — tests: pass (459), build: pass
+- 2026-12-01 — Phase 16 added (owner asked after a UX review): T89–T96 — more fun (instant quiz feedback, sounds, weekly top students), easier to find (Practice tab, search in Learn, Khmer headline, share buttons), dark mode last (owner decides first). Done before T88.
+- 2026-12-01 — T89 — Check each quiz answer right away: lesson quizzes get Skip → Check → Next (last: See my score); Laravel checks one answer (`POST student/quizzes/{quiz}/check`, `QuizChecks`, table `quiz_answer_checks`); the first check is locked and scored at submit, then cleared; right option green, wrong pick red, right answer + explanation (Khmer in Khmer mode) at once; progress bar and question numbers green / red; a reload keeps the checks and opens the first question not checked; Enter checks a typed answer; Admin → Settings → Lessons & quizzes → "Quiz: check each answer" (on; off = old way). Placement test and Practice my mistakes not changed. Checked in a 375×812 phone browser (all 5 question types, reload, score) and on a computer — tests: pass (470), build: pass

@@ -29,6 +29,7 @@ const KNOWN = {
   telegram_bot_token: { group: "telegram", label: "Telegram Bot Token", icon: "tabler-robot", hint: "From @BotFather" },
   default_login_alert_telegram: { group: "telegram", label: "Login Alert Chat ID", icon: "tabler-bell", hint: "Group that receives login alerts" },
   default_request_user_group_id: { group: "telegram", label: "User Request Group ID", icon: "tabler-users", hint: "Group that receives new user requests" },
+  quiz_check_each_answer: { group: "learning", label: "Quiz: check each answer", icon: "tabler-checks", hint: "On: students see right or wrong after each answer. Off: only at the end" },
   typing_fight_enabled: { group: "games", label: "Typing Fight game on", icon: "tabler-keyboard", hint: "Off: students do not see the game" },
   typing_fight_round_seconds: { group: "games", label: "Round time (seconds)", icon: "tabler-clock", hint: "30 to 300 seconds" },
   typing_fight_cpu_easy_wpm: { group: "games", label: "Computer speed: Easy", icon: "tabler-gauge", hint: "Words a minute" },
@@ -42,6 +43,7 @@ const GROUPS = [
   { key: "company", title: "Company", icon: "tabler-building" },
   { key: "users", title: "Users", icon: "tabler-users" },
   { key: "telegram", title: "Telegram", icon: "tabler-brand-telegram" },
+  { key: "learning", title: "Lessons & quizzes", icon: "tabler-school" },
   { key: "games", title: "Typing Fight game", icon: "tabler-keyboard" },
   { key: "other", title: "Other", icon: "tabler-adjustments" },
 ];

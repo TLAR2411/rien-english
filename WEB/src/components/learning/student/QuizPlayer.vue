@@ -18,6 +18,10 @@ import { isAnswered } from "@/utils/quiz";
  * `reportable`: a flag button to report a mistake in the current question (lesson quizzes only).
  * Slot `top`: shown above the questions and kept while the student moves between them
  * (the lesson page puts the audio of a listening lesson there).
+ *
+ * Check each answer (T89, `checkEach`): the main button is Skip → Check → Next (last: See my score).
+ * "check" is emitted with the question id; the page asks the API and passes the results back in
+ * `checks` ({ [questionId]: result }). A checked question is locked and shows ✓ / ✗ at once.
  */
 const props = defineProps({
   quiz: { type: Object, required: true },
@@ -25,12 +29,18 @@ const props = defineProps({
   closeTo: { type: [String, Object], default: null },
   submitting: { type: Boolean, default: false },
   reportable: { type: Boolean, default: false },
+  checkEach: { type: Boolean, default: false },
+  checks: { type: Object, default: () => ({}) },
+  checkingId: { type: Number, default: null },
 });
 
 const answers = defineModel("answers", { type: Object, default: () => ({}) });
-const emit = defineEmits(["submit"]);
+const emit = defineEmits(["submit", "check"]);
+const { t } = useI18n();
 
-const index = ref(0);
+// Coming back to a quiz with checked answers: start at the first question not checked yet
+const firstOpen = props.checkEach ? props.quiz.questions.findIndex((q) => !props.checks[q.id]) : 0;
+const index = ref(Math.max(firstOpen, 0));
 const questions = computed(() => props.quiz.questions);
 const total = computed(() => questions.value.length);
 const question = computed(() => questions.value[index.value]);
@@ -39,6 +49,11 @@ const isLast = computed(() => index.value === total.value - 1);
 const answered = (q) => isAnswered(answers.value[q.id]);
 const answeredCount = computed(() => questions.value.filter(answered).length);
 const unanswered = computed(() => total.value - answeredCount.value);
+
+// Check each answer: the result of a question (null = not checked yet)
+const resultOf = (q) => (props.checkEach ? props.checks[q.id] ?? null : null);
+const result = computed(() => resultOf(question.value));
+const allChecked = computed(() => questions.value.every((q) => resultOf(q)));
 
 const skill = computed(() =>
   SKILLS.find((item) => item.value === props.quiz.lesson?.skill),
@@ -83,6 +98,53 @@ const askSubmit = () => {
 const confirmSubmit = () => {
   isConfirmOpen.value = false;
   emit("submit");
+};
+// Every answer already checked: nothing can change, so no need to ask
+const finish = () => (allChecked.value ? emit("submit") : askSubmit());
+
+const check = () => emit("check", question.value.id);
+
+/** The one main button (phone bar and desktop pager): what it says and does now. */
+const mainAction = computed(() => {
+  const next = { label: t("Next"), icon: "tabler-arrow-right", run: () => go(index.value + 1) };
+
+  if (!props.checkEach) {
+    return isLast.value
+      ? { label: t("Submit"), icon: "tabler-send", run: askSubmit, loading: props.submitting }
+      : next;
+  }
+
+  const last = { label: t("See my score"), icon: "tabler-flag", run: finish, loading: props.submitting };
+  if (result.value) return isLast.value ? last : next;
+  if (answered(question.value)) {
+    return { label: t("Check"), icon: "tabler-check", run: check, loading: props.checkingId === question.value.id };
+  }
+
+  // No answer yet: move on without checking (it counts as wrong unless they come back)
+  return isLast.value ? { ...last, outlined: true } : { ...next, label: t("Skip"), outlined: true };
+});
+
+// Enter in a typed answer checks it
+const onEnter = () => props.checkEach && !result.value && answered(question.value) && check();
+
+// Bar parts and question numbers: green / red once checked
+const partClass = (q, i) => {
+  const checked = resultOf(q);
+  return {
+    "quiz-progress__part--done": answered(q),
+    "quiz-progress__part--current": i === index.value,
+    "quiz-progress__part--right": checked?.is_correct === true,
+    "quiz-progress__part--wrong": checked?.is_correct === false,
+  };
+};
+const numberClass = (q, i) => {
+  const checked = resultOf(q);
+  return {
+    "quiz-number--answered": answered(q) && !checked,
+    "quiz-number--current": i === index.value,
+    "quiz-number--right": checked?.is_correct === true,
+    "quiz-number--wrong": checked?.is_correct === false,
+  };
 };
 
 watch(
@@ -175,10 +237,7 @@ watch(
           v-for="(item, i) in questions"
           :key="item.id"
           class="quiz-progress__part"
-          :class="{
-            'quiz-progress__part--done': answered(item),
-            'quiz-progress__part--current': i === index,
-          }"
+          :class="partClass(item, i)"
         />
       </div>
     </div>
@@ -188,9 +247,11 @@ watch(
       :key="question.id"
       :question="question"
       :model-value="answers[question.id]"
-      :disabled="submitting"
+      :disabled="submitting || checkingId === question.id"
+      :result="result"
       class="quiz-player__question"
       @update:model-value="setAnswer"
+      @enter="onEnter"
     />
 
     <!-- Desktop: Back · numbers · Next -->
@@ -220,10 +281,7 @@ watch(
             v-else
             type="button"
             class="quiz-number"
-            :class="{
-              'quiz-number--answered': answered(questions[page]),
-              'quiz-number--current': page === index,
-            }"
+            :class="numberClass(questions[page], page)"
             :aria-label="$t('Question {number}', { number: page + 1 })"
             :aria-current="page === index ? 'step' : undefined"
             :disabled="submitting"
@@ -235,23 +293,14 @@ watch(
       </nav>
 
       <VBtn
-        v-if="!isLast"
         color="primary"
         size="large"
-        append-icon="tabler-arrow-right"
-        @click="go(index + 1)"
+        :variant="mainAction.outlined ? 'outlined' : 'flat'"
+        :append-icon="mainAction.icon"
+        :loading="mainAction.loading"
+        @click="mainAction.run"
       >
-        {{ $t("Next") }}
-      </VBtn>
-      <VBtn
-        v-else
-        color="primary"
-        size="large"
-        append-icon="tabler-send"
-        :loading="submitting"
-        @click="askSubmit"
-      >
-        {{ $t("Submit") }}
+        {{ mainAction.label }}
       </VBtn>
     </footer>
 
@@ -275,25 +324,15 @@ watch(
         @click="isSheetOpen = true"
       />
       <VBtn
-        v-if="!isLast"
         color="primary"
         size="large"
         class="flex-grow-1"
-        append-icon="tabler-arrow-right"
-        @click="go(index + 1)"
+        :variant="mainAction.outlined ? 'outlined' : 'flat'"
+        :append-icon="mainAction.icon"
+        :loading="mainAction.loading"
+        @click="mainAction.run"
       >
-        {{ $t("Next") }}
-      </VBtn>
-      <VBtn
-        v-else
-        color="primary"
-        size="large"
-        class="flex-grow-1"
-        append-icon="tabler-send"
-        :loading="submitting"
-        @click="askSubmit"
-      >
-        {{ $t("Submit") }}
+        {{ mainAction.label }}
       </VBtn>
     </footer>
 
@@ -319,10 +358,7 @@ watch(
             :key="item.id"
             type="button"
             class="quiz-number quiz-number--tile"
-            :class="{
-              'quiz-number--answered': answered(item),
-              'quiz-number--current': i === index,
-            }"
+            :class="numberClass(item, i)"
             :aria-label="$t('Question {number}', { number: i + 1 })"
             :aria-current="i === index ? 'step' : undefined"
             :disabled="submitting"
@@ -333,8 +369,12 @@ watch(
         </nav>
 
         <ul class="quiz-sheet__legend">
+          <template v-if="checkEach">
+            <li><span class="quiz-key quiz-key--right" />{{ $t("Correct") }}</li>
+            <li><span class="quiz-key quiz-key--wrong" />{{ $t("Wrong") }}</li>
+          </template>
           <li>
-            <span class="quiz-key quiz-key--answered" />{{ $t("Answered") }}
+            <span class="quiz-key quiz-key--answered" />{{ $t(checkEach ? "Not checked" : "Answered") }}
           </li>
           <li>
             <span class="quiz-key quiz-key--current" />{{ $t("Current") }}
@@ -347,9 +387,9 @@ watch(
           variant="outlined"
           size="x-large"
           :loading="submitting"
-          @click="askSubmit"
+          @click="finish"
         >
-          {{ $t("Submit quiz") }}
+          {{ $t(checkEach ? "See my score" : "Submit quiz") }}
         </VBtn>
       </VCard>
     </VBottomSheet>
@@ -497,6 +537,15 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
   &--current {
     background: $primary;
   }
+
+  // Check each answer (T89)
+  &--right {
+    background: var(--rien-green, #16a34a);
+  }
+
+  &--wrong {
+    background: var(--rien-red, #dc2626);
+  }
 }
 
 .quiz-player__question {
@@ -542,6 +591,20 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
     font-weight: 600;
   }
 
+  &--right,
+  &--wrong {
+    border-color: transparent;
+    color: #fff;
+  }
+
+  &--right {
+    background: var(--rien-green, #16a34a);
+  }
+
+  &--wrong {
+    background: var(--rien-red, #dc2626);
+  }
+
   &--gap {
     width: auto;
     padding-inline: 0.25rem;
@@ -561,11 +624,18 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
       color: rgb(var(--v-theme-on-primary));
     }
 
-    &.quiz-number--current {
+    &.quiz-number--current:not(.quiz-number--right, .quiz-number--wrong) {
       border-color: rgba(var(--v-theme-primary), 0.6);
       background: rgb(var(--v-theme-surface));
       color: $primary;
     }
+  }
+
+  // The current question keeps a ring when it is green / red
+  &--current.quiz-number--right,
+  &--current.quiz-number--wrong {
+    outline: 2px solid rgba(var(--v-theme-on-surface), 0.35);
+    outline-offset: 2px;
   }
 }
 
@@ -663,6 +733,16 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
 
   &--current {
     border-color: rgba(var(--v-theme-primary), 0.6);
+  }
+
+  &--right {
+    border-color: var(--rien-green, #16a34a);
+    background: var(--rien-green, #16a34a);
+  }
+
+  &--wrong {
+    border-color: var(--rien-red, #dc2626);
+    background: var(--rien-red, #dc2626);
   }
 }
 
