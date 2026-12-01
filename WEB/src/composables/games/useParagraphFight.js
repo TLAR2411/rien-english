@@ -43,6 +43,12 @@ const plainWord = (word) => word.replace(/[^A-Za-z]/g, "").toLowerCase();
 /** HP taken from the computer after `done` of `all` letters: 100 at the very end. */
 const share = (done, all) => (all > 0 ? Math.round((FIGHT.maxHp * done) / all) : 0);
 
+/** How many words the student must type in this paragraph. */
+export const wordCount = (paragraph) => {
+  const text = typedText(paragraph);
+  return text ? text.split(" ").length : 0;
+};
+
 /**
  * @param {(hit: { by: "you" | "cpu", move: string, damage: number, mistake?: boolean }) => void} onHit
  * @param {(result: object) => void} onEnd  the result seen in the browser (a student's: the server's replaces it)
@@ -52,7 +58,6 @@ export function useParagraphFight({ onHit = () => {}, onEnd = () => {} } = {}) {
   const secondsLeft = ref(0);
   const pos = ref(0); // the next key to type in the typed text
   const wordsDone = ref(0);
-  const wordsTotal = ref(0);
 
   // The same shape as useTypingFight (the fight screen reads it); there is no word here
   const you = reactive({ hp: FIGHT.maxHp, word: null, index: 0, letter: 0, wrong: false, clean: 0, wait: "" });
@@ -90,7 +95,6 @@ export function useParagraphFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     keys = [];
     pos.value = 0;
     wordsDone.value = 0;
-    wordsTotal.value = text ? text.split(" ").length : 0;
     Object.assign(you, { hp: FIGHT.maxHp, wrong: false });
     cpu.hp = FIGHT.maxHp;
     Object.assign(stats, { good: 0, mistakes: 0, missed: new Set() });
@@ -172,5 +176,5 @@ export function useParagraphFight({ onHit = () => {}, onEnd = () => {} } = {}) {
   const elapsed = () => (phase.value === "play" ? now() : 0);
   const computerDelay = () => 0;
 
-  return { phase, secondsLeft, you, cpu, pos, wordsDone, wordsTotal, start, type, stop, elapsed, computerDelay };
+  return { phase, secondsLeft, you, cpu, pos, wordsDone, start, type, stop, elapsed, computerDelay };
 }

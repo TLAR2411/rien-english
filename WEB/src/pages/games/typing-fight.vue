@@ -35,5 +35,10 @@ watch(isStudent, (student) => student && router.replace(typingFightRoute()), { i
 <style lang="scss" scoped>
 .guest-fight {
   padding-block-start: clamp(20px, 3vw, 32px);
+
+  // Short screens: the fight needs the space (it fills the screen below the header)
+  @media (max-height: 720px) {
+    padding-block-start: 8px;
+  }
 }
 </style>

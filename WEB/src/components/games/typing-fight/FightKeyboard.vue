@@ -160,4 +160,20 @@ onBeforeUnmount(() => clearTimeout(timer));
   gap: 7px;
   padding-block-start: 6px;
 }
+
+// Short screens (e.g. iPhone SE): slightly lower keys, so the whole fight fits
+@media (max-height: 720px) {
+  .keys {
+    gap: 6px;
+    padding-block-start: 5px;
+  }
+
+  .keys__key {
+    block-size: 40px;
+
+    &--mark {
+      block-size: 32px;
+    }
+  }
+}
 </style>

@@ -138,6 +138,20 @@ watch(
   }
 }
 
+// Short screens (e.g. iPhone SE): a little smaller, so the fight and the keyboard fit
+@media (hover: none) and (pointer: coarse) and (max-height: 720px) {
+  .paragraph {
+    font-size: 17px;
+  }
+}
+
+// Very short screens (old small phones): two lines show (the box still follows the typing)
+@media (hover: none) and (pointer: coarse) and (max-height: 660px) {
+  .paragraph {
+    max-block-size: calc(2 * 1.65em);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paragraph__word > span,
   .paragraph__space {

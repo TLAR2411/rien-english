@@ -6,7 +6,7 @@ import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
 import FightParagraph from "@/components/games/typing-fight/FightParagraph.vue";
 import { useCpuFighter } from "@/composables/games/useCpuFighter";
 import { useFightSounds } from "@/composables/games/useFightSounds";
-import { isParagraphKey, useParagraphFight } from "@/composables/games/useParagraphFight";
+import { isParagraphKey, useParagraphFight, wordCount } from "@/composables/games/useParagraphFight";
 import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
 
 /**
@@ -49,6 +49,7 @@ const { t, locale } = useI18n({ useScope: "global" });
 const sounds = useFightSounds();
 const paragraph = props.game.kind === "paragraph";
 
+const arenaRef = ref(null);
 const youRef = ref(null);
 const cpuRef = ref(null);
 const stageRef = ref(null);
@@ -457,6 +458,16 @@ const onKeydown = (event) => {
 };
 useEventListener(window, "keydown", onKeydown);
 
+// Phones: the fight fills the screen below the header (it starts this far from the top of the page);
+// the ring takes the height that is left, so the keyboard always fits, also on small phones
+const arenaTop = ref(0);
+const measureTop = () => {
+  const el = arenaRef.value;
+  if (el) arenaTop.value = Math.round(el.getBoundingClientRect().top + window.scrollY);
+};
+onMounted(measureTop);
+useEventListener(window, "resize", measureTop);
+
 const quit = () => {
   fight.stop();
   cpuPlayer.stop();
@@ -481,7 +492,13 @@ const opponentTypingLabel = computed(() =>
 </script>
 
 <template>
-  <section class="arena" :class="{ 'arena--paragraph': paragraph }" :aria-label="$t('Typing Fight')">
+  <section
+    ref="arenaRef"
+    class="arena"
+    :class="{ 'arena--paragraph': paragraph }"
+    :style="{ '--arena-top': `${arenaTop}px` }"
+    :aria-label="$t('Typing Fight')"
+  >
     <div class="arena__top">
       <button type="button" class="arena__icon" :aria-label="duel ? $t('Leave the fight') : $t('Stop the fight')" @click="quit">
         <VIcon icon="tabler-x" size="22" />
@@ -629,7 +646,7 @@ const opponentTypingLabel = computed(() =>
     <div v-if="paragraph" class="target target--paragraph">
       <FightParagraph :text="game.paragraph" :pos="fight.pos.value" :wrong="fight.you.wrong" />
       <p class="target__combo">
-        <span>{{ $t("Words {done} / {all}", { done: fight.wordsDone.value, all: fight.wordsTotal.value }) }}</span>
+        <span>{{ $t("Words {done} / {all}", { done: fight.wordsDone.value, all: wordCount(game.paragraph) }) }}</span>
       </p>
     </div>
 
@@ -668,11 +685,6 @@ const opponentTypingLabel = computed(() =>
   max-inline-size: 480px;
   margin-inline: auto;
   user-select: none;
-}
-
-// Paragraph mode: the keyboard has two more rows, so the ring is a little shorter (all fits on a phone)
-.arena--paragraph .ring {
-  block-size: clamp(140px, 23vh, 190px);
 }
 
 .arena__top {
@@ -1493,6 +1505,54 @@ const opponentTypingLabel = computed(() =>
   25% { transform: translateX(-4px); }
   50% { transform: translateX(4px); }
   75% { transform: translateX(-2px); }
+}
+
+// ── Phones and tablets (the on-screen keyboard shows) ──
+// The fight fills the screen below the header: the ring takes the height that is left (smaller on a
+// small phone, never taller than on a computer), the keyboard sits at the bottom.
+@media (hover: none) and (pointer: coarse) {
+  .arena {
+    block-size: calc(100dvh - var(--arena-top, 0px));
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  .cpu-typing {
+    margin: 0 0 8px;
+  }
+
+  .ring {
+    flex: 1 1 0;
+    block-size: auto;
+    min-block-size: 110px;
+    max-block-size: 216px;
+  }
+
+  .arena__keyboard {
+    margin-block-start: auto;
+  }
+}
+
+// Short screens (e.g. iPhone SE): a little less space around the parts
+@media (hover: none) and (pointer: coarse) and (max-height: 720px) {
+  .arena__top {
+    margin-block-end: 2px;
+  }
+
+  .arena__icon {
+    inline-size: 36px;
+    block-size: 36px;
+  }
+
+  .target {
+    padding-block: 10px 8px;
+
+    &--paragraph {
+      padding-block: 6px 4px;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
