@@ -30,17 +30,21 @@ use Illuminate\Validation\ValidationException;
  * student (Easy / Normal / Hard = how hard).
  * The time depends on the paragraph's length. TypingFightParagraphReplay works out the result.
  *
- * Admin → Settings: on / off, round seconds, computer speed, paragraph time (config holds the defaults).
+ * Question mode (T87, against the computer only): questions of the topic with 3 answers each
+ * (TypingFightQuestions). Every answer is sent and checked at once (answer); the last one ends the game.
+ *
+ * Admin → Settings: on / off, round seconds, computer speed, paragraph time, question time (config holds the defaults).
  */
 class TypingFight
 {
     public const SPEEDS = ['easy', 'normal', 'hard'];
 
-    public const KINDS = ['words', TypingFightParagraphReplay::KIND];
+    public const KINDS = ['words', TypingFightParagraphReplay::KIND, TypingFightQuestions::KIND];
 
     public function __construct(
         private readonly TypingFightReplay $replay,
         private readonly TypingFightParagraphReplay $paragraphReplay,
+        public readonly TypingFightQuestions $questions,
     ) {}
 
     /** Admin → Settings: is the game on for students? */
@@ -111,7 +115,7 @@ class TypingFight
     {
         return GameTopic::query()
             ->active()
-            ->withCount(['words', 'paragraphs'])
+            ->withCount(['words', 'paragraphs', 'questions'])
             ->ordered()
             ->get(['id', 'name_en', 'name_km', 'icon', 'sort_order'])
             ->filter(fn (GameTopic $topic) => $topic->words_count >= (int) config('learning.typing_fight.min_topic_words'))
@@ -119,13 +123,39 @@ class TypingFight
     }
 
     /**
-     * The topics for the choose screen: [{ id, name_en, name_km, icon, words_count, paragraphs_count }].
+     * The topics for the choose screen: [{ id, name_en, name_km, icon, words_count, paragraphs_count, questions_count }].
+     * questions_count is 0 when the topic has too few questions for Question mode (T87).
      *
      * @return array<int, array<string, mixed>>
      */
     public function topicChoices(): array
     {
-        return $this->topics()->map->only(['id', 'name_en', 'name_km', 'icon', 'words_count', 'paragraphs_count'])->values()->all();
+        $minQuestions = (int) config('learning.typing_fight.min_topic_questions');
+
+        return $this->topics()
+            ->map(fn (GameTopic $topic) => [
+                ...$topic->only(['id', 'name_en', 'name_km', 'icon', 'words_count', 'paragraphs_count']),
+                'questions_count' => $topic->questions_count >= $minQuestions ? $topic->questions_count : 0,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The choose screen's settings for every mode (students and visitors).
+     *
+     * @return array{topics: array, round_seconds: int, cpu_wpm: array, paragraph_hit: array, question_hit: array, question_seconds: int}
+     */
+    public function chooseScreen(): array
+    {
+        return [
+            'topics' => $this->topicChoices(),
+            'round_seconds' => $this->roundSeconds(),
+            'cpu_wpm' => $this->cpuWordsPerMinute(),
+            'paragraph_hit' => $this->paragraphHits(),
+            'question_hit' => $this->questions->hits(),
+            'question_seconds' => $this->questions->seconds(),
+        ];
     }
 
     /**
@@ -225,12 +255,14 @@ class TypingFight
         ];
     }
 
-    /** A new round of this kind ("words" | "paragraph"). */
+    /** A new round of this kind ("words" | "paragraph" | "question"). */
     public function round(string $kind, ?GameTopic $topic, string $speed, ?string $notSame = null): array
     {
-        return $kind === TypingFightParagraphReplay::KIND
-            ? $this->newParagraphRound($topic, $notSame)
-            : ['kind' => 'words', 'paragraph' => null, ...$this->newRound($topic, $speed, $notSame)];
+        return match ($kind) {
+            TypingFightParagraphReplay::KIND => $this->newParagraphRound($topic, $notSame),
+            TypingFightQuestions::KIND => $this->questions->newRound($topic, $notSame),
+            default => ['kind' => 'words', 'paragraph' => null, ...$this->newRound($topic, $speed, $notSame)],
+        };
     }
 
     private function pickParagraph(?GameTopic $topic, ?string $notText): string
@@ -252,14 +284,18 @@ class TypingFight
 
     /**
      * A student starts a game: the round is saved, so Laravel can work out the result at the end (T80).
-     * topic = null: Mixed. kind = "words" | "paragraph" (T86). The round does not start with the same
-     * word (or play the same paragraph) as the student's last game of that kind.
+     * topic = null: Mixed. kind = "words" | "paragraph" (T86) | "question" (T87). The round does not start
+     * with the same word (or paragraph, or question) as the student's last game of that kind.
      */
     public function start(User $student, ?GameTopic $topic, string $speed, string $kind = 'words'): TypingFightGame
     {
         $this->forgetOldUnfinished($student);
-        $last = TypingFightGame::where('user_id', $student->id)->where('kind', $kind)->latest('id')->first(['words', 'paragraph']);
-        $notSame = $kind === TypingFightParagraphReplay::KIND ? $last?->paragraph : ($last?->words[0]['word'] ?? null);
+        $last = TypingFightGame::where('user_id', $student->id)->where('kind', $kind)->latest('id')->first(['words', 'paragraph', 'questions']);
+        $notSame = match ($kind) {
+            TypingFightParagraphReplay::KIND => $last?->paragraph,
+            TypingFightQuestions::KIND => $last?->questions[0]['question'] ?? null,
+            default => $last?->words[0]['word'] ?? null,
+        };
 
         return TypingFightGame::create([
             'user_id' => $student->id,
@@ -273,21 +309,27 @@ class TypingFight
 
     /**
      * What the browser needs to play a round (a saved game, or a visitor's round that is not saved).
+     * Question mode: the questions without their right answers; a visitor's round (`sealed`) also gets
+     * the sealed right answers (token), a student's stay in the saved game.
      *
      * @param  array<string, mixed>  $round  newRound / round, or the game's attributes
      */
-    public function roundForBrowser(array $round, string $speed): array
+    public function roundForBrowser(array $round, string $speed, bool $sealed = false): array
     {
-        $paragraph = ($round['kind'] ?? 'words') === TypingFightParagraphReplay::KIND;
-
-        return [
-            'kind' => $paragraph ? TypingFightParagraphReplay::KIND : 'words',
+        $kind = $round['kind'] ?? 'words';
+        $paragraph = $kind === TypingFightParagraphReplay::KIND;
+        $browser = [
+            'kind' => $kind,
             'round_seconds' => $round['round_seconds'],
             'words' => $round['words'],
             'paragraph' => $paragraph ? $round['paragraph'] : null,
             'hit' => $paragraph ? $this->paragraphHits()[$speed] : null,
             'cpu' => ['words' => $round['cpu_words'], 'moves' => $round['cpu_events']],
         ];
+
+        return $kind === TypingFightQuestions::KIND
+            ? [...$browser, ...$this->questions->forBrowser($round['questions'], $speed, $sealed)]
+            : $browser;
     }
 
     /**
@@ -335,53 +377,116 @@ class TypingFight
 
     /**
      * Finish a game: replay the keys with the computer's moves and save the result.
+     * Question mode (T87): the answers are already saved (answer); this only ends a game that is over.
      *
      * @param  array<int, array{0: int, 1: string}>  $keys
      */
     public function finish(TypingFightGame $game, array $keys): array
     {
-        $replay = $game->isParagraph()
-            ? $this->paragraphReplay->run(
-                TypingFightParagraphReplay::typedText($game->paragraph),
-                $keys,
-                $game->round_seconds * 1000,
-                $this->paragraphHits()[$game->speed] ?? $this->paragraphHits()['normal'],
-            )
-            : $this->replay->run(
-                collect($game->words)->pluck('word')->all(),
-                $game->cpu_words,
-                $game->cpu_events,
-                $keys,
-                $game->round_seconds * 1000,
-            );
+        if ($game->isQuestion()) {
+            $replay = $this->questions->replayGame($game);
+            if (! $replay['over']) {
+                throw ValidationException::withMessages(['keys' => 'Answer every question first.']);
+            }
+        } else {
+            $replay = $game->isParagraph()
+                ? $this->paragraphReplay->run(
+                    TypingFightParagraphReplay::typedText($game->paragraph),
+                    $keys,
+                    $game->round_seconds * 1000,
+                    $this->paragraphHits()[$game->speed] ?? $this->paragraphHits()['normal'],
+                )
+                : $this->replay->run(
+                    collect($game->words)->pluck('word')->all(),
+                    $game->cpu_words,
+                    $game->cpu_events,
+                    $keys,
+                    $game->round_seconds * 1000,
+                );
+            $this->refuseTooFast($replay['finished_words']);
+        }
 
-        $this->refuseTooFast($replay['finished_words']);
-
-        $seconds = max(1, (int) round($replay['end_ms'] / 1000));
-        $typed = $replay['letters_right'] + $replay['mistakes'];
         $before = $this->best($game->user);
 
         // One finish per game, even when two requests arrive at the same time
-        DB::transaction(function () use ($game, $replay, $seconds, $typed) {
+        DB::transaction(function () use ($game, $replay) {
             $fresh = TypingFightGame::whereKey($game->id)->lockForUpdate()->first();
             abort_if($fresh->isFinished(), 409, 'This game is already finished.');
+            $this->saveResult($fresh, $replay);
+        });
 
-            $fresh->update([
-                'finished_at' => now(),
-                'result' => $replay['result'],
-                'knock_out' => $replay['knock_out'],
-                'seconds' => $seconds,
-                'words_typed' => $replay['words_typed'],
-                'letters_right' => $replay['letters_right'],
-                'mistakes' => $replay['mistakes'],
-                'accuracy' => $typed ? (int) round($replay['letters_right'] / $typed * 100) : 0,
-                'wpm' => (int) round($replay['letters_right'] / 5 / ($seconds / 60)),
-                'hp_left' => $replay['hp_left'],
-                'opponent_hp_left' => $replay['opponent_hp_left'],
-            ]);
+        return $this->resultFor($game->refresh(), $replay, $before);
+    }
+
+    /**
+     * Question mode (T87): the student's answer to question `index` (in order, once each). Laravel checks
+     * it, saves it, and gives back if it was right and the right answer. The answer that ends the
+     * fight (knock-out or the last question) also finishes the game: `result` is then the saved result.
+     *
+     * @return array{right: bool, answer: string, late: bool, hp: array{you: int, cpu: int}, result: ?array}
+     */
+    public function answer(TypingFightGame $game, int $index, ?string $answer): array
+    {
+        $before = $this->best($game->user);
+
+        [$check, $replay] = DB::transaction(function () use ($game, $index, $answer) {
+            $fresh = TypingFightGame::whereKey($game->id)->lockForUpdate()->first();
+            abort_if($fresh->isFinished(), 409, 'This game is already finished.');
+            $answers = $fresh->answers ?? [];
+            if ($index !== count($answers)) {
+                throw ValidationException::withMessages(['index' => 'Answer the questions in order, once each.']);
+            }
+
+            $ms = (int) $fresh->started_at->diffInMilliseconds(now(), true);
+            $check = $this->questions->check($fresh, $index, $answer, $ms);
+            $fresh->update(['answers' => [...$answers, ['choice' => $check['choice'], 'right' => $check['right'], 'ms' => $ms]]]);
+
+            $replay = $this->questions->replayGame($fresh);
+            if ($replay['over']) {
+                $this->saveResult($fresh, $replay);
+            }
+
+            return [$check, $replay];
         });
         $game->refresh();
 
+        return [
+            'right' => $check['right'],
+            'answer' => $this->questions->rightAnswer($game, $index),
+            'late' => $check['late'],
+            'hp' => ['you' => $replay['hp_left'], 'cpu' => $replay['opponent_hp_left']],
+            'result' => $replay['over'] ? $this->resultFor($game, $replay, $before) : null,
+        ];
+    }
+
+    /** Write the result of a replay into the game (inside a transaction, the row locked). */
+    private function saveResult(TypingFightGame $game, array $replay): void
+    {
+        $seconds = max(1, (int) round($replay['end_ms'] / 1000));
+        $typed = $replay['letters_right'] + $replay['mistakes'];
+
+        $game->update([
+            'finished_at' => now(),
+            'result' => $replay['result'],
+            'knock_out' => $replay['knock_out'],
+            'seconds' => $seconds,
+            'words_typed' => $replay['words_typed'],
+            'letters_right' => $replay['letters_right'],
+            'mistakes' => $replay['mistakes'],
+            'accuracy' => $replay['accuracy'] ?? ($typed ? (int) round($replay['letters_right'] / $typed * 100) : 0),
+            'wpm' => $replay['wpm'] ?? (int) round($replay['letters_right'] / 5 / ($seconds / 60)),
+            'hp_left' => $replay['hp_left'],
+            'opponent_hp_left' => $replay['opponent_hp_left'],
+        ]);
+    }
+
+    /**
+     * The result the browser shows. Question mode: `missed` = the questions answered wrong, with the right answer.
+     *
+     * @param  array{best_wpm: int, wins: int, games: int}  $before  the student's best before this game
+     */
+    private function resultFor(TypingFightGame $game, array $replay, array $before): array
+    {
         $best = $this->best($game->user);
 
         return [
@@ -394,7 +499,7 @@ class TypingFight
             'accuracy' => $game->accuracy,
             'words' => $game->words_typed,
             'mistakes' => $game->mistakes,
-            'missed' => $this->missedWords($game, collect($replay['missed'])->take(5)->all()),
+            'missed' => $game->isQuestion() ? $replay['missed'] : $this->missedWords($game, collect($replay['missed'])->take(5)->all()),
             'best' => $best,
             'new_best_wpm' => $game->wpm > 0 && $game->wpm > $before['best_wpm'],
         ];

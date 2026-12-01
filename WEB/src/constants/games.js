@@ -72,3 +72,52 @@ export const parseParagraphs = (text) =>
 
 /** The topic's paragraphs back as text, for editing. */
 export const paragraphsToText = (paragraphs = []) => paragraphs.join("\n\n");
+
+/*
+ * Questions of a topic (T87, Question mode), typed in the topic form: one per line,
+ * "Which animal says woof? = dog | cat | fish" — the right answer first, then two wrong ones
+ * (the game mixes them). The server checks them again.
+ */
+export const QUESTION_RULES = {
+  max: 50,
+  questionMax: 150,
+  // English letters, space, ' and - (the game keyboard), up to 30 letters
+  answer: /^[A-Za-z][A-Za-z' -]{0,29}$/,
+};
+
+/** Text with Khmer letters (a question may mix Khmer and English): it gets the Khmer font. */
+export const hasKhmerText = (text) => /[\u1780-\u17FF]/.test(String(text ?? ""));
+
+/** An answer as the game compares it: small letters, plain ', one space between words. */
+export const normalizeAnswer = (answer) =>
+  String(answer ?? "")
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+/**
+ * The questions typed in the form → { questions: [{ question, answers: [right, wrong, wrong] }], errors }.
+ * errors = the line numbers without "=" or without 3 answers.
+ */
+export function parseQuestions(text) {
+  const questions = [];
+  const errors = [];
+  String(text ?? "")
+    .split("\n")
+    .forEach((line, i) => {
+      if (!line.trim()) return;
+      const at = line.lastIndexOf("=");
+      const question = line.slice(0, at).replace(/\s+/g, " ").trim();
+      const answers = line
+        .slice(at + 1)
+        .split("|")
+        .map((answer) => answer.replace(/\s+/g, " ").trim());
+      if (at < 1 || !question || answers.length !== 3 || answers.some((answer) => !answer)) errors.push(i + 1);
+      else questions.push({ question, answers });
+    });
+  return { questions, errors };
+}
+
+/** The topic's questions back as text lines, for editing. */
+export const questionsToText = (questions = []) => questions.map((q) => `${q.question} = ${q.answers.join(" | ")}`).join("\n");

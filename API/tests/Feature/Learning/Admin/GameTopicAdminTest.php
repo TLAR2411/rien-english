@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
 
-/** T84 — Admin → Game topics: Typing Fight topics with their words (admin + teacher). T86 — and paragraphs. */
+/** T84 — Admin → Game topics: Typing Fight topics with their words (admin + teacher). T86 — and paragraphs. T87 — and questions. */
 class GameTopicAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -155,6 +155,48 @@ class GameTopicAdminTest extends TestCase
         $this->postJson(self::URL, $this->topic(['paragraphs' => array_map(fn ($i) => "Paragraph number {$this->numberWord($i)} is here for the test.", range(1, 21))]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('paragraphs');
+    }
+
+    public function test_a_teacher_saves_the_questions_of_a_topic(): void
+    {
+        $questions = [
+            ['question' => '  Which sport   uses a racket? ', 'answers' => ['tennis', 'football', 'swimming']],
+            ['question' => 'Where do you swim?', 'answers' => ['pool', 'library', 'bus stop']],
+        ];
+        $id = $this->postJson(self::URL, $this->topic(['questions' => $questions]))
+            ->assertCreated()
+            ->assertJsonPath('data.questions_count', 2)
+            ->assertJsonPath('data.questions.0.question', 'Which sport uses a racket?')
+            ->assertJsonPath('data.questions.0.answers', ['tennis', 'football', 'swimming'])
+            ->json('data.id');
+
+        $question = GameTopic::findOrFail($id)->questions()->first();
+        $this->assertSame('tennis', $question->answer, 'the first answer is the right one');
+        $this->assertSame(['football', 'swimming'], [$question->wrong_1, $question->wrong_2]);
+
+        $this->putJson(self::URL."/{$id}", $this->topic(['questions' => []]))->assertOk()->assertJsonPath('data.questions_count', 0);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.data.0.questions_count', 5);
+    }
+
+    public function test_bad_questions_are_refused(): void
+    {
+        $bad = [
+            ['question' => 'Two answers?', 'answers' => ['yes', 'no']],
+            ['question' => 'Numbers?', 'answers' => ['10', 'ten', 'one']],
+            ['question' => '', 'answers' => ['red', 'blue', 'green']],
+            ['question' => 'Too long answer?', 'answers' => [str_repeat('a', 31), 'b', 'c']],
+        ];
+        foreach ($bad as $question) {
+            $this->postJson(self::URL, $this->topic(['questions' => [$question]]))->assertUnprocessable();
+        }
+
+        // "go" is the start of "goes": a student could never type "goes"
+        $this->postJson(self::URL, $this->topic(['questions' => [['question' => 'He ... to school.', 'answers' => ['goes', 'go', 'going']]]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrorFor('questions.0.answers');
+        $this->postJson(self::URL, $this->topic(['questions' => [['question' => 'Same?', 'answers' => ['Red', 'red', 'blue']]]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrorFor('questions.0.answers');
     }
 
     private function numberWord(int $i): string

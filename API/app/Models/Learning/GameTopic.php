@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
-/** A Typing Fight topic (T84), e.g. "Animals — សត្វ", with its words and paragraphs (T86). Admin → Game topics. */
+/** A Typing Fight topic (T84), e.g. "Animals — សត្វ", with its words, paragraphs (T86) and questions (T87). Admin → Game topics. */
 class GameTopic extends Model
 {
     use HasSortOrder;
@@ -33,6 +33,12 @@ class GameTopic extends Model
     public function paragraphs(): HasMany
     {
         return $this->hasMany(GameTopicParagraph::class)->orderBy('sort_order');
+    }
+
+    /** Questions with 3 answers for "Question" mode (T87). */
+    public function questions(): HasMany
+    {
+        return $this->hasMany(GameTopicQuestion::class)->orderBy('sort_order');
     }
 
     /**
@@ -74,6 +80,29 @@ class GameTopic extends Model
                 'created_at' => $now,
                 'updated_at' => $now,
             ], array_values($texts), array_keys(array_values($texts))));
+        });
+    }
+
+    /**
+     * The topic gets exactly these questions (in this order). answers = [right, wrong, wrong].
+     *
+     * @param  array<int, array{question: string, answers: array{0: string, 1: string, 2: string}}>  $questions
+     */
+    public function replaceQuestions(array $questions): void
+    {
+        DB::transaction(function () use ($questions) {
+            $this->questions()->delete();
+            $now = now();
+            GameTopicQuestion::insert(array_map(fn (array $q, int $i) => [
+                'game_topic_id' => $this->id,
+                'question' => $q['question'],
+                'answer' => $q['answers'][0],
+                'wrong_1' => $q['answers'][1],
+                'wrong_2' => $q['answers'][2],
+                'sort_order' => $i + 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], array_values($questions), array_keys(array_values($questions))));
         });
     }
 }

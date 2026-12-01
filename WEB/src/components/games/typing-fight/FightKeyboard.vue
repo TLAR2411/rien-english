@@ -1,14 +1,17 @@
 <script setup>
 import { PUNCTUATION } from "@/composables/games/useParagraphFight";
+import { ANSWER_MARKS } from "@/composables/games/useQuestionFight";
 
 /**
  * Letter keys a–z for phones and tablets (Typing Fight). Shown only on touch screens:
  * a computer uses its own keyboard. Keys react on touch-down, so fast typing feels right.
  * paragraph = Paragraph mode (T86): also a row of punctuation keys, a Space key, and Shift
  * (one tap: the next letter is a capital, like on a phone).
+ * answer = Question mode (T87): small letters, and a last row with ' - Space and Backspace (emits "Backspace").
  */
 const props = defineProps({
   paragraph: { type: Boolean, default: false },
+  answer: { type: Boolean, default: false },
 });
 const emit = defineEmits(["key"]);
 
@@ -74,6 +77,39 @@ onBeforeUnmount(() => clearTimeout(timer));
         {{ label(letter) }}
       </button>
     </div>
+    <div v-if="answer" class="keys__row">
+      <button
+        v-for="mark in ANSWER_MARKS"
+        :key="mark"
+        type="button"
+        class="keys__key keys__key--side"
+        :class="{ 'is-pressed': pressed === mark }"
+        @pointerdown.prevent="press(mark)"
+        @keydown.enter.prevent="press(mark)"
+      >
+        {{ mark }}
+      </button>
+      <button
+        type="button"
+        class="keys__key keys__key--space"
+        :class="{ 'is-pressed': pressed === ' ' }"
+        :aria-label="$t('Space')"
+        @pointerdown.prevent="press(' ')"
+        @keydown.enter.prevent="press(' ')"
+      >
+        {{ $t("space") }}
+      </button>
+      <button
+        type="button"
+        class="keys__key keys__key--side keys__key--back"
+        :class="{ 'is-pressed': pressed === 'Backspace' }"
+        :aria-label="$t('Delete')"
+        @pointerdown.prevent="press('Backspace')"
+        @keydown.enter.prevent="press('Backspace')"
+      >
+        <VIcon icon="tabler-backspace" size="22" />
+      </button>
+    </div>
     <div v-if="paragraph" class="keys__row">
       <button
         type="button"
@@ -132,6 +168,19 @@ onBeforeUnmount(() => clearTimeout(timer));
     flex-basis: 60%;
     font-size: 15px;
     color: var(--rien-grey);
+  }
+
+  // ' and - and Backspace beside the space bar (Question mode)
+  &--side {
+    display: grid;
+    flex: 0 0 44px;
+    place-items: center;
+    font-weight: 700;
+  }
+
+  &--back {
+    flex-basis: 56px;
+    background: #b8bcc4;
   }
 
   // Punctuation: a little lower, so the letters stay the main keys

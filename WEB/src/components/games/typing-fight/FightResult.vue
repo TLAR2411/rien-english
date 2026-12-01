@@ -1,5 +1,6 @@
 <script setup>
 import FightFighterFront from "@/components/games/typing-fight/FightFighterFront.vue";
+import { hasKhmerText } from "@/constants/games";
 import { signUpRoute } from "@/utils/siteRoutes";
 import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
 
@@ -10,6 +11,7 @@ import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
  * false = the result could not be sent (it shows what the browser saw, with a note).
  * guest = a visitor without login (T83): nothing is saved, so they are asked to sign up.
  * result.kind "paragraph" (T86): the texts speak of the paragraph.
+ * result.kind "question" (T87): right / wrong answers, and the questions missed with their right answer.
  * opponentName = a fight with a friend (T82): the texts name the friend; "Fight again" asks for a
  * rematch in the same room (only while the friend is still there), the second link leaves the room.
  */
@@ -29,6 +31,8 @@ defineEmits(["again", "change"]);
 
 const { t, locale } = useI18n({ useScope: "global" });
 
+const isQuestion = computed(() => props.result.kind === "question");
+
 const title = computed(() => ({ win: t("You win!"), lose: t("Good try!"), draw: t("Draw!") })[props.result.result]);
 
 const minutes = computed(() => {
@@ -46,6 +50,18 @@ const how = computed(() => {
     return r.result === "win"
       ? t("Time is up. You had {n} more health.", { n: r.gap })
       : t("Time is up. {name} had {n} more health.", { name, n: r.gap });
+  }
+  // Question mode (T87): a knock-out, or the health after the last question
+  if (r.kind === "question") {
+    if (r.knock_out) {
+      return r.result === "win"
+        ? t("Knock-out! {n} right answers.", { n: r.words })
+        : t("Too many wrong answers. The computer won by knock-out.");
+    }
+    if (r.result === "draw") return t("All questions done. You both have the same health.");
+    return r.result === "win"
+      ? t("All questions done. You had {n} more health.", { n: r.gap })
+      : t("All questions done. The computer had {n} more health.", { n: r.gap });
   }
   // Paragraph mode (T86): only the whole paragraph wins
   if (r.kind === "paragraph") {
@@ -70,7 +86,25 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
       <p class="result__how">{{ how }}</p>
     </header>
 
-    <dl class="result__stats">
+    <dl v-if="isQuestion" class="result__stats">
+      <div>
+        <dt>{{ $t("Right answers") }}</dt>
+        <dd>{{ result.words }}</dd>
+      </div>
+      <div>
+        <dt>{{ $t("Wrong answers") }}</dt>
+        <dd>{{ result.mistakes }}</dd>
+      </div>
+      <div>
+        <dt>{{ $t("Right") }}</dt>
+        <dd>{{ result.accuracy }}%</dd>
+      </div>
+      <div>
+        <dt>{{ $t("Time") }}</dt>
+        <dd>{{ minutes }}</dd>
+      </div>
+    </dl>
+    <dl v-else class="result__stats">
       <div>
         <dt>{{ $t("Words a minute") }}</dt>
         <dd>{{ result.wpm }}</dd>
@@ -108,7 +142,21 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
     </div>
     <p v-else class="result__not-saved">{{ $t("We could not save this result. Check your internet.") }}</p>
 
-    <section v-if="result.missed.length" class="result__missed" aria-labelledby="fight-missed">
+    <!-- Question mode: the questions answered wrong, with the right answer -->
+    <section v-if="isQuestion && result.missed.length" class="result__missed" aria-labelledby="fight-missed">
+      <h2 id="fight-missed" class="result__label">{{ $t("Learn these answers") }}</h2>
+      <ul>
+        <li v-for="(item, i) in result.missed" :key="i" class="result__question">
+          <span class="result__question-text" :class="{ 'site-km': hasKhmerText(item.question) }">{{ item.question }}</span>
+          <b><VIcon icon="tabler-check" size="16" />{{ item.answer }}</b>
+          <s v-if="item.chosen">{{ item.chosen }}</s>
+          <small v-else>{{ $t("Time was up") }}</small>
+        </li>
+      </ul>
+    </section>
+    <p v-else-if="isQuestion" class="result__clean">{{ $t("No wrong answers. Well done!") }}</p>
+
+    <section v-else-if="result.missed.length" class="result__missed" aria-labelledby="fight-missed">
       <h2 id="fight-missed" class="result__label">{{ $t("Learn these words") }}</h2>
       <ul>
         <li v-for="word in result.missed" :key="word.word">
@@ -251,6 +299,33 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
   span {
     color: var(--rien-grey);
     text-align: end;
+  }
+}
+
+// A missed question: the question, the right answer (green) and what was typed (struck through)
+.result__missed .result__question {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px 12px;
+
+  .result__question-text {
+    flex-basis: 100%;
+    color: var(--rien-ink);
+    text-align: start;
+  }
+
+  b {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--rien-green-text);
+  }
+
+  s,
+  small {
+    color: var(--rien-red-text);
+    font-size: 14px;
   }
 }
 

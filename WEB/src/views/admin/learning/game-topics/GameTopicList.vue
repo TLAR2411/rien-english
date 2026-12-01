@@ -4,7 +4,7 @@ import { useCrud } from "@/composables/useCrud";
 import GameTopicDialog from "@/views/admin/learning/game-topics/GameTopicDialog.vue";
 
 /**
- * Admin → Game topics (T84): the Typing Fight topics (Animals, Fruits…) and their words.
+ * Admin → Game topics (T84): the Typing Fight topics (Animals, Fruits…) with their words, paragraphs (T86) and questions (T87).
  * Students choose a topic in the game; a topic turned off is not shown to them.
  */
 const { t } = useI18n();
@@ -23,6 +23,7 @@ const headers = computed(() => [
   { title: t("Name Khmer"), key: "name_km", visible: true },
   { title: t("Words"), key: "words_count", visible: true },
   { title: t("Paragraphs"), key: "paragraphs_count", visible: true },
+  { title: t("Questions"), key: "questions_count", visible: true },
   { title: t("Status"), key: "is_active", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
 ]);

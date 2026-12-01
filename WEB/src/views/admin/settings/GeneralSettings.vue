@@ -35,6 +35,7 @@ const KNOWN = {
   typing_fight_cpu_normal_wpm: { group: "games", label: "Computer speed: Normal", icon: "tabler-gauge", hint: "Words a minute" },
   typing_fight_cpu_hard_wpm: { group: "games", label: "Computer speed: Hard", icon: "tabler-gauge", hint: "Words a minute" },
   typing_fight_paragraph_wpm: { group: "games", label: "Paragraph time", icon: "tabler-align-left", hint: "Enough time to type the paragraph at this many words a minute (5 to 60). Lower = more time" },
+  typing_fight_question_seconds: { group: "games", label: "Question time (seconds)", icon: "tabler-help-circle", hint: "Seconds to answer one question in Question mode (5 to 60)" },
 };
 
 const GROUPS = [

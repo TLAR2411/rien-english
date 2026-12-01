@@ -99,6 +99,8 @@ return [
             'cpu_wpm' => ['easy' => 20, 'normal' => 30, 'hard' => 45],
             // Paragraph mode (T86): the time is enough to type the paragraph at this many words a minute
             'paragraph_wpm' => 15,
+            // Question mode (T87): seconds to answer one question
+            'question_seconds' => 15,
         ],
         // Allowed range for the round time (seconds)
         'round_seconds_min' => 30,
@@ -140,6 +142,38 @@ return [
             'My name is Dara. I live in a small village with my family. Every day I go to school by bicycle. I want to learn English to talk with people from other countries.',
             'Today is Sunday. I help my mother cook rice and soup. In the afternoon I read a book and play football with my friends. In the evening we eat together.',
             'Learning English is not hard if you practice every day. Read a little, write a little and speak a little. Make mistakes and learn from them.',
+        ],
+        // Question mode (T87): a question with 3 answers, one is right. Questions in one round, HP a right
+        // answer takes from the computer (20 = 5 right answers knock it out), HP a wrong answer or time up
+        // costs the student (Easy / Normal / Hard), allowed question time (seconds), fewest questions a topic
+        // needs before students can choose it, most questions in one topic.
+        // Answers: English letters, space, ' and - (the game keyboard), 1–30 letters.
+        // An answer is on time until question time + this much (the pause after an answer, a slow internet).
+        'questions_per_game' => 10,
+        'question_damage' => 20,
+        'question_hit' => ['easy' => 15, 'normal' => 20, 'hard' => 25],
+        'question_seconds_min' => 5,
+        'question_seconds_max' => 60,
+        'min_topic_questions' => 5,
+        'max_questions' => 50,
+        'question_max_length' => 150,
+        'answer_pattern' => "/^[A-Za-z][A-Za-z' -]{0,29}$/",
+        'answer_slack_ms' => 8000,
+        'answer_per_minute' => (int) env('TYPING_FIGHT_ANSWER_PER_MINUTE', 60),
+        // Questions for Mixed when the topics have too few: [question, right answer, wrong, wrong]
+        'fallback_questions' => [
+            ['What do you drink when you are thirsty?', 'water', 'rice', 'chair'],
+            ['Which animal says "meow"?', 'cat', 'dog', 'cow'],
+            ['What color is the sky on a sunny day?', 'blue', 'green', 'black'],
+            ['Where do students learn?', 'school', 'market', 'hospital'],
+            ['How many days are in one week?', 'seven', 'five', 'ten'],
+            ['What do you use to write?', 'pen', 'cup', 'shoe'],
+            ['Who is your mother\'s mother?', 'grandmother', 'sister', 'aunt'],
+            ['Which one is a fruit?', 'mango', 'carrot', 'bread'],
+            ['What do you wear on your feet?', 'shoes', 'hat', 'gloves'],
+            ['When do you eat breakfast?', 'in the morning', 'at night', 'at noon'],
+            ['Which word means the opposite of "hot"?', 'cold', 'big', 'fast'],
+            ['What is the capital city of Cambodia?', 'Phnom Penh', 'Siem Reap', 'Battambang'],
         ],
         // Play with a friend (T81, T82): a room closes this many minutes after it is made
         'room_minutes' => 10,

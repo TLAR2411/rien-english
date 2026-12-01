@@ -14,6 +14,7 @@ use Illuminate\Validation\Validator;
  * - Keys in time order, inside the round.
  * - Keys may not be later than the time that really passed since the game started (+ a little, for a slow internet).
  * The score is never sent: Laravel works it out from the keys (TypingFightReplay).
+ * Question mode (T87) has no keys (keys = []): its answers were checked one by one.
  */
 class TypingFightFinishRequest extends FormRequest
 {
@@ -32,7 +33,7 @@ class TypingFightFinishRequest extends FormRequest
             : '/^[a-z]$/';
 
         return [
-            'keys' => ['present', 'array', 'max:'.config('learning.typing_fight.max_keys')],
+            'keys' => ['present', 'array', 'max:'.($this->game()->isQuestion() ? 0 : config('learning.typing_fight.max_keys'))],
             'keys.*' => ['required', 'array', 'size:2'],
             'keys.*.0' => ['required', 'integer', 'min:0', "max:{$roundMs}"],
             'keys.*.1' => ['required', 'string', "regex:{$key}"],

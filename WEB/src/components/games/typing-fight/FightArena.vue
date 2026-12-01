@@ -4,9 +4,11 @@ import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
 import { MOVES, reactionTo } from "@/components/games/typing-fight/fighterRig";
 import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
 import FightParagraph from "@/components/games/typing-fight/FightParagraph.vue";
+import FightQuestion from "@/components/games/typing-fight/FightQuestion.vue";
 import { useCpuFighter } from "@/composables/games/useCpuFighter";
 import { useFightSounds } from "@/composables/games/useFightSounds";
 import { isParagraphKey, useParagraphFight, wordCount } from "@/composables/games/useParagraphFight";
+import { isAnswerKey, useQuestionFight } from "@/composables/games/useQuestionFight";
 import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
 
 /**
@@ -21,6 +23,10 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * The student types the paragraph exactly, capitals and punctuation too (FightParagraph; the phone
  * keyboard gets Shift, punctuation and Space keys); a finished
  * word punches, every wrong key is a punch from the computer (useParagraphFight). No super combos.
+ *
+ * Question mode (T87, game.kind "question", against the computer): game = { questions, round_seconds (one
+ * question), hit, damage }; check(index, answer) sends one answer to the server (Laravel says if it is
+ * right). A right answer punches, a wrong one (or time up) is a punch from the computer (useQuestionFight).
  *
  * With a friend (T82): duel = useFightRoom(). The countdown ends at the server's start time, each
  * finished word is sent to the server, the friend's typing shows live, and health and the end
@@ -42,12 +48,15 @@ const props = defineProps({
   game: { type: Object, required: true },
   speed: { type: String, default: "normal" },
   duel: { type: Object, default: null },
+  // Question mode: (index, answer | null) => Promise<{ right, answer, hp?, result? }>
+  check: { type: Function, default: null },
 });
 const emit = defineEmits(["finished", "quit"]);
 
 const { t, locale } = useI18n({ useScope: "global" });
 const sounds = useFightSounds();
 const paragraph = props.game.kind === "paragraph";
+const question = props.game.kind === "question";
 
 const arenaRef = ref(null);
 const youRef = ref(null);
@@ -352,9 +361,12 @@ const onWord = (index, keys) => {
   });
 };
 
-const fight = paragraph
-  ? useParagraphFight({ onHit, onEnd })
-  : useTypingFight({ onHit, onEnd, onWord, onTimeUp: () => duel?.timeUp(), friend: Boolean(duel) });
+function makeFight() {
+  if (question) return useQuestionFight({ onHit, onEnd, check: props.check });
+  if (paragraph) return useParagraphFight({ onHit, onEnd });
+  return useTypingFight({ onHit, onEnd, onWord, onTimeUp: () => duel?.timeUp(), friend: Boolean(duel) });
+}
+const fight = makeFight();
 const cpuPlayer = useCpuFighter(fight);
 
 if (duel) {
@@ -420,7 +432,9 @@ const begin = () => {
   later(() => {
     countdown.value = t("Fight!");
     sounds.play.go();
-    if (paragraph) {
+    if (question) {
+      fight.start(props.game);
+    } else if (paragraph) {
       fight.start(props.game.paragraph, props.game.round_seconds, props.game.hit);
     } else if (duel) {
       fight.start(props.game.words, props.game.round_seconds, [], Math.max(0, -startIn));
@@ -442,16 +456,24 @@ onBeforeUnmount(() => {
 
 const type = (letter) => {
   sounds.unlock();
+  if (letter === "Backspace") return fight.backspace?.();
   fight.type(letter);
   duel?.whisper(fight.you.index, fight.you.letter);
 };
 
+/** Keys this mode takes from the real keyboard. */
+const takesKey = (key) => {
+  if (question) return isAnswerKey(key) || key === "Backspace";
+  if (paragraph) return isParagraphKey(key);
+  return /^[a-z]$/.test(key ?? "");
+};
+
 // The real keyboard (computer): letters a–z only. Paragraph mode: the key exactly as typed —
-// a capital letter (Shift or Caps Lock), space and punctuation too
+// a capital letter (Shift or Caps Lock), space and punctuation too. Question mode: letters, space, ' - and Backspace
 const onKeydown = (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  const key = paragraph ? event.key : event.key?.toLowerCase();
-  if (!(paragraph ? isParagraphKey(key) : /^[a-z]$/.test(key ?? ""))) return;
+  const key = paragraph || question ? event.key : event.key?.toLowerCase();
+  if (!takesKey(key)) return;
   if (fight.phase.value !== "play") return;
   event.preventDefault();
   type(key);
@@ -485,7 +507,13 @@ const cpuTyped = computed(() => fight.cpu.word?.word.slice(0, fight.cpu.letter) 
 const cpuLeft = computed(() => fight.cpu.word?.word.slice(fight.cpu.letter) ?? "");
 const speedTitle = computed(() => ({ easy: t("Easy"), normal: t("Normal"), hard: t("Hard") })[props.speed]);
 const opponentLabel = computed(() => (duel ? duel.opponent.value?.name || t("Your friend") : `${t("Computer")} · ${speedTitle.value}`));
-const hitLabel = computed(() => t("Wrong key: the computer hits you (−{n})", { n: props.game.hit }));
+const hitLabel = computed(() =>
+  question
+    ? t("Wrong answer: the computer hits you (−{n})", { n: props.game.hit })
+    : t("Wrong key: the computer hits you (−{n})", { n: props.game.hit }),
+);
+// The clock turns red near the end (Question mode: of one question)
+const hurry = computed(() => fight.phase.value === "play" && fight.secondsLeft.value <= (question ? 5 : 10));
 const opponentTypingLabel = computed(() =>
   duel ? t("{name} is typing", { name: duel.opponent.value?.name || t("Your friend") }) : t("Computer is typing"),
 );
@@ -495,7 +523,7 @@ const opponentTypingLabel = computed(() =>
   <section
     ref="arenaRef"
     class="arena"
-    :class="{ 'arena--paragraph': paragraph }"
+    :class="{ 'arena--paragraph': paragraph, 'arena--question': question }"
     :style="{ '--arena-top': `${arenaTop}px` }"
     :aria-label="$t('Typing Fight')"
   >
@@ -527,7 +555,7 @@ const opponentTypingLabel = computed(() =>
           <i class="hp__fill" :style="{ width: hpPercent(shownHp('you')) }" />
         </div>
       </div>
-      <div class="clock" :class="{ 'clock--hurry': fight.phase.value === 'play' && fight.secondsLeft.value <= 10 }">
+      <div class="clock" :class="{ 'clock--hurry': hurry }">
         <b>{{ fight.phase.value === "ready" ? game.round_seconds : fight.secondsLeft.value }}</b>
         <span>{{ $t("sec") }}</span>
       </div>
@@ -543,7 +571,7 @@ const opponentTypingLabel = computed(() =>
       </div>
     </div>
     <p class="cpu-typing" aria-hidden="true">
-      <span v-if="paragraph">{{ hitLabel }}</span>
+      <span v-if="paragraph || question">{{ hitLabel }}</span>
       <span v-else-if="fight.cpu.wait" class="cpu-typing__wait">{{ fight.cpu.wait === "ultimate" ? $t("Ultimate!") : $t("Stunned!") }}</span>
       <template v-else>
         <span>{{ opponentTypingLabel }}</span>
@@ -650,6 +678,11 @@ const opponentTypingLabel = computed(() =>
       </p>
     </div>
 
+    <!-- Question mode: the question, its 3 answers and what was typed -->
+    <div v-else-if="question" class="target target--question">
+      <FightQuestion :fight="fight" @retry="fight.retry()" />
+    </div>
+
     <!-- The word to type -->
     <!-- During an ultimate: hit by it → the word waits (dimmed); doing it → the next word shows after it -->
     <div v-else class="target" :class="fight.you.wait && `target--${fight.you.wait}`">
@@ -674,7 +707,7 @@ const opponentTypingLabel = computed(() =>
       </p>
     </div>
 
-    <FightKeyboard class="arena__keyboard" :paragraph="paragraph" @key="type" />
+    <FightKeyboard class="arena__keyboard" :paragraph="paragraph" :answer="question" @key="type" />
   </section>
 </template>
 
@@ -1316,6 +1349,12 @@ const opponentTypingLabel = computed(() =>
     justify-items: stretch;
     padding-block: 8px 6px;
   }
+
+  // The question has its own space around it (FightQuestion)
+  &--question {
+    justify-items: stretch;
+    padding-block: 0;
+  }
 }
 
 .target__wait {
@@ -1551,6 +1590,10 @@ const opponentTypingLabel = computed(() =>
 
     &--paragraph {
       padding-block: 6px 4px;
+    }
+
+    &--question {
+      padding-block: 0;
     }
   }
 }

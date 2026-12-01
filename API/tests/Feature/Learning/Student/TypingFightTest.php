@@ -128,7 +128,7 @@ class TypingFightTest extends TestCase
         $topics = collect($this->getJson(self::URL)->assertOk()->assertJsonMissingPath('data.levels')->json('data.topics'));
 
         $this->assertSame(['Animals', 'Fruits', 'Food and drinks', 'Family', 'School', 'Body', 'Jobs', 'Places', 'Weather'], $topics->pluck('name_en')->all());
-        $this->assertSame(['id', 'name_en', 'name_km', 'icon', 'words_count', 'paragraphs_count'], array_keys($topics->first()));
+        $this->assertSame(['id', 'name_en', 'name_km', 'icon', 'words_count', 'paragraphs_count', 'questions_count'], array_keys($topics->first()));
         $this->assertSame('សត្វ', $topics->first()['name_km']);
         $this->assertSame('tabler-paw', $topics->first()['icon']);
         $this->assertSame(20, $topics->first()['words_count']);

@@ -86,6 +86,10 @@ Route::post('lessons/{lesson:slug}/writing', [WritingController::class, 'store']
 Route::get('games/typing-fight', [TypingFightController::class, 'show'])->middleware('throttle:30,1,typing-fight');
 Route::post('games/typing-fight', [TypingFightController::class, 'start'])
     ->middleware('throttle:'.config('learning.typing_fight.start_per_minute').',1,typing-fight-start');
+// Question mode (T87): one answer at a time, checked at once
+Route::post('games/typing-fight/{game}/answer', [TypingFightController::class, 'answer'])
+    ->whereNumber('game')
+    ->middleware('throttle:'.config('learning.typing_fight.answer_per_minute').',1,typing-fight-answer');
 Route::post('games/typing-fight/{game}/finish', [TypingFightController::class, 'finish'])
     ->whereNumber('game')
     ->middleware('throttle:'.config('learning.typing_fight.submit_per_minute').',1,typing-fight-finish');

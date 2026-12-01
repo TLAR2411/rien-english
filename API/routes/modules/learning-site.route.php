@@ -22,6 +22,9 @@ Route::get('lessons/{lesson:slug}', [LessonController::class, 'show']);
 Route::get('games/typing-fight', [TypingFightController::class, 'show']);
 Route::post('games/typing-fight', [TypingFightController::class, 'start'])
     ->middleware('throttle:'.config('learning.typing_fight.guest_start_per_minute').',1,guest-typing-fight');
+// Question mode (T87): check one answer (the right answers come sealed with the round)
+Route::post('games/typing-fight/answer', [TypingFightController::class, 'answer'])
+    ->middleware('throttle:'.config('learning.typing_fight.answer_per_minute').',1,guest-typing-fight-answer');
 
 // "Report a mistake" on a lesson or a quiz question (visitors too; a logged-in user is saved as the sender)
 // Limit: config learning.reports.per_minute (the "mistake-reports" limiter in AppServiceProvider)

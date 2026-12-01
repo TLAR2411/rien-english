@@ -7,7 +7,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Typing Fight: start a game against the computer — the topic (empty = Mixed), the computer speed
- * (paragraph mode: how hard it hits) and the kind: "words" (default) or "paragraph" (T86).
+ * (paragraph and question mode: how hard it hits) and the kind: "words" (default), "paragraph" (T86)
+ * or "question" (T87).
  */
 class TypingFightStartRequest extends TypingFightTopicRequest
 {

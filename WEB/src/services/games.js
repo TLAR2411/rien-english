@@ -6,14 +6,16 @@ import { api } from "@/utils/api";
  */
 
 /**
- * Typing Fight choose screen → { topics: [{ id, name_en, name_km, icon, words_count, paragraphs_count }],
- * round_seconds, cpu_wpm, paragraph_hit: { easy, normal, hard }, best: { best_wpm, wins, games } }.
+ * Typing Fight choose screen → { topics: [{ id, name_en, name_km, icon, words_count, paragraphs_count, questions_count }],
+ * round_seconds, cpu_wpm, paragraph_hit: { easy, normal, hard }, question_hit: { easy, normal, hard }, question_seconds,
+ * best: { best_wpm, wins, games } }.
  */
 export const getTypingFight = async () => (await api.get("student/games/typing-fight", { silent: true })).data.data;
 
 /**
- * Start a game (topic = id, null = Mixed; kind = "words" | "paragraph", T86)
+ * Start a game (topic = id, null = Mixed; kind = "words" | "paragraph" (T86) | "question" (T87))
  * → { id, kind, topic, round_seconds, words, paragraph, hit, cpu: { words, moves } } (the computer's moves come from the server).
+ * Question mode also: questions: [{ question, answers: [3] }] (never which one is right), damage; round_seconds = one question.
  */
 export const startTypingFight = async ({ topic, speed, kind }) =>
   (await api.post("student/games/typing-fight", { topic, speed, kind }, { silent: true })).data.data;
@@ -21,7 +23,10 @@ export const startTypingFight = async ({ topic, speed, kind }) =>
 /** Visitors, no login (T83): the choose screen → { topics, round_seconds, cpu_wpm, paragraph_hit } (no best: nothing is saved). */
 export const getGuestTypingFight = async () => (await api.get("site/games/typing-fight", { silent: true })).data.data;
 
-/** Visitors, no login (T83): a round (topic = id, null = Mixed; kind as above) → the same as startTypingFight, not saved, no id. */
+/**
+ * Visitors, no login (T83): a round (topic = id, null = Mixed; kind as above) → the same as startTypingFight, not saved, no id.
+ * Question mode: also token = the right answers, sealed by the server (the browser cannot read them).
+ */
 export const startGuestTypingFight = async ({ topic, speed, kind }) =>
   (await api.post("site/games/typing-fight", { topic, speed, kind }, { silent: true })).data.data;
 
@@ -47,6 +52,17 @@ export const leaveFightRoom = (code) => roomCall(code, "leave");
 /** One finished word: index = which word, keys = [[ms, "a"], …] typed for it (wrong letters too). */
 export const sendFightWord = async (code, index, keys) =>
   (await api.post(room(code, "words"), { index, keys }, { silent: true })).data.data;
+
+/**
+ * Question mode (T87): one answer (null = time up) → { right, answer: the right answer, late, hp: { you, cpu },
+ * result: null, or the saved result when this answer ended the fight }.
+ */
+export const answerTypingFight = async (id, index, answer) =>
+  (await api.post(`student/games/typing-fight/${id}/answer`, { index, answer }, { silent: true })).data.data;
+
+/** Question mode for visitors (T87): one answer of a round, with its sealed token → { right, answer }. Nothing is saved. */
+export const answerGuestTypingFight = async (token, index, answer) =>
+  (await api.post("site/games/typing-fight/answer", { token, index, answer }, { silent: true })).data.data;
 
 /** Send the keys typed ([[ms, "a"], …]) → the result worked out and saved by the server. */
 export const finishTypingFight = async (id, keys) =>

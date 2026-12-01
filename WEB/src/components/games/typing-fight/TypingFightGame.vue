@@ -4,6 +4,8 @@ import FightResult from "@/components/games/typing-fight/FightResult.vue";
 import FightRoomLobby from "@/components/games/typing-fight/FightRoomLobby.vue";
 import { useFightRoom } from "@/composables/games/useFightRoom";
 import {
+  answerGuestTypingFight,
+  answerTypingFight,
   finishTypingFight,
   getGuestTypingFight,
   getTypingFight,
@@ -18,6 +20,9 @@ import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
  * 1 Choose what to type (words or a paragraph), a topic (or Mixed) and the computer speed → 2 Fight → 3 Result.
  * - Paragraph (T86): against the computer only, typed exactly (capitals and punctuation too). A topic shows only when it has paragraphs; the
  *   speed buttons become the computer's strength (HP a wrong key costs).
+ * - Question (T87): against the computer only: questions with 3 answers, type the right one. A topic shows
+ *   only when it has enough questions; the speed buttons are the computer's strength (HP a wrong answer
+ *   costs). Each answer is checked by the server; a student's last answer brings the saved result.
  * The server starts each game (words + the computer's moves). Admin → Settings can turn the game off.
  * - Student (pages/student/games/typing-fight.vue): at the end only the keys typed are sent;
  *   Laravel works out the result, saves it, and it counts for the streak.
@@ -36,7 +41,7 @@ const api = computed(() =>
 const home = computed(() => (props.guest ? homeRoute() : studentDashboardRoute()));
 
 const SPEEDS = ["easy", "normal", "hard"];
-const KINDS = ["words", "paragraph"];
+const KINDS = ["words", "paragraph", "question"];
 const KIND_KEY = "rien.typingFight.kind";
 const SPEED_KEY = "rien.typingFight.speed";
 const TOPIC_KEY = "rien.typingFight.topic";
@@ -47,7 +52,7 @@ const route = useRoute();
 const router = useRouter();
 
 const step = ref("choose"); // choose → fight → saving → result; with a friend: choose → room → fight → result
-const kind = ref(readKind()); // words | paragraph (T86)
+const kind = ref(readKind()); // words | paragraph (T86) | question (T87)
 const mode = ref("cpu"); // cpu | friend
 const duel = useFightRoom();
 const joinCode = ref("");
@@ -96,8 +101,9 @@ function readKind() {
 }
 
 const isParagraph = computed(() => kind.value === "paragraph");
+const isQuestion = computed(() => kind.value === "question");
 
-// Paragraphs are played against the computer, with a topic that has paragraphs
+// Paragraphs and questions are played against the computer, with a topic that has them
 watch(
   kind,
   (value) => {
@@ -106,14 +112,27 @@ watch(
     } catch {
       // Private window: the choice is not remembered
     }
-    if (value !== "paragraph") return;
+    if (value === "words") return;
     mode.value = "cpu";
     if (topic.value && !topicList.value.some((item) => item.id === topic.value)) topic.value = null;
   },
 );
 
-/** The topics to choose from: in Paragraph mode only the ones that have paragraphs. */
-const topicList = computed(() => (setup.value?.topics ?? []).filter((item) => !isParagraph.value || item.paragraphs_count > 0));
+/** The topics to choose from: in Paragraph / Question mode only the ones that have paragraphs / questions. */
+const topicList = computed(() =>
+  (setup.value?.topics ?? []).filter((item) => {
+    if (isParagraph.value) return item.paragraphs_count > 0;
+    if (isQuestion.value) return item.questions_count > 0;
+    return true;
+  }),
+);
+
+/** How many of this kind a topic has (shown under its name). */
+const topicCount = (item) => {
+  if (isParagraph.value) return t("{n} paragraphs", { n: item.paragraphs_count });
+  if (isQuestion.value) return t("{n} questions", { n: item.questions_count });
+  return t("{n} words", { n: item.words_count });
+};
 
 function readSpeed() {
   try {
@@ -244,11 +263,23 @@ const start = async () => {
   }
 };
 
+/** Question mode: send one answer to be checked (a visitor's round has its right answers sealed in `token`). */
+const checkAnswer = (index, answer) =>
+  props.guest ? answerGuestTypingFight(game.value.token, index, answer) : answerTypingFight(game.value.id, index, answer);
+
 /** The fight is over: a student sends the keys (the server's result is the one shown and saved). */
-const finished = async ({ keys, ...seen }) => {
+const finished = async ({ keys, server, ...seen }) => {
   if (props.guest) {
     result.value = seen;
     saved.value = false;
+    step.value = "result";
+    return;
+  }
+  // Question mode: the last answer already brought the saved result
+  if (server) {
+    result.value = server;
+    saved.value = true;
+    if (setup.value) setup.value.best = server.best;
     step.value = "result";
     return;
   }
@@ -266,10 +297,11 @@ const finished = async ({ keys, ...seen }) => {
 
 const topicName = (item) => (locale.value === "km" && item.name_km ? item.name_km : item.name_en);
 const speedTitle = (value) => ({ easy: t("Easy"), normal: t("Normal"), hard: t("Hard") })[value];
-const speedHint = (value) =>
-  isParagraph.value
-    ? t("−{n} health a mistake", { n: setup.value.paragraph_hit?.[value] ?? 0 })
-    : t("{n} words a minute", { n: setup.value.cpu_wpm[value] });
+const speedHint = (value) => {
+  if (isParagraph.value) return t("−{n} health a mistake", { n: setup.value.paragraph_hit?.[value] ?? 0 });
+  if (isQuestion.value) return t("−{n} health a wrong answer", { n: setup.value.question_hit?.[value] ?? 0 });
+  return t("{n} words a minute", { n: setup.value.cpu_wpm[value] });
+};
 </script>
 
 <template>
@@ -300,7 +332,7 @@ const speedHint = (value) =>
 
       <fieldset class="choose__group">
         <legend class="choose__label">{{ $t("What do you want to type?") }}</legend>
-        <div class="modes modes--two">
+        <div class="modes modes--kinds">
           <button type="button" class="mode" :aria-pressed="kind === 'words'" @click="kind = 'words'">
             <span class="mode__icon"><VIcon icon="tabler-letter-case" size="22" /></span>
             <span class="mode__text">
@@ -315,10 +347,22 @@ const speedHint = (value) =>
               <span>{{ $t("A short text") }}</span>
             </span>
           </button>
+          <button type="button" class="mode" :aria-pressed="kind === 'question'" @click="kind = 'question'">
+            <span class="mode__icon"><VIcon icon="tabler-help-circle" size="22" /></span>
+            <span class="mode__text">
+              <b>{{ $t("Question") }}</b>
+              <span>{{ $t("Choose the answer") }}</span>
+            </span>
+          </button>
         </div>
       </fieldset>
 
-      <ul v-if="isParagraph" class="rules">
+      <ul v-if="isQuestion" class="rules">
+        <li><i class="rules__dot rules__dot--green" />{{ $t("Type the right answer: you punch.") }}</li>
+        <li><i class="rules__dot rules__dot--red" />{{ $t("A wrong answer, or time up: the computer hits you.") }}</li>
+        <li><i class="rules__dot rules__dot--amber" />{{ $t("{n} seconds for each question.", { n: setup.question_seconds }) }}</li>
+      </ul>
+      <ul v-else-if="isParagraph" class="rules">
         <li><i class="rules__dot rules__dot--green" />{{ $t("Type a word right: you punch.") }}</li>
         <li><i class="rules__dot rules__dot--red" />{{ $t("A wrong key, or a small letter for a capital: the computer hits you.") }}</li>
         <li><i class="rules__dot rules__dot--amber" />{{ $t("Finish the paragraph before the time is up: K.O.!") }}</li>
@@ -329,7 +373,7 @@ const speedHint = (value) =>
         <li><i class="rules__dot rules__dot--amber" />{{ $t("3 words with no mistakes: a super punch.") }}</li>
       </ul>
 
-      <fieldset v-if="!isParagraph" class="choose__group">
+      <fieldset v-if="kind === 'words'" class="choose__group">
         <legend class="choose__label">{{ $t("Play with") }}</legend>
         <div class="modes">
           <button type="button" class="mode" :aria-pressed="mode === 'cpu'" @click="mode = 'cpu'">
@@ -367,13 +411,13 @@ const speedHint = (value) =>
           >
             <VIcon :icon="item.icon" size="24" class="topic__icon" />
             <span class="topic__name" :class="{ 'site-km': locale === 'km' && item.name_km }">{{ topicName(item) }}</span>
-            <small>{{ isParagraph ? $t("{n} paragraphs", { n: item.paragraphs_count }) : $t("{n} words", { n: item.words_count }) }}</small>
+            <small>{{ topicCount(item) }}</small>
           </button>
         </div>
       </fieldset>
 
       <fieldset v-if="mode === 'cpu'" class="choose__group">
-        <legend class="choose__label">{{ isParagraph ? $t("Computer strength") : $t("Computer speed") }}</legend>
+        <legend class="choose__label">{{ kind === "words" ? $t("Computer speed") : $t("Computer strength") }}</legend>
         <div class="chips">
           <button
             v-for="value in SPEEDS"
@@ -389,7 +433,10 @@ const speedHint = (value) =>
         </div>
       </fieldset>
 
-      <p v-if="isParagraph" class="choose__note">
+      <p v-if="isQuestion" class="choose__note">
+        {{ guest ? $t("Free, no account needed. Type one of the 3 answers; a key that fits no answer is not counted.") : $t("Type one of the 3 answers; a key that fits no answer is not counted.") }}
+      </p>
+      <p v-else-if="isParagraph" class="choose__note">
         {{ guest ? $t("Free, no account needed. Type every key as you see it: capital letters (Shift) and . , ? too.") : $t("Type every key as you see it: capital letters (Shift) and . , ? too.") }}
       </p>
       <p v-else class="choose__note">
@@ -455,7 +502,15 @@ const speedHint = (value) =>
 
     <!-- 2 The fight -->
     <FightArena v-else-if="step === 'fight' && mode === 'friend'" :key="round" :game="game" :duel="duel" @finished="friendFinished" @quit="leaveRoom" />
-    <FightArena v-else-if="step === 'fight'" :key="round" :game="game" :speed="speed" @finished="finished" @quit="step = 'choose'" />
+    <FightArena
+      v-else-if="step === 'fight'"
+      :key="round"
+      :game="game"
+      :speed="speed"
+      :check="checkAnswer"
+      @finished="finished"
+      @quit="step = 'choose'"
+    />
 
     <!-- The server works out the result -->
     <section v-else-if="step === 'saving'" class="choose choose--saving" aria-live="polite">
@@ -483,13 +538,26 @@ const speedHint = (value) =>
   display: grid;
   gap: 10px;
 
-  // Words / Paragraph: side by side
-  &--two {
-    grid-template-columns: 1fr 1fr;
+  // Words / Paragraph / Question: side by side, the icon above the name
+  &--kinds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 
     .mode {
-      gap: 10px;
-      padding: 12px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 12px 10px;
+    }
+
+    .mode__icon {
+      inline-size: 36px;
+      block-size: 36px;
+      border-radius: 10px;
+    }
+
+    .mode__text span {
+      font-size: 12px;
+      line-height: 1.3;
     }
   }
 }

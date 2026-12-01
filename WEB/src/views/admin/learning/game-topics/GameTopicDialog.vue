@@ -2,13 +2,25 @@
 import AppDialog from "@/components/AppDialog.vue";
 import { requiredValidator } from "@/@core/utils/validators";
 import { typedText } from "@/composables/games/useParagraphFight";
-import { GAME_TOPIC_ICONS, PARAGRAPH_RULES, paragraphsToText, parseParagraphs, parseTopicWords, topicWordsToText } from "@/constants/games";
+import {
+  GAME_TOPIC_ICONS,
+  PARAGRAPH_RULES,
+  QUESTION_RULES,
+  normalizeAnswer,
+  paragraphsToText,
+  parseParagraphs,
+  parseQuestions,
+  parseTopicWords,
+  questionsToText,
+  topicWordsToText,
+} from "@/constants/games";
 
 /**
  * Add / edit a Typing Fight topic (T84): names, icon, on/off, and its words —
  * one per line "apple = ផ្លែប៉ោម" (paste many at once). The list saves it (emits "save").
  * The server checks every word again (a–z only, 2–12 letters, once, with a meaning).
  * Paragraphs (T86, optional, for Paragraph mode): an empty line between them.
+ * Questions (T87, optional, for Question mode): one per line "question = right | wrong | wrong".
  */
 const props = defineProps({
   isDialogVisible: { type: Boolean, required: true },
@@ -23,15 +35,29 @@ const { t } = useI18n();
 const MIN_WORDS = 5;
 const WORD_PATTERN = /^[a-z]{2,12}$/;
 
-const emptyForm = () => ({ name_en: "", name_km: "", icon: "tabler-category", is_active: true, wordsText: "", paragraphsText: "" });
+const emptyForm = () => ({
+  name_en: "",
+  name_km: "",
+  icon: "tabler-category",
+  is_active: true,
+  wordsText: "",
+  paragraphsText: "",
+  questionsText: "",
+});
 const form = ref(emptyForm());
 const isEdit = computed(() => !!form.value.id);
 
 watch(
   () => [props.isDialogVisible, props.topic],
   () => {
-    const { words, paragraphs, ...topic } = props.topic ?? {};
-    form.value = { ...emptyForm(), ...topic, wordsText: topicWordsToText(words), paragraphsText: paragraphsToText(paragraphs) };
+    const { words, paragraphs, questions, ...topic } = props.topic ?? {};
+    form.value = {
+      ...emptyForm(),
+      ...topic,
+      wordsText: topicWordsToText(words),
+      paragraphsText: paragraphsToText(paragraphs),
+      questionsText: questionsToText(questions),
+    };
   },
   { immediate: true },
 );
@@ -67,11 +93,32 @@ const paragraphsRule = () => {
   return true;
 };
 
+const questions = computed(() => parseQuestions(form.value.questionsText));
+
+const questionsRule = () => {
+  const { max, questionMax, answer: pattern } = QUESTION_RULES;
+  const { questions: list, errors } = questions.value;
+  if (errors.length) return t("Line {lines}: write the question, then =, then 3 answers with | between them.", { lines: errors.join(", ") });
+  if (list.length > max) return t("A topic can have at most {n} questions.", { n: max });
+  for (const [i, { question, answers }] of list.entries()) {
+    const line = i + 1;
+    if (question.length > questionMax) return t("Question {n} is too long. Write at most {max} letters.", { n: line, max: questionMax });
+    const bad = answers.find((answer) => !pattern.test(answer));
+    if (bad) return t("Question {n}: answer \"{answer}\" — use English letters, space, ' and - only, up to 30 letters.", { n: line, answer: bad });
+    // No answer may be the start of another: the longer one could never be typed ("go" / "goes")
+    const plain = answers.map(normalizeAnswer);
+    const clash = plain.find((one, a) => plain.some((other, b) => a !== b && other.startsWith(one)));
+    if (clash) return t("Question {n}: \"{answer}\" is the same as, or the start of, another answer. Change one answer.", { n: line, answer: clash });
+  }
+  if (new Set(list.map((q) => q.question)).size !== list.length) return t("A question is in the list twice.");
+  return true;
+};
+
 const onSubmit = async (validation) => {
   const { valid } = (await validation) || { valid: true };
   if (!valid) return;
-  const { wordsText, paragraphsText, ...topic } = form.value;
-  emit("save", { ...topic, words: parsed.value.words, paragraphs: paragraphs.value });
+  const { wordsText, paragraphsText, questionsText, ...topic } = form.value;
+  emit("save", { ...topic, words: parsed.value.words, paragraphs: paragraphs.value, questions: questions.value.questions });
 };
 </script>
 
@@ -138,6 +185,21 @@ const onSubmit = async (validation) => {
           class="topic-words"
           :rules="[paragraphsRule]"
           :hint="$t('Optional, for Paragraph mode. Leave an empty line between paragraphs. Short and simple: 40 to 400 letters.')"
+          persistent-hint
+        />
+      </VCol>
+      <VCol cols="12">
+        <AppTextarea
+          v-model="form.questionsText"
+          :label="$t('Questions ({n})', { n: questions.questions.length })"
+          :placeholder="'Which animal says woof? = dog | cat | fish\nWhat color is a banana? = yellow | blue | pink'"
+          rows="6"
+          auto-grow
+          max-rows="14"
+          spellcheck="false"
+          class="topic-words"
+          :rules="[questionsRule]"
+          :hint="$t('Optional, for Question mode. One per line: the question, then =, then the right answer first and two wrong ones, with | between them. Students need at least 5.')"
           persistent-hint
         />
       </VCol>
