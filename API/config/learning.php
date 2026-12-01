@@ -132,8 +132,9 @@ return [
         'paragraph_wpm_max' => 60,
         'max_paragraphs' => 20,
         'paragraph_extra_seconds' => 5,
-        // English letters, spaces and simple punctuation only (no numbers: write "ten", not "10")
-        'paragraph_pattern' => "/^[A-Za-z\\s.,!?'’\":;-]+$/u",
+        // English letters, spaces and . , ! ? ' " : ; - only (no numbers: write "ten", not "10").
+        // Curly quotes ’ “ ” are allowed: the game makes them plain (students type ' and ")
+        'paragraph_pattern' => "/^[A-Za-z\\s.,!?'‘’\"“”:;-]+$/u",
         // Paragraphs for Mixed when no topic has one
         'fallback_paragraphs' => [
             'My name is Dara. I live in a small village with my family. Every day I go to school by bicycle. I want to learn English to talk with people from other countries.',

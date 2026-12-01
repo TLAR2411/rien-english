@@ -5,10 +5,11 @@ import { FIGHT, moveFor } from "@/composables/games/useTypingFight";
  * The final result is worked out again by Laravel from the keys typed (API TypingFightParagraphReplay),
  * with the same rules — keep both the same:
  *
- * - The student types the letters and spaces of the paragraph (typedText: lower case, no punctuation,
- *   one space between words). Capitals and punctuation are shown, the game fills them in.
+ * - The student types the paragraph exactly as it is shown (typedText: one space between words):
+ *   capital letters must be capital ("F", not "f") and . , ! ? ' " : ; - must be typed too.
  * - Both fighters start with 100 HP. The computer does not type.
- * - A word typed to its last letter → a punch worth the word's share of 100 HP (by letters):
+ * - A word typed to its last key ("farmer," ends with the comma) → a punch worth the word's share
+ *   of 100 HP (by keys, spaces not counted):
  *   the whole paragraph = 100 = knock-out, the student wins.
  * - A wrong key → the computer hits the student (`hit` HP: Easy / Normal / Hard), who must type the right key.
  * - Student HP 0 → the computer wins by knock-out. Time up before the end → the computer wins.
@@ -18,13 +19,26 @@ import { FIGHT, moveFor } from "@/composables/games/useTypingFight";
  */
 export const SPACE_KEY = "_";
 
-/** What the student types: "Hi, it's me!" → "hi its me". */
+/** The keys a paragraph can have besides the letters and space (TypingFightParagraphReplay::PUNCTUATION). */
+export const PUNCTUATION = [".", ",", "?", "!", "'", '"', ":", ";", "-"];
+
+/** A key the paragraph game takes: a letter (small or capital), a space or a punctuation key. */
+export const isParagraphKey = (key) => /^[A-Za-z ]$/.test(key ?? "") || PUNCTUATION.includes(key);
+
+/**
+ * What the student types: the paragraph with one space between words. Curly quotes become plain
+ * ones (’ → '), and anything the game keyboard cannot type is left out.
+ */
 export const typedText = (paragraph) =>
   String(paragraph ?? "")
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, "")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^A-Za-z\s.,!?'":;-]/g, "")
     .replace(/\s+/g, " ")
     .trim();
+
+/** The plain word, as the server gives it for the result: "Farmer," → "farmer". */
+const plainWord = (word) => word.replace(/[^A-Za-z]/g, "").toLowerCase();
 
 /** HP taken from the computer after `done` of `all` letters: 100 at the very end. */
 const share = (done, all) => (all > 0 ? Math.round((FIGHT.maxHp * done) / all) : 0);
@@ -91,7 +105,7 @@ export function useParagraphFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     }, 250);
   };
 
-  /** The player typed a letter (a–z) or a space (" "). */
+  /** The player typed a key: a letter (small or capital), a space (" ") or a punctuation key. */
   const type = (key) => {
     if (phase.value !== "play" || pos.value >= text.length) return;
     const ms = now();
@@ -104,7 +118,7 @@ export function useParagraphFight({ onHit = () => {}, onEnd = () => {} } = {}) {
       pos.value += 1;
       if (key === " ") return;
       lettersDone += 1;
-      // The last letter of a word: a punch worth its share of the computer's health
+      // The last key of a word: a punch worth its share of the computer's health
       if (pos.value === text.length || text[pos.value] === " ") {
         const before = cpu.hp;
         cpu.hp = Math.max(0, FIGHT.maxHp - share(lettersDone, letters));
@@ -118,7 +132,8 @@ export function useParagraphFight({ onHit = () => {}, onEnd = () => {} } = {}) {
     // Wrong key: the computer hits you
     you.wrong = true;
     stats.mistakes += 1;
-    stats.missed.add(wordAt(pos.value));
+    const missed = plainWord(wordAt(pos.value));
+    if (missed) stats.missed.add(missed);
     you.hp = Math.max(0, you.hp - hit);
     onHit({ by: "cpu", move: "punch", damage: hit, mistake: true });
     if (you.hp <= 0) end(true);

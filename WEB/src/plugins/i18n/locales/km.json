@@ -3011,13 +3011,10 @@
   "Paragraph": "កថាខណ្ឌ",
   "A short text": "អត្ថបទខ្លីមួយ",
   "Type a word right: you punch.": "វាយពាក្យត្រូវ៖ អ្នកដាល់។",
-  "Type a wrong letter: the computer hits you.": "វាយអក្សរខុស៖ កុំព្យូទ័រដាល់អ្នក។",
   "Finish the paragraph before the time is up: K.O.!": "វាយកថាខណ្ឌចប់មុនអស់ម៉ោង៖ ផ្ដួល K.O.!",
   "{n} paragraphs": "{n} កថាខណ្ឌ",
   "Computer strength": "កម្លាំងវាយរបស់កុំព្យូទ័រ",
   "−{n} health a mistake": "−{n} កម្លាំង ក្នុងមួយកំហុស",
-  "Free, no account needed. Type the letters and spaces: the game adds capitals and . , ? for you.": "ឥតគិតថ្លៃ មិនចាំបាច់មានគណនី។ វាយតែអក្សរ និងដកឃ្លា៖ ហ្គេមដាក់អក្សរធំ និង . , ? ឱ្យអ្នក។",
-  "Type the letters and spaces: the game adds capitals and . , ? for you.": "វាយតែអក្សរ និងដកឃ្លា៖ ហ្គេមដាក់អក្សរធំ និង . , ? ឱ្យអ្នក។",
   "You typed the whole paragraph in {time}. Knock-out!": "អ្នកវាយកថាខណ្ឌចប់ក្នុងរយៈពេល {time}។ ផ្ដួលបាន!",
   "Too many wrong letters. The computer won by knock-out.": "វាយខុសច្រើនពេក។ កុំព្យូទ័រផ្ដួលអ្នកបាន។",
   "Time is up. Finish the whole paragraph to win.": "អស់ម៉ោងហើយ។ វាយកថាខណ្ឌឱ្យចប់ ដើម្បីឈ្នះ។",
@@ -3029,5 +3026,9 @@
   "Optional, for Paragraph mode. Leave an empty line between paragraphs. Short and simple: 40 to 400 letters.": "មិនចាំបាច់ សម្រាប់របៀបកថាខណ្ឌ។ ទុកបន្ទាត់ទទេមួយរវាងកថាខណ្ឌ។ ខ្លី និងងាយ៖ ពី 40 ទៅ 400 អក្សរ។",
   "Paragraphs": "កថាខណ្ឌ",
   "Paragraph time": "ពេលវេលាវាយកថាខណ្ឌ",
-  "Enough time to type the paragraph at this many words a minute (5 to 60). Lower = more time": "ពេលគ្រប់គ្រាន់ដើម្បីវាយកថាខណ្ឌ តាមចំនួនពាក្យក្នុងមួយនាទីនេះ (5 ដល់ 60)។ តិចជាង = ពេលច្រើនជាង"
+  "Enough time to type the paragraph at this many words a minute (5 to 60). Lower = more time": "ពេលគ្រប់គ្រាន់ដើម្បីវាយកថាខណ្ឌ តាមចំនួនពាក្យក្នុងមួយនាទីនេះ (5 ដល់ 60)។ តិចជាង = ពេលច្រើនជាង",
+  "Free, no account needed. Type every key as you see it: capital letters (Shift) and . , ? too.": "ឥតគិតថ្លៃ មិនចាំបាច់មានគណនី។ វាយគ្រប់អក្សរដូចដែលឃើញ៖ អក្សរធំ (Shift) និង . , ? ផងដែរ។",
+  "Type every key as you see it: capital letters (Shift) and . , ? too.": "វាយគ្រប់អក្សរដូចដែលឃើញ៖ អក្សរធំ (Shift) និង . , ? ផងដែរ។",
+  "A wrong key, or a small letter for a capital: the computer hits you.": "វាយខុស ឬវាយអក្សរតូចជំនួសអក្សរធំ៖ កុំព្យូទ័រដាល់អ្នក។",
+  "Capital letter (Shift)": "អក្សរធំ (Shift)"
 }

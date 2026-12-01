@@ -14,7 +14,8 @@ use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
- * T86 — Typing Fight "Paragraph" mode: type a short text of the topic against the computer.
+ * T86 — Typing Fight "Paragraph" mode: type a short text of the topic against the computer,
+ * exactly as it is shown: capital letters and punctuation . , ! ? ' " : ; - too.
  * A right word punches (its share of 100 HP, the whole paragraph = K.O.), a wrong key is a hit from
  * the computer (Easy 2 / Normal 4 / Hard 6). Time up before the end = the computer wins.
  * Laravel replays the keys (TypingFightParagraphReplay); visitors can play too (nothing saved).
@@ -56,7 +57,7 @@ class TypingFightParagraphTest extends TestCase
         return $game;
     }
 
-    /** Keys for typing this text (letters and spaces; a space is sent as "_"), one key every $gap ms. */
+    /** Keys for typing this text exactly (a space is sent as "_"), one key every $gap ms. */
     private function typed(string $text, int $at = 1000, int $gap = 100): array
     {
         return array_map(function (string $key, int $i) use ($at, $gap) {
@@ -82,9 +83,10 @@ class TypingFightParagraphTest extends TestCase
         }
     }
 
-    public function test_the_typed_text_has_only_lower_case_letters_and_one_space_between_words(): void
+    public function test_the_typed_text_keeps_capitals_and_punctuation_with_one_space_between_words(): void
     {
-        $this->assertSame('hi its me ok yes', TypingFightParagraphReplay::typedText("Hi,  it's me!\n\"OK\" - yes?"));
+        $this->assertSame('Hi, it\'s me! "OK" - yes?', TypingFightParagraphReplay::typedText("Hi,  it’s me!\n“OK” - yes?"));
+        $this->assertSame('I have cats.', TypingFightParagraphReplay::typedText('I have 10 cats.'), 'keys the game keyboard does not have are left out');
     }
 
     public function test_the_choose_screen_has_the_hits_and_the_paragraphs_of_each_topic(): void
@@ -151,7 +153,7 @@ class TypingFightParagraphTest extends TestCase
     {
         $game = $this->game('The cat sat. A dog ran!');
 
-        $data = $this->finish($game, $this->typed('the cat sat a dog ran'))->assertOk()->json('data');
+        $data = $this->finish($game, $this->typed('The cat sat. A dog ran!'))->assertOk()->json('data');
 
         $this->assertSame('paragraph', $data['kind']);
         $this->assertSame('win', $data['result']);
@@ -162,14 +164,39 @@ class TypingFightParagraphTest extends TestCase
         $game->refresh();
         $this->assertSame(100, $game->hp_left);
         $this->assertSame(0, $game->opponent_hp_left);
-        $this->assertSame(21, $game->letters_right, 'the spaces count as keys typed');
+        $this->assertSame(23, $game->letters_right, 'the spaces and punctuation count as keys typed');
+    }
+
+    public function test_a_small_letter_for_a_capital_and_a_missing_punctuation_key_are_wrong(): void
+    {
+        $game = $this->game('Hi, Tom.');
+        // "h" for "H", then a space where the comma is
+        $keys = [[1000, 'h'], [1100, 'H'], [1200, 'i'], [1300, '_'], [1400, ','], [1500, '_'], [1600, 'T'], [1700, 'o'], [1800, 'm'], [1900, '.']];
+
+        $data = $this->finish($game, $keys)->assertOk()->json('data');
+
+        $this->assertSame(2, $data['mistakes']);
+        $this->assertSame('win', $data['result']);
+        $this->assertSame(2, $data['words'], '"Tom." is finished by its full stop');
+        $this->assertSame(['hi'], array_column($data['missed'], 'word'));
+        $this->assertSame(100 - 2 * 4, $game->refresh()->hp_left);
+    }
+
+    public function test_a_word_is_finished_only_with_its_punctuation(): void
+    {
+        $game = $this->game('Yes, no.');
+
+        $this->finish($game, $this->typed('Yes'))->assertOk();
+
+        $this->assertSame(0, $game->refresh()->words_typed);
+        $this->assertSame(100, $game->opponent_hp_left);
     }
 
     public function test_a_wrong_key_is_a_hit_from_the_computer_by_its_strength(): void
     {
         $game = $this->game('My dog is big and he can run.', 'hard');
         // "dog" typed "dig" first (i is wrong, then o), and a letter instead of the space after "is"
-        $keys = [[1000, 'm'], [1100, 'y'], [1200, '_'], [1300, 'd'], [1400, 'i'], [1500, 'o'], [1600, 'g'], [1700, '_'], [1800, 'i'], [1900, 's'], [2000, 'x']];
+        $keys = [[1000, 'M'], [1100, 'y'], [1200, '_'], [1300, 'd'], [1400, 'i'], [1500, 'o'], [1600, 'g'], [1700, '_'], [1800, 'i'], [1900, 's'], [2000, 'x']];
 
         $data = $this->finish($game, $keys)->assertOk()->json('data');
 
@@ -227,14 +254,15 @@ class TypingFightParagraphTest extends TestCase
         $this->finish($words, [[1000, '_']])->assertUnprocessable()->assertJsonValidationErrors('keys.0.1');
 
         $paragraph = $this->game('Hi you, how are you?');
-        $this->finish($paragraph, [[1000, '-']])->assertUnprocessable()->assertJsonValidationErrors('keys.0.1');
+        $this->finish($paragraph, [[1000, '5']])->assertUnprocessable()->assertJsonValidationErrors('keys.0.1');
+        $this->finish($paragraph, [[1000, 'H'], [1100, 'i'], [1200, ','], [1300, '_'], [1400, '?']])->assertOk();
     }
 
     public function test_paragraphs_typed_impossibly_fast_are_not_saved(): void
     {
         $game = $this->game('Elephants are big animals.');
 
-        $this->finish($game, $this->typed('elephants are big animals', gap: 5))->assertUnprocessable()->assertJsonValidationErrors('keys');
+        $this->finish($game, $this->typed('Elephants are big animals.', gap: 5))->assertUnprocessable()->assertJsonValidationErrors('keys');
 
         $this->assertNull($game->refresh()->finished_at);
     }

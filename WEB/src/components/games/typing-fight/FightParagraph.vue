@@ -2,10 +2,10 @@
 import { typedText } from "@/composables/games/useParagraphFight";
 
 /**
- * The paragraph to type in Typing Fight "Paragraph" mode (T86). The student types the letters and
- * spaces (typedText); capitals and punctuation show as they are and count as typed with the letter
- * before them. Typed = green, the next key = dark with a blue line under it (red when it was wrong),
- * the rest grey. About three lines show; the box follows the line being typed.
+ * The paragraph to type in Typing Fight "Paragraph" mode (T86), exactly as the student must type it
+ * (typedText): capital letters and punctuation too. Typed = green, the next key = dark with a blue
+ * line under it (red when it was wrong), the rest grey. About three lines show; the box follows the
+ * line being typed.
  *
  * text = the paragraph from the server, pos = the next key in the typed text, wrong = the last key was wrong
  */
@@ -17,36 +17,23 @@ const props = defineProps({
 
 const boxRef = ref(null);
 
-/**
- * The paragraph as words and spaces: { space, chars: [{ ch, at, after }] }.
- * at = the place of this key in the typed text (null: punctuation, filled in by the game);
- * after = for punctuation, the typed key before it (it shows as typed once that key is).
- */
+/** The paragraph as words and spaces: { space, chars: [{ ch, at }] } — at = the place of the key in the text. */
 const tokens = computed(() => {
-  const typed = typedText(props.text);
   const list = [];
-  let at = 0;
-  let last = -1;
   let word = null;
-  for (const ch of props.text.replace(/\s+/g, " ").trim()) {
+  [...typedText(props.text)].forEach((ch, at) => {
     if (ch === " ") {
-      const isTyped = typed[at] === " ";
-      list.push({ space: true, chars: [{ ch, at: isTyped ? at : null, after: last }] });
-      if (isTyped) last = at++;
+      list.push({ space: true, chars: [{ ch, at }] });
       word = null;
-      continue;
+      return;
     }
     if (!word) list.push((word = { space: false, chars: [] }));
-    if (ch.toLowerCase() === typed[at] && /[a-z]/i.test(ch)) {
-      word.chars.push({ ch, at, after: last });
-      last = at++;
-    } else word.chars.push({ ch, at: null, after: last });
-  }
+    word.chars.push({ ch, at });
+  });
   return list;
 });
 
-const stateOf = ({ at, after }) => {
-  if (at === null) return after < props.pos ? "is-done" : "";
+const stateOf = ({ at }) => {
   if (at < props.pos) return "is-done";
   if (at > props.pos) return "";
   return props.wrong ? "is-current is-wrong" : "is-current";
@@ -67,7 +54,7 @@ watch(
 </script>
 
 <template>
-  <p ref="boxRef" class="paragraph" :aria-label="text">
+  <p ref="boxRef" class="paragraph" :aria-label="typedText(text)">
     <template v-for="(token, t) in tokens" :key="t">
       <span v-if="token.space" class="paragraph__space" :class="stateOf(token.chars[0])">{{ " " }}</span>
       <span v-else class="paragraph__word">

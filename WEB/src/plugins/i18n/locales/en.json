@@ -2997,13 +2997,10 @@
   "Paragraph": "Paragraph",
   "A short text": "A short text",
   "Type a word right: you punch.": "Type a word right: you punch.",
-  "Type a wrong letter: the computer hits you.": "Type a wrong letter: the computer hits you.",
   "Finish the paragraph before the time is up: K.O.!": "Finish the paragraph before the time is up: K.O.!",
   "{n} paragraphs": "{n} paragraphs",
   "Computer strength": "Computer strength",
   "−{n} health a mistake": "−{n} health a mistake",
-  "Free, no account needed. Type the letters and spaces: the game adds capitals and . , ? for you.": "Free, no account needed. Type the letters and spaces: the game adds capitals and . , ? for you.",
-  "Type the letters and spaces: the game adds capitals and . , ? for you.": "Type the letters and spaces: the game adds capitals and . , ? for you.",
   "You typed the whole paragraph in {time}. Knock-out!": "You typed the whole paragraph in {time}. Knock-out!",
   "Too many wrong letters. The computer won by knock-out.": "Too many wrong letters. The computer won by knock-out.",
   "Time is up. Finish the whole paragraph to win.": "Time is up. Finish the whole paragraph to win.",
@@ -3015,5 +3012,9 @@
   "Optional, for Paragraph mode. Leave an empty line between paragraphs. Short and simple: 40 to 400 letters.": "Optional, for Paragraph mode. Leave an empty line between paragraphs. Short and simple: 40 to 400 letters.",
   "Paragraphs": "Paragraphs",
   "Paragraph time": "Paragraph time",
-  "Enough time to type the paragraph at this many words a minute (5 to 60). Lower = more time": "Enough time to type the paragraph at this many words a minute (5 to 60). Lower = more time"
+  "Enough time to type the paragraph at this many words a minute (5 to 60). Lower = more time": "Enough time to type the paragraph at this many words a minute (5 to 60). Lower = more time",
+  "Free, no account needed. Type every key as you see it: capital letters (Shift) and . , ? too.": "Free, no account needed. Type every key as you see it: capital letters (Shift) and . , ? too.",
+  "Type every key as you see it: capital letters (Shift) and . , ? too.": "Type every key as you see it: capital letters (Shift) and . , ? too.",
+  "A wrong key, or a small letter for a capital: the computer hits you.": "A wrong key, or a small letter for a capital: the computer hits you.",
+  "Capital letter (Shift)": "Capital letter (Shift)"
 }

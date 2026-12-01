@@ -16,7 +16,7 @@ import { studentDashboardRoute, typingFightRoute } from "@/utils/studentRoutes";
 /**
  * Typing Fight game screen (T79, T80, T83): fight the computer by typing English words from the lessons.
  * 1 Choose what to type (words or a paragraph), a topic (or Mixed) and the computer speed → 2 Fight → 3 Result.
- * - Paragraph (T86): against the computer only. A topic shows only when it has paragraphs; the
+ * - Paragraph (T86): against the computer only, typed exactly (capitals and punctuation too). A topic shows only when it has paragraphs; the
  *   speed buttons become the computer's strength (HP a wrong key costs).
  * The server starts each game (words + the computer's moves). Admin → Settings can turn the game off.
  * - Student (pages/student/games/typing-fight.vue): at the end only the keys typed are sent;
@@ -320,7 +320,7 @@ const speedHint = (value) =>
 
       <ul v-if="isParagraph" class="rules">
         <li><i class="rules__dot rules__dot--green" />{{ $t("Type a word right: you punch.") }}</li>
-        <li><i class="rules__dot rules__dot--red" />{{ $t("Type a wrong letter: the computer hits you.") }}</li>
+        <li><i class="rules__dot rules__dot--red" />{{ $t("A wrong key, or a small letter for a capital: the computer hits you.") }}</li>
         <li><i class="rules__dot rules__dot--amber" />{{ $t("Finish the paragraph before the time is up: K.O.!") }}</li>
       </ul>
       <ul v-else class="rules">
@@ -390,7 +390,7 @@ const speedHint = (value) =>
       </fieldset>
 
       <p v-if="isParagraph" class="choose__note">
-        {{ guest ? $t("Free, no account needed. Type the letters and spaces: the game adds capitals and . , ? for you.") : $t("Type the letters and spaces: the game adds capitals and . , ? for you.") }}
+        {{ guest ? $t("Free, no account needed. Type every key as you see it: capital letters (Shift) and . , ? too.") : $t("Type every key as you see it: capital letters (Shift) and . , ? too.") }}
       </p>
       <p v-else class="choose__note">
         {{ guest ? $t("Free, no account needed. The words come in a new order every round.") : $t("The words come in a new order every round.") }}

@@ -6,10 +6,12 @@ namespace App\Services\Learning;
  * Typing Fight judge for "Paragraph" mode (T86): replays the keys typed for one paragraph.
  * The computer does not type here; it only hits the student for every wrong key.
  *
- * - The student types the letters and spaces of the paragraph (typedText: lower case, no
- *   punctuation, one space between words). A space is sent as "_" (Laravel trims plain spaces).
+ * - The student types the paragraph exactly as it is shown (typedText: one space between words):
+ *   capital letters must be capital ("F", not "f") and punctuation . , ! ? ' " : ; - must be typed too.
+ *   A space is sent as "_" (Laravel trims plain spaces).
  * - Both fighters start with 100 HP.
- * - A word typed to its last letter → the computer loses its share of 100 HP (by letters), so the
+ * - A word typed to its last key ("farmer," ends with the comma) → the computer loses its share of 100 HP
+ *   (by keys, spaces not counted), so the
  *   whole paragraph typed = 100 = knock-out: the student wins.
  * - A wrong key → the student loses `hit` HP (Easy / Normal / Hard) and must type the right one.
  * - Student HP 0 → the computer wins by knock-out. Time up before the end → the computer wins.
@@ -21,20 +23,30 @@ class TypingFightParagraphReplay
 
     public const SPACE = '_';
 
+    /** The keys a paragraph can have, besides the letters a–z, A–Z and space (the game keyboard). */
+    public const PUNCTUATION = '.,!?\'":;-';
+
     /**
-     * What the student types for a paragraph: lower-case letters and one space between words.
-     * "Hi, it's me!" → "hi its me" (capitals and punctuation are filled in by the game).
+     * What the student types for a paragraph: the paragraph with one space between words.
+     * Curly quotes become plain ones (’ → '), and anything the game keyboard cannot type is left out.
      */
     public static function typedText(string $paragraph): string
     {
-        $letters = preg_replace('/[^a-z\s]/', '', strtolower($paragraph));
+        $text = strtr($paragraph, ['’' => "'", '‘' => "'", '“' => '"', '”' => '"']);
+        $text = preg_replace('/[^A-Za-z\s'.preg_quote(self::PUNCTUATION, '/').']/', '', $text);
 
-        return trim(preg_replace('/\s+/', ' ', $letters));
+        return trim(preg_replace('/\s+/', ' ', $text));
+    }
+
+    /** The plain word, to find its meaning: "Farmer," → "farmer". */
+    public static function plainWord(string $word): string
+    {
+        return strtolower(preg_replace('/[^A-Za-z]/', '', $word));
     }
 
     /**
      * @param  string  $text  the typed text (typedText)
-     * @param  array<int, array{0: int, 1: string}>  $keys  [ms, "a"–"z" or "_"] typed by the student, in time order
+     * @param  array<int, array{0: int, 1: string}>  $keys  [ms, a letter, a punctuation key or "_"] typed by the student, in time order
      * @param  int  $hit  HP the student loses for a wrong key
      * @return array{result: string, knock_out: bool, end_ms: int, words_typed: int, letters_right: int, mistakes: int,
      *               hp_left: int, opponent_hp_left: int, missed: array<int, string>, finished_words: array<int, array{0: int, 1: int, 2: int}>}
@@ -74,7 +86,7 @@ class TypingFightParagraphReplay
                     $lettersDone++;
                 }
                 $pos++;
-                // The last letter of a word: a punch worth the word's share of 100 HP
+                // The last key of a word: a punch worth the word's share of 100 HP
                 if ($key !== ' ' && ($pos === $length || $text[$pos] === ' ')) {
                     $cpu = TypingFightReplay::MAX_HP - self::share($lettersDone, $letters);
                     $stats['words_typed']++;
@@ -85,7 +97,10 @@ class TypingFightParagraphReplay
             } else {
                 $you -= $hit;
                 $stats['mistakes']++;
-                $missed[self::wordAt($text, $pos)] = true;
+                $word = self::plainWord(self::wordAt($text, $pos));
+                if ($word !== '') {
+                    $missed[$word] = true;
+                }
             }
 
             if ($you <= 0 || $cpu <= 0) {
@@ -106,7 +121,7 @@ class TypingFightParagraphReplay
             ...$stats,
             'hp_left' => $you,
             'opponent_hp_left' => $cpu,
-            'missed' => array_keys($missed),
+            'missed' => array_map('strval', array_keys($missed)),
             'finished_words' => $finishedWords,
         ];
     }

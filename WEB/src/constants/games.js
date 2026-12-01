@@ -58,8 +58,9 @@ export const PARAGRAPH_RULES = {
   max: 20,
   lettersMin: 40,
   lettersMax: 400,
-  // English letters, spaces and . , ! ? ' " : ; - (no numbers: write "ten", not "10")
-  pattern: /^[A-Za-z\s.,!?'’":;-]+$/,
+  // English letters, spaces and . , ! ? ' " : ; - (no numbers: write "ten", not "10").
+  // Curly quotes are allowed: the game makes them plain (students type ' and ")
+  pattern: /^[A-Za-z\s.,!?'‘’"“”:;-]+$/,
 };
 
 /** The paragraphs typed in the form → ["My family has a dog. …", …]. */

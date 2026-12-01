@@ -6,7 +6,7 @@ import FightKeyboard from "@/components/games/typing-fight/FightKeyboard.vue";
 import FightParagraph from "@/components/games/typing-fight/FightParagraph.vue";
 import { useCpuFighter } from "@/composables/games/useCpuFighter";
 import { useFightSounds } from "@/composables/games/useFightSounds";
-import { useParagraphFight } from "@/composables/games/useParagraphFight";
+import { isParagraphKey, useParagraphFight } from "@/composables/games/useParagraphFight";
 import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
 
 /**
@@ -18,7 +18,8 @@ import { FIGHT, useTypingFight } from "@/composables/games/useTypingFight";
  * game = { id, words, round_seconds, cpu: { words, moves } } from the server, speed = "easy" | "normal" | "hard" (label)
  *
  * Paragraph mode (T86, game.kind "paragraph", against the computer): game = { paragraph, hit, round_seconds }.
- * The student types the paragraph (FightParagraph, the phone keyboard gets a Space key); a finished
+ * The student types the paragraph exactly, capitals and punctuation too (FightParagraph; the phone
+ * keyboard gets Shift, punctuation and Space keys); a finished
  * word punches, every wrong key is a punch from the computer (useParagraphFight). No super combos.
  *
  * With a friend (T82): duel = useFightRoom(). The countdown ends at the server's start time, each
@@ -444,11 +445,12 @@ const type = (letter) => {
   duel?.whisper(fight.you.index, fight.you.letter);
 };
 
-// The real keyboard (computer): letters a–z only (Paragraph mode: and space)
+// The real keyboard (computer): letters a–z only. Paragraph mode: the key exactly as typed —
+// a capital letter (Shift or Caps Lock), space and punctuation too
 const onKeydown = (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  const key = event.key?.toLowerCase();
-  if (!(paragraph ? /^[a-z ]$/ : /^[a-z]$/).test(key ?? "")) return;
+  const key = paragraph ? event.key : event.key?.toLowerCase();
+  if (!(paragraph ? isParagraphKey(key) : /^[a-z]$/.test(key ?? ""))) return;
   if (fight.phase.value !== "play") return;
   event.preventDefault();
   type(key);
@@ -479,7 +481,7 @@ const opponentTypingLabel = computed(() =>
 </script>
 
 <template>
-  <section class="arena" :aria-label="$t('Typing Fight')">
+  <section class="arena" :class="{ 'arena--paragraph': paragraph }" :aria-label="$t('Typing Fight')">
     <div class="arena__top">
       <button type="button" class="arena__icon" :aria-label="duel ? $t('Leave the fight') : $t('Stop the fight')" @click="quit">
         <VIcon icon="tabler-x" size="22" />
@@ -655,7 +657,7 @@ const opponentTypingLabel = computed(() =>
       </p>
     </div>
 
-    <FightKeyboard class="arena__keyboard" :space="paragraph" @key="type" />
+    <FightKeyboard class="arena__keyboard" :paragraph="paragraph" @key="type" />
   </section>
 </template>
 
@@ -666,6 +668,11 @@ const opponentTypingLabel = computed(() =>
   max-inline-size: 480px;
   margin-inline: auto;
   user-select: none;
+}
+
+// Paragraph mode: the keyboard has two more rows, so the ring is a little shorter (all fits on a phone)
+.arena--paragraph .ring {
+  block-size: clamp(140px, 23vh, 190px);
 }
 
 .arena__top {
@@ -1295,7 +1302,7 @@ const opponentTypingLabel = computed(() =>
 
   &--paragraph {
     justify-items: stretch;
-    padding-block: 12px 10px;
+    padding-block: 8px 6px;
   }
 }
 

@@ -25,8 +25,9 @@ use Illuminate\Validation\ValidationException;
  * Start: the server picks the words and decides every move of the computer, and saves them.
  * Finish: the browser sends only the keys typed; TypingFightReplay works out the result.
  *
- * Paragraph mode (T86, against the computer only): one short text of the topic (Mixed: of any topic).
- * The computer does not type; a wrong key hits the student (Easy / Normal / Hard = how hard).
+ * Paragraph mode (T86, against the computer only): one short text of the topic (Mixed: of any topic),
+ * typed exactly (capitals and punctuation too). The computer does not type; a wrong key hits the
+ * student (Easy / Normal / Hard = how hard).
  * The time depends on the paragraph's length. TypingFightParagraphReplay works out the result.
  *
  * Admin → Settings: on / off, round seconds, computer speed, paragraph time (config holds the defaults).
