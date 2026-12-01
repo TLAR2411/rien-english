@@ -3,7 +3,7 @@ import SaveWordButton from "@/components/learning/student/words/SaveWordButton.v
 import { useSavedWords } from "@/composables/useSavedWords";
 import { useSpeech } from "@/composables/useSpeech";
 import { getSavedWords } from "@/services/site";
-import { meRoute, studentLessonRoute, studentLessonsRoute, wordReviewRoute } from "@/utils/studentRoutes";
+import { practiceRoute, studentLessonRoute, studentLessonsRoute, wordReviewRoute } from "@/utils/studentRoutes";
 
 /**
  * My words (T70): every word the student saved with ⭐ in lessons, newest first.
@@ -60,9 +60,9 @@ const shown = computed(() => {
 
 <template>
   <section class="my-words">
-    <RouterLink :to="meRoute()" class="site-link my-words__back">
+    <RouterLink :to="practiceRoute()" class="site-link my-words__back">
       <VIcon icon="tabler-arrow-left" size="18" />
-      {{ $t("Me") }}
+      {{ $t("Practice") }}
     </RouterLink>
 
     <header class="my-words__head">

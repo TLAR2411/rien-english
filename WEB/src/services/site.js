@@ -63,6 +63,9 @@ export const submitQuiz = async (quizId, payload) => (await api.post(`student/qu
 export const checkQuizAnswer = async (quizId, payload) =>
   (await api.post(`student/quizzes/${quizId}/check`, payload)).data.data;
 
+/** The Practice tab (T91) → { words_due, words_saved, mistakes, typing_fight } (typing_fight null = game off) */
+export const getPractice = async () => (await api.get("student/practice")).data.data;
+
 /** Practice my mistakes → { count, questions } (the next round, no answers; each question has its lesson) */
 export const getMistakes = async () => (await api.get("student/mistakes")).data.data;
 

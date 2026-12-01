@@ -4,10 +4,10 @@ import { useTelegramConnect } from "@/composables/useTelegramConnect";
 import { useAuthStore } from "@/stores/authStore";
 import { useStudentLevelStore } from "@/stores/studentLevelStore";
 import { privacyRoute } from "@/utils/siteRoutes";
-import { myWordsRoute, placementRoute, typingFightRoute } from "@/utils/studentRoutes";
+import { placementRoute } from "@/utils/studentRoutes";
 
 /**
- * "Me" tab: who I am, my level (change it here), placement test, My words,
+ * "Me" tab — settings only: who I am, my level (change it here), placement test,
  * reminders on Telegram, website language, sounds on / off (this device), privacy policy and log out.
  */
 definePage({
@@ -132,20 +132,6 @@ const logout = async () => {
         <VIcon icon="tabler-chevron-right" size="20" class="me__chevron" />
       </RouterLink>
 
-      <RouterLink :to="myWordsRoute()" class="me__row">
-        <span class="me__row-text">
-          <span class="me__row-title">{{ $t("My words") }}</span>
-          <span class="me__row-sub">{{ $t("Words you saved in lessons, with sound.") }}</span>
-        </span>
-        <VIcon icon="tabler-chevron-right" size="20" class="me__chevron" />
-      </RouterLink>
-      <RouterLink :to="typingFightRoute()" class="me__row">
-        <span class="me__row-text">
-          <span class="me__row-title">{{ $t("Typing Fight") }}</span>
-          <span class="me__row-sub">{{ $t("Type English words fast to win the fight.") }}</span>
-        </span>
-        <VIcon icon="tabler-chevron-right" size="20" class="me__chevron" />
-      </RouterLink>
     </section>
 
     <!-- Reminders on Telegram -->

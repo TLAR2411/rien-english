@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\Learning\Student\MistakeController;
 use App\Http\Controllers\Api\Learning\Student\MyLessonController;
 use App\Http\Controllers\Api\Learning\Student\PathController;
 use App\Http\Controllers\Api\Learning\Student\PlacementController;
+use App\Http\Controllers\Api\Learning\Student\PracticeController;
 use App\Http\Controllers\Api\Learning\Student\ProgressController;
 use App\Http\Controllers\Api\Learning\Student\QuizAttemptController;
 use App\Http\Controllers\Api\Learning\Student\QuizController;
@@ -56,6 +57,9 @@ Route::post('quizzes/{quiz}/check', [QuizController::class, 'check'])
 Route::get('mistakes', [MistakeController::class, 'show']);
 Route::post('mistakes', [MistakeController::class, 'check'])
     ->middleware('throttle:'.config('learning.mistakes.submit_per_minute').',1,mistakes-submit');
+
+// The Practice tab (T91): what is waiting in each practice (words to review, mistakes, saved words, game)
+Route::get('practice', PracticeController::class);
 
 // My words: lesson words saved with ⭐
 Route::get('words', [SavedWordController::class, 'index']);

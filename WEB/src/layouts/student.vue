@@ -5,7 +5,7 @@ import "@/assets/styles/site.scss";
 
 /**
  * Layout of the student system: the same clean look as the public website.
- * Computer: top bar with the 4 tabs. Phone: bottom bar with the 4 tabs.
+ * Computer: top bar with the 5 tabs. Phone: bottom bar with the 5 tabs.
  * A page with `meta.focus` (a lesson, a quiz) fills the screen: no tabs.
  * A page uses it with definePage({ meta: { layout: "student", requiresAuth: true } }).
  */

@@ -6,7 +6,7 @@ import { useStudentTabs } from "@/navigation/student/tabs";
 import { studentDashboardRoute } from "@/utils/studentRoutes";
 
 /**
- * Top bar of the student system: logo, the 4 tabs (computer only — phones
+ * Top bar of the student system: logo, the 5 tabs (computer only — phones
  * use the bottom bar), language. In a lesson or quiz (`focus`) only the logo
  * and the language show.
  */

@@ -1,7 +1,7 @@
 <script setup>
 import { useStudentTabs } from "@/navigation/student/tabs";
 
-/** Bottom bar of the student system on a phone: Home · Learn · Progress · Me. */
+/** Bottom bar of the student system on a phone: Home · Learn · Practice · Progress · Me. */
 const tabs = useStudentTabs();
 </script>
 

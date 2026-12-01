@@ -14,6 +14,12 @@ use Illuminate\Support\Facades\DB;
  */
 class WordReviewer
 {
+    /** How many words the student saved (visible lessons only). */
+    public function savedCount(User $student): int
+    {
+        return $student->savedWords()->visible()->count();
+    }
+
     /** How many saved words are due today (visible lessons only). */
     public function dueCount(User $student): int
     {

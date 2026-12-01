@@ -1,9 +1,9 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { meRoute, myProgressRoute, studentDashboardRoute, studentLessonsRoute } from "@/utils/studentRoutes";
+import { meRoute, myProgressRoute, practiceRoute, studentDashboardRoute, studentLessonsRoute } from "@/utils/studentRoutes";
 
 /**
- * The 4 tabs of the student system (layouts/student.vue): top bar on a computer,
+ * The 5 tabs of the student system (layouts/student.vue): top bar on a computer,
  * bottom bar on a phone. `paths`: the pages that belong to a tab, so the tab
  * stays lit on its inner pages (e.g. a quiz result is under Progress).
  */
@@ -21,6 +21,14 @@ export const STUDENT_TABS = [
     icon: "tabler-book-2",
     to: studentLessonsRoute,
     paths: ["/student/lessons", "/student/quiz"],
+  },
+  {
+    // T91: every practice one tap away (review words, mistakes, my words, Typing Fight)
+    key: "practice",
+    title: "Practice",
+    icon: "tabler-barbell",
+    to: practiceRoute,
+    paths: ["/student/practice", "/student/word-review", "/student/mistakes", "/student/my-words", "/student/games"],
   },
   {
     key: "progress",
