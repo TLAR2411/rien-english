@@ -3067,5 +3067,12 @@
   "Sounds": "Sounds",
   "Sounds in lessons": "Sounds in lessons",
   "A short sound for right and wrong answers, and when you finish a lesson.": "A short sound for right and wrong answers, and when you finish a lesson.",
-  "A few minutes a day helps you remember what you learned.": "A few minutes a day helps you remember what you learned."
+  "A few minutes a day helps you remember what you learned.": "A few minutes a day helps you remember what you learned.",
+  "Clear search": "Clear search",
+  "Skills": "Skills",
+  "Could not search. Please try again.": "Could not search. Please try again.",
+  "{count} lessons found": "{count} lesson found | {count} lessons found",
+  "No lessons found for “{text}”.": "No lessons found for “{text}”.",
+  "Showing the first 30. Type more words to find your lesson.": "Showing the first 30. Type more words to find your lesson.",
+  "No {skill} lessons in this level yet.": "No {skill} lessons in this level yet."
 }

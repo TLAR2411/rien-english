@@ -116,6 +116,37 @@ class StudentProgress
     }
 
     /**
+     * Search in the Learn tab (T92): visible lessons of every level whose title (English or Khmer)
+     * or summary has the text, easiest level first, optionally of one skill. Each lesson gets
+     * `completed_at`, `best_percent` and `passed` for this student. One more than $limit is
+     * loaded, so the caller can tell there are more.
+     */
+    public function search(User $student, string $text, ?string $skill, int $limit): EloquentCollection
+    {
+        $like = '%'.addcslashes($text, '\\%_').'%';
+
+        $lessons = Lesson::visible()
+            ->select(LessonCardResource::COLUMNS)
+            ->with('course.level')
+            ->when($skill, fn (Builder $q) => $q->where('skill', $skill))
+            ->where(fn (Builder $q) => $q->where('title_en', 'like', $like)
+                ->orWhere('title_km', 'like', $like)
+                ->orWhere('summary', 'like', $like))
+            ->learningOrder()
+            ->limit($limit + 1)
+            ->get();
+
+        $done = $this->completedAt($student, $lessons->modelKeys());
+        $scores = $this->bestScores($student, $lessons->modelKeys());
+
+        return $lessons->each(function (Lesson $lesson) use ($done, $scores) {
+            $lesson->completed_at = $done->get($lesson->id);
+            $lesson->best_percent = $scores->get($lesson->id)?->best_percent;
+            $lesson->passed = $scores->has($lesson->id) ? (bool) $scores->get($lesson->id)->passed : null;
+        });
+    }
+
+    /**
      * "Next lesson" after finishing this one: the first lesson the student has not
      * finished, after this one in learning order, in the same level; if none is left
      * after it, the first unfinished one before it. Never this lesson itself.

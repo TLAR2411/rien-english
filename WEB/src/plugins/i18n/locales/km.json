@@ -3081,5 +3081,12 @@
   "Sounds": "សំឡេង",
   "Sounds in lessons": "សំឡេងក្នុងមេរៀន",
   "A short sound for right and wrong answers, and when you finish a lesson.": "សំឡេងខ្លីៗ ពេលឆ្លើយត្រូវ ឬខុស និងពេលរៀនចប់មេរៀន។",
-  "A few minutes a day helps you remember what you learned.": "ហាត់ពីរបីនាទីរៀងរាល់ថ្ងៃ ជួយឲ្យអ្នកចងចាំអ្វីដែលបានរៀន។"
+  "A few minutes a day helps you remember what you learned.": "ហាត់ពីរបីនាទីរៀងរាល់ថ្ងៃ ជួយឲ្យអ្នកចងចាំអ្វីដែលបានរៀន។",
+  "Clear search": "សម្អាតការស្វែងរក",
+  "Skills": "ជំនាញ",
+  "Could not search. Please try again.": "ស្វែងរកមិនបានទេ។ សូមព្យាយាមម្តងទៀត។",
+  "{count} lessons found": "រកឃើញ {count} មេរៀន",
+  "No lessons found for “{text}”.": "រកមិនឃើញមេរៀនសម្រាប់ “{text}” ទេ។",
+  "Showing the first 30. Type more words to find your lesson.": "បង្ហាញតែ 30 ដំបូង។ វាយពាក្យបន្ថែម ដើម្បីរកមេរៀនរបស់អ្នក។",
+  "No {skill} lessons in this level yet.": "កម្រិតនេះមិនទាន់មានមេរៀន{skill}នៅឡើយទេ។"
 }

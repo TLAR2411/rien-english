@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Learning\Student\AchievementController;
 use App\Http\Controllers\Api\Learning\Student\DashboardController;
 use App\Http\Controllers\Api\Learning\Student\FightRoomController;
 use App\Http\Controllers\Api\Learning\Student\LessonProgressController;
+use App\Http\Controllers\Api\Learning\Student\LessonSearchController;
 use App\Http\Controllers\Api\Learning\Student\LevelController;
 use App\Http\Controllers\Api\Learning\Student\MistakeController;
 use App\Http\Controllers\Api\Learning\Student\MyLessonController;
@@ -39,6 +40,8 @@ Route::get('certificates/{code}', [AchievementController::class, 'certificate'])
 
 // The Learn tab: a level's lessons as a path (done, current, next)
 Route::get('path', PathController::class);
+// Search in the Learn tab (T92): lessons of every level by title, optionally one skill
+Route::get('lessons/search', LessonSearchController::class)->middleware('throttle:60,1,lesson-search');
 Route::get('my-lessons', [MyLessonController::class, 'index']);
 Route::get('progress', ProgressController::class);
 Route::post('lessons/{lesson}/complete', [LessonProgressController::class, 'complete'])->middleware('throttle:30,1,lesson-complete');

@@ -49,6 +49,9 @@ export const getStudentDashboard = async () => (await api.get("student/dashboard
 export const getLearningPath = async (level = null) =>
   (await api.get("student/path", { params: level ? { level } : {} })).data.data;
 
+/** Search in the Learn tab (T92): { search, skill? } → { lessons (every level, with completed_at, best_percent), more } */
+export const searchLessons = async (params) => (await api.get("student/lessons/search", { params, silent: true })).data.data;
+
 /** Finished lessons grouped by course → [{ course, level, lessons }] */
 export const getMyLessons = async () => (await api.get("student/my-lessons")).data.data;
 
