@@ -4,7 +4,9 @@ namespace App\Http\Requests\Learning\Student;
 
 use App\Models\Learning\Quiz;
 use App\Services\Learning\AnswerChecker;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 
 /**
@@ -30,8 +32,20 @@ class SubmitQuizRequest extends FormRequest
             'answers.*.question_id' => ['required', 'integer', 'distinct'],
             'answers.*.answer' => ['nullable'],
             'answers.*.answer.*' => ['string', 'max:255'],
-            'started_at' => ['nullable', 'date', 'before_or_equal:now'],
+            // The phone's clock: it can be a few minutes fast, so a later time is not refused (see startedAt())
+            'started_at' => ['nullable', 'date'],
         ];
+    }
+
+    /**
+     * When the student opened the quiz, in the app's time zone (the browser sends UTC, "…Z"),
+     * and never later than now: a phone clock that runs fast must not block the submit.
+     */
+    public function startedAt(): ?CarbonInterface
+    {
+        $sent = $this->validated('started_at');
+
+        return $sent ? Carbon::parse($sent)->setTimezone(config('app.timezone'))->min(now()) : null;
     }
 
     public function withValidator(Validator $validator): void

@@ -1,6 +1,7 @@
 <script setup>
 import QuizPlayer from "@/components/learning/student/QuizPlayer.vue";
 import QuizResultQuestion from "@/components/learning/student/QuizResultQuestion.vue";
+import SiteLoadError from "@/components/site/SiteLoadError.vue";
 import { checkMistakes, getMistakes } from "@/services/site";
 import { toAnswerList } from "@/utils/quiz";
 import { studentDashboardRoute, studentLessonRoute } from "@/utils/studentRoutes";
@@ -34,10 +35,14 @@ const language = computed(() => (locale.value === "km" ? "km" : "en"));
 
 const load = async () => {
   step.value = "loading";
-  const data = await getMistakes();
-  count.value = data.count;
-  questions.value = data.questions;
-  step.value = "intro";
+  try {
+    const data = await getMistakes();
+    count.value = data.count;
+    questions.value = data.questions;
+    step.value = "intro";
+  } catch {
+    step.value = "error"; // no endless spinner: show "Try again"
+  }
 };
 onMounted(load);
 
@@ -64,6 +69,8 @@ const submit = async () => {
 <template>
   <section class="mistakes">
     <VProgressLinear v-if="step === 'loading'" indeterminate color="primary" />
+
+    <SiteLoadError v-else-if="step === 'error'" @retry="load" />
 
     <!-- Intro: how many mistakes are left -->
     <div v-else-if="step === 'intro'" class="mistakes__intro">

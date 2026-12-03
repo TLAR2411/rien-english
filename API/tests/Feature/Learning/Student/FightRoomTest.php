@@ -329,4 +329,16 @@ class FightRoomTest extends TestCase
             ->assertJsonPath('data.players.host.ready', false)
             ->assertJsonPath('data.players.host.hp', 100);
     }
+
+    /** QA: when the host leaves, the friend cannot start a fight against nobody (and give the host a loss) */
+    public function test_a_fight_cannot_start_after_the_host_left(): void
+    {
+        $code = $this->newRoom();
+        $this->as($this->friend)->postJson(self::URL."/{$code}/join")->assertOk();
+        $this->as($this->host)->postJson(self::URL."/{$code}/ready")->assertOk();
+        $this->as($this->host)->postJson(self::URL."/{$code}/leave")->assertOk();
+
+        $this->as($this->friend)->postJson(self::URL."/{$code}/ready")->assertStatus(410);
+        $this->assertSame('waiting', FightRoom::where('code', $code)->value('status'));
+    }
 }

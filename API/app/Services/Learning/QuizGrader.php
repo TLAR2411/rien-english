@@ -6,6 +6,7 @@ use App\Models\Learning\Question;
 use App\Models\Learning\Quiz;
 use App\Models\Learning\QuizAttempt;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +23,7 @@ class QuizGrader
     /**
      * @param  array<int, mixed>  $answers  question_id => answer. Questions not in this quiz are ignored.
      */
-    public function submit(User $student, Quiz $quiz, array $answers, ?string $startedAt = null): QuizAttempt
+    public function submit(User $student, Quiz $quiz, array $answers, ?CarbonInterface $startedAt = null): QuizAttempt
     {
         $quiz->loadMissing('questions.options');
 

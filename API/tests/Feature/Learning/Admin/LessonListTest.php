@@ -5,8 +5,10 @@ namespace Tests\Feature\Learning\Admin;
 use App\Enums\LessonSkill;
 use App\Models\Learning\Course;
 use App\Models\Learning\Lesson;
+use App\Models\Learning\LessonProgress;
 use App\Models\Learning\Quiz;
 use App\Models\Learning\QuizAttempt;
+use App\Models\Learning\WritingSubmission;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
@@ -91,5 +93,26 @@ class LessonListTest extends TestCase
         Passport::actingAs($this->userWithRole('student'));
 
         $this->getJson('/api/web/admin/lessons')->assertForbidden();
+    }
+
+    /** QA: deleting a lesson would also delete students' writings and "lesson done" (cascade) */
+    public function test_lesson_with_student_writings_or_progress_cannot_be_deleted(): void
+    {
+        $student = $this->userWithRole('student');
+        $written = Lesson::factory()->create(['skill' => LessonSkill::Writing]);
+        WritingSubmission::create(['user_id' => $student->id, 'lesson_id' => $written->id, 'text' => 'My family is big.', 'status' => 'pending']);
+        $finished = Lesson::factory()->create();
+        LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $finished->id, 'completed_at' => now()]);
+
+        $this->deleteJson("/api/web/admin/lessons/{$written->id}")->assertUnprocessable();
+        $this->deleteJson("/api/web/admin/lessons/{$finished->id}")->assertUnprocessable();
+        $this->assertModelExists($written);
+        $this->assertModelExists($finished);
+    }
+
+    /** QA: a list filter is one value — a list (filter[search][]=…) is ignored, not a server error */
+    public function test_a_list_filter_given_as_an_array_is_ignored(): void
+    {
+        $this->getJson('/api/web/admin/lessons?filter[search][]=x&filter[status][]=draft')->assertOk();
     }
 }

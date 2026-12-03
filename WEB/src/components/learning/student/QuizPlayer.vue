@@ -194,15 +194,17 @@ watch(
         </p>
       </div>
 
-      <!-- <div
+      <!-- Only a timed quiz shows its clock: it sends itself at 0:00, so the student must see the time left -->
+      <div
+        v-if="clock.hasLimit.value"
         class="quiz-clock"
         :class="{ 'quiz-clock--low': clock.isLow.value }"
         role="timer"
-        :aria-label="clock.hasLimit.value ? $t('Time left') : $t('Time')"
+        :aria-label="$t('Time left')"
       >
         <VIcon icon="tabler-clock" size="20" />
         <span>{{ clock.label.value }}</span>
-      </div> -->
+      </div>
     </header>
 
     <!-- Above the questions (e.g. the audio of a listening lesson). It stays while

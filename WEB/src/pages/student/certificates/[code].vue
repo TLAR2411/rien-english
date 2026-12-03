@@ -91,7 +91,7 @@ const print = () => window.print();
       <VCardText class="text-center py-10">
         <h1 class="text-h5 font-weight-bold mb-2">{{ $t("Certificate not found") }}</h1>
         <p class="text-body-1 text-medium-emphasis mb-6">{{ $t("Finish every lesson of a level to get its certificate.") }}</p>
-        <VBtn :to="achievementsRoute()">{{ $t("Achievements") }}</VBtn>
+        <VBtn :to="myProgressRoute()">{{ $t("Achievements") }}</VBtn>
       </VCardText>
     </VCard>
 

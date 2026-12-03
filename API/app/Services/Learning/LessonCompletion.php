@@ -19,6 +19,7 @@ class LessonCompletion
     public function __construct(
         private readonly Motivation $motivation,
         private readonly CertificateIssuer $certificates,
+        private readonly WordMatchGame $matching,
     ) {}
 
     /**
@@ -42,6 +43,18 @@ class LessonCompletion
             'new_badge' => $isNew ? $this->motivation->badgeJustEarned($student) : null,
             'new_certificates' => $isNew ? CertificateResource::collection($this->certificates->issueEarned($student)) : [],
         ];
+    }
+
+    /**
+     * "Finish lesson" is only for a lesson with nothing to practise (the same rule as the
+     * lesson page): no open quiz, not a writing lesson, no matching game. Else the practice
+     * itself finishes the lesson, so the quiz cannot be skipped.
+     */
+    public function finishesByHand(Lesson $lesson): bool
+    {
+        return ! $lesson->quiz?->isOpen()
+            && ! $lesson->acceptsWriting()
+            && ! $this->matching->isOpen($lesson);
     }
 
     /** The matching game finishes a vocabulary lesson only when the lesson has no open quiz (else the quiz does). */

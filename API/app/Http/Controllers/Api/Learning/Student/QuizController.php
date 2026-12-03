@@ -68,7 +68,7 @@ class QuizController extends Controller
      */
     public function submit(SubmitQuizRequest $request, Quiz $quiz, QuizGrader $grader, LessonCompletion $completion): JsonResponse
     {
-        $attempt = $grader->submit($request->user(), $quiz, $request->answers(), $request->validated('started_at'));
+        $attempt = $grader->submit($request->user(), $quiz, $request->answers(), $request->startedAt());
 
         // Passing the quiz finishes the lesson (T50): no "Mark as completed" button
         $done = $attempt->passed ? $completion->complete($request->user(), $quiz->lesson) : null;

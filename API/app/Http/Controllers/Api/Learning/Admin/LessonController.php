@@ -86,8 +86,11 @@ class LessonController extends AdminController
 
     public function destroy(Lesson $lesson): JsonResponse
     {
+        // Deleting a lesson also deletes the students' work on it (cascade), so a used lesson is kept
         $hasAttempts = QuizAttempt::whereRelation('quiz', 'lesson_id', $lesson->id)->exists();
         abort_if($hasAttempts, 422, 'Students have taken this quiz. Set the lesson to Draft instead of deleting it.');
+        $isUsed = $lesson->writingSubmissions()->exists() || $lesson->progress()->exists();
+        abort_if($isUsed, 422, 'Students have used this lesson. Set the lesson to Draft instead of deleting it.');
 
         $lesson->delete();
 

@@ -58,14 +58,16 @@ class LessonController extends Controller
     {
         abort_unless(Lesson::visible()->whereKey($lesson->id)->exists(), 404);
 
-        $lesson->load(['course.level', 'examples', 'words', 'quiz' => fn ($quiz) => $quiz->withCount('questions')]);
+        // A quiz with no questions yet is left out: the page would show a Quiz step that cannot open,
+        // and the student could never finish the lesson ("Finish lesson" shows when there is no quiz)
+        $lesson->load(['course.level', 'examples', 'words', 'quiz' => fn ($quiz) => $quiz->has('questions')->withCount('questions')]);
         $student = $request->user('api');
 
         return $this->ok([
             ...(new StudentLessonResource($lesson))->resolve($request),
             'completed_at' => $student?->lessonProgress()->where('lesson_id', $lesson->id)->first()?->completed_at,
-            'quiz_taken' => $student && $lesson->quiz
-                && $lesson->quiz->attempts()->where('user_id', $student->id)->exists(),
+            // From the attempts, not the loaded quiz (left out above when it has no questions now)
+            'quiz_taken' => $student && $lesson->quizAttempts()->where('quiz_attempts.user_id', $student->id)->exists(),
         ]);
     }
 }

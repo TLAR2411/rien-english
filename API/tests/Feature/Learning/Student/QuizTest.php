@@ -259,4 +259,20 @@ class QuizTest extends TestCase
         $this->postJson("/api/web/student/quizzes/{$this->quiz->id}/submit", ['answers' => [['question_id' => $this->q['choice']->id, 'answer' => ['x' => ['y']]]]])
             ->assertUnprocessable();
     }
+
+    /** QA: a phone clock that runs fast must not block the submit; the time is saved in the app's time zone. */
+    public function test_the_start_time_from_the_phone_is_kept_in_app_time_and_never_after_now(): void
+    {
+        Passport::actingAs($this->student);
+        $rows = [['question_id' => $this->q['choice']->id, 'answer' => $this->optionId('choice', 'am')]];
+
+        $fast = now()->addMinutes(5)->utc()->toIso8601ZuluString();
+        $this->postJson("/api/web/student/quizzes/{$this->quiz->id}/submit", ['answers' => $rows, 'started_at' => $fast])->assertCreated();
+        $this->assertTrue(QuizAttempt::latest('id')->first()->started_at->lessThanOrEqualTo(now()));
+
+        $twoMinutesAgo = now()->subMinutes(2)->startOfSecond();
+        $this->postJson("/api/web/student/quizzes/{$this->quiz->id}/submit", ['answers' => $rows, 'started_at' => $twoMinutesAgo->copy()->utc()->toIso8601ZuluString()])->assertCreated();
+        $saved = QuizAttempt::latest('id')->first();
+        $this->assertSame($twoMinutesAgo->format('Y-m-d H:i:s'), $saved->started_at->format('Y-m-d H:i:s'), 'UTC time is turned into app time');
+    }
 }

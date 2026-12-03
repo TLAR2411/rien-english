@@ -39,6 +39,7 @@ class QuestionRequest extends FormRequest
             'explanation_km' => ['nullable', 'string', 'max:2000'],
             'points' => ['required', 'integer', 'between:1,100'],
             'options' => ['required', 'array', "min:{$min}", "max:{$max}"],
+            'options.*.id' => ['nullable', 'integer'],
             'options.*.text' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
             'options.*.is_correct' => ['required', 'boolean'],
         ];
@@ -71,10 +72,11 @@ class QuestionRequest extends FormRequest
         return collect($this->validated())->except('options')->all();
     }
 
-    /** @return list<array{text: string, is_correct: bool}> */
+    /** @return list<array{id: ?int, text: string, is_correct: bool}> */
     public function optionsData(): array
     {
         return array_map(fn ($option) => [
+            'id' => isset($option['id']) ? (int) $option['id'] : null,
             'text' => trim($option['text']),
             'is_correct' => (bool) $option['is_correct'],
         ], $this->validated('options'));

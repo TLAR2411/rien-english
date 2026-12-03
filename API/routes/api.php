@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Auth\LocaleController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\CacheController;
 use App\Http\Controllers\Api\LogViewerController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\Telegram\StudentBotWebhookController;
 use App\Models\Core\Company;
@@ -59,6 +60,10 @@ Route::group(['prefix' => '/web'], function () {
     Route::middleware(['auth:api', 'branch.access', AccessGroup::middleware(AccessGroup::ADMIN_AREA)])->group(function () {
         Route::post('export-excel', [ExportController::class, 'exportExcel'])->middleware('permission:view-settings');
         Route::group([], base_path('routes/modules/address.route.php'));
+
+        // My profile (teachers too): change my own password and photo — both only touch the logged-in user
+        Route::post('users-password', [UserController::class, 'password']);
+        Route::post('users-change-image-path', [UserController::class, 'changeImagePath']);
 
         // Learning content: /api/web/admin/...
         Route::prefix('admin')->name('admin.')->group(base_path('routes/modules/learning-admin.route.php'));

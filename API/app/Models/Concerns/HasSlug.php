@@ -19,12 +19,19 @@ trait HasSlug
         });
     }
 
+    /** The slug column's length: a long title is cut so "-2", "-3" … still fit. */
+    private function slugMaxLength(): int
+    {
+        return 255;
+    }
+
     private function uniqueSlug(string $base): string
     {
-        $slug = $base;
+        $slug = $base = rtrim(substr($base, 0, $this->slugMaxLength()), '-');
 
         for ($i = 2; $this->slugTaken($slug); $i++) {
-            $slug = "{$base}-{$i}";
+            $suffix = "-{$i}";
+            $slug = rtrim(substr($base, 0, $this->slugMaxLength() - strlen($suffix)), '-').$suffix;
         }
 
         return $slug;

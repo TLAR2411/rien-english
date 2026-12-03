@@ -5,6 +5,14 @@ namespace App\Services;
 class TelegramService
 {
     /**
+     * Seconds to wait for Telegram. The login alert is sent during the login request,
+     * so a slow or blocked Telegram must not hang the login (cURL waits ~5 min by default).
+     */
+    private const CONNECT_TIMEOUT = 3;
+
+    private const TIMEOUT = 5;
+
+    /**
      * Send a message to each Telegram group. Returns false if any send failed.
      */
     public function sendMessage($message, $groupIds = null, $botToken = null, $parseMode = 'Markdown')
@@ -26,6 +34,8 @@ class TelegramService
             curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
             curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/x-www-form-urlencoded']);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT);
+            curl_setopt($ch, CURLOPT_TIMEOUT, self::TIMEOUT);
 
             $response = curl_exec($ch);
             $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);

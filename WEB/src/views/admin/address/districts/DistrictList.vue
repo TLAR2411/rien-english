@@ -32,7 +32,7 @@ const onDelete = async (item) => {
   try {
     isLoading.value = true;
 
-    const res = await api.post("districts-delete", { id: item.id });
+    await api.delete(`districts/${item.id}`); // same as provinces: DELETE districts/{id}
 
     dataTableRef.value.reload();
   } catch (error) {

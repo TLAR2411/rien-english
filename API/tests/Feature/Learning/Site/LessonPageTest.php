@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Learning\Site;
 
+use App\Enums\LessonSkill;
 use App\Enums\QuestionType;
 use App\Models\Learning\Course;
 use App\Models\Learning\Lesson;
@@ -66,17 +67,45 @@ class LessonPageTest extends TestCase
         $this->getJson('/api/web/site/lessons/no-such-lesson')->assertNotFound();
     }
 
+    /** "Finish lesson" is for a lesson with nothing to practise (T50) */
     public function test_a_student_can_mark_a_lesson_as_completed(): void
     {
         $this->seedRoles();
         $student = $this->userWithRole('student');
         Passport::actingAs($student);
+        $reading = Lesson::factory()->create();
 
-        $first = $this->postJson("/api/web/student/lessons/{$this->lesson->id}/complete")->assertOk()->json('data.completed_at');
-        $this->postJson("/api/web/student/lessons/{$this->lesson->id}/complete")->assertOk()->assertJsonPath('data.completed_at', $first);
+        $first = $this->postJson("/api/web/student/lessons/{$reading->id}/complete")->assertOk()->json('data.completed_at');
+        $this->postJson("/api/web/student/lessons/{$reading->id}/complete")->assertOk()->assertJsonPath('data.completed_at', $first);
 
         $this->assertSame(1, $student->lessonProgress()->count());
-        $this->assertNotNull($this->getJson($this->url($this->lesson))->json('data.completed_at'));
+        $this->assertNotNull($this->getJson($this->url($reading))->json('data.completed_at'));
+    }
+
+    /** QA: the quiz (or the writing) finishes such a lesson — "Finish lesson" cannot skip it */
+    public function test_a_lesson_with_practice_cannot_be_finished_by_hand(): void
+    {
+        $this->seedRoles();
+        $student = $this->userWithRole('student');
+        Passport::actingAs($student);
+        $writing = Lesson::factory()->create(['skill' => LessonSkill::Writing, 'writing_prompt' => 'Write about your family.']);
+
+        $this->postJson("/api/web/student/lessons/{$this->lesson->id}/complete")->assertUnprocessable();
+        $this->postJson("/api/web/student/lessons/{$writing->id}/complete")->assertUnprocessable();
+        $this->assertSame(0, $student->lessonProgress()->count());
+    }
+
+    /** QA: a quiz with no questions yet is not sent, so the page shows "Finish lesson" instead of a quiz that cannot open */
+    public function test_a_quiz_without_questions_is_left_out_and_the_lesson_can_be_finished(): void
+    {
+        $this->seedRoles();
+        $student = $this->userWithRole('student');
+        Passport::actingAs($student);
+        $lesson = Lesson::factory()->create();
+        Quiz::factory()->for($lesson)->create();
+
+        $this->getJson($this->url($lesson))->assertOk()->assertJsonPath('data.quiz', null);
+        $this->postJson("/api/web/student/lessons/{$lesson->id}/complete")->assertOk();
     }
 
     public function test_only_students_can_mark_visible_lessons_as_completed(): void

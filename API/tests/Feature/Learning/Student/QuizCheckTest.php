@@ -220,4 +220,22 @@ class QuizCheckTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.percent', 100);
     }
+
+    /** QA: a teacher saving the question again (e.g. fixing a typo) keeps the option ids, so a checked right answer stays right. */
+    public function test_editing_a_question_keeps_a_checked_answer_right(): void
+    {
+        Passport::actingAs($this->student);
+        $am = $this->optionId('am');
+        $this->check($this->choice, $am)->assertOk()->assertJsonPath('data.is_correct', true);
+
+        Passport::actingAs($this->userWithRole('teacher'));
+        $this->putJson("/api/web/admin/questions/{$this->choice->id}", [
+            'type' => 'multiple_choice', 'prompt' => 'I ___ a student. (typo fixed)', 'points' => 1,
+            'options' => [['text' => 'am', 'is_correct' => true], ['text' => 'is', 'is_correct' => false], ['text' => 'are', 'is_correct' => false]],
+        ])->assertOk();
+        $this->assertTrue($this->choice->options()->whereKey($am)->exists(), 'the right option keeps its id');
+
+        Passport::actingAs($this->student);
+        $this->submit([$this->choice->id => $am])->assertCreated()->assertJsonPath('data.score', 1);
+    }
 }

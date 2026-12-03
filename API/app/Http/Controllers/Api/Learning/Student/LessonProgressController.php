@@ -23,6 +23,7 @@ class LessonProgressController extends Controller
     public function complete(Request $request, Lesson $lesson, LessonCompletion $completion): JsonResponse
     {
         abort_unless(Lesson::visible()->whereKey($lesson->id)->exists(), 404);
+        abort_unless($completion->finishesByHand($lesson), 422, 'Finish the practice of this lesson first.');
 
         return $this->ok($completion->complete($request->user(), $lesson));
     }

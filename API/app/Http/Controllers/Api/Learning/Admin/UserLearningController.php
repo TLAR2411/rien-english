@@ -53,7 +53,7 @@ class UserLearningController extends Controller
             ->with('quiz:id,lesson_id,title', 'quiz.lesson:id,slug,title_en,title_km')
             ->latest('finished_at')
             ->latest('id')
-            ->paginate($request->integer('limit') ?: config('learning.per_page'));
+            ->paginate(min(100, max(1, $request->integer('limit', config('learning.per_page'))))); // same limits as AdminController::perPage
 
         return $this->paginated(QuizAttemptResource::collection($attempts));
     }

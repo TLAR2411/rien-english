@@ -101,4 +101,24 @@ class LessonEditorTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['course_id', 'skill', 'title_en']);
     }
+
+    /** QA: values the database cannot keep are refused with 422, not a server error */
+    public function test_too_long_audio_link_and_negative_word_count_are_refused(): void
+    {
+        $this->postJson('/api/web/admin/lessons', $this->payload(['audio_url' => 'https://cdn.example.com/'.str_repeat('a', 260).'.mp3']))
+            ->assertUnprocessable()->assertJsonValidationErrors('audio_url');
+        $this->postJson('/api/web/admin/lessons', $this->payload(['max_words' => -5]))
+            ->assertUnprocessable()->assertJsonValidationErrors('max_words');
+    }
+
+    /** QA: a long title that is already used still gets a slug that fits (…-2) */
+    public function test_a_long_title_used_twice_gets_a_short_enough_slug(): void
+    {
+        $title = str_repeat('a', 255);
+        $this->postJson('/api/web/admin/lessons', $this->payload(['title_en' => $title]))->assertCreated();
+        $slug = $this->postJson('/api/web/admin/lessons', $this->payload(['title_en' => $title]))->assertCreated()->json('data.slug');
+
+        $this->assertSame(255, strlen($slug));
+        $this->assertStringEndsWith('-2', $slug);
+    }
 }

@@ -26,11 +26,9 @@ Route::put('users', [UserController::class, 'update'])->middleware(['auth:api', 
 Route::delete('users/{id}', [UserController::class, 'delete'])->middleware(['auth:api', 'permission:delete-users']);
 Route::patch('users-disable/{id}', [UserController::class, 'disable'])->middleware(['auth:api', 'permission:change-active-users']);
 
-Route::post('users-password', [UserController::class, 'password']);
 Route::post('users-permission', [UserController::class, 'permission'])->middleware('permission:change-permission-users');
 Route::post('users-change-password', [UserController::class, 'changePassword'])->middleware('permission:change-password-users');
 Route::post('users-change-username-email', [UserController::class, 'changeUsernameEmail'])->middleware('permission:edit-users');
-Route::post('users-change-image-path', [UserController::class, 'changeImagePath']);
 Route::post('users-link-user', [UserController::class, 'linkUser'])->middleware('permission:add-users');
 
 // A user's learning: numbers, scores per quiz, every quiz try (admin user page)

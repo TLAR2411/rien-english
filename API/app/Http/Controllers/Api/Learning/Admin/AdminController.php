@@ -19,11 +19,11 @@ abstract class AdminController extends Controller implements HasMiddleware
         return min(100, max(1, $request->integer('limit', config('learning.per_page'))));
     }
 
-    /** A table filter value: ?filter[name]=… */
+    /** A table filter value: ?filter[name]=… (one value; a list such as filter[name][]=… is ignored) */
     protected function filter(Request $request, string $name): mixed
     {
         $value = $request->input("filter.{$name}");
 
-        return $value === '' ? null : $value;
+        return $value === '' || is_array($value) ? null : $value;
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Learning\Admin;
 use App\Http\Requests\Learning\LevelRequest;
 use App\Http\Requests\Learning\MoveRequest;
 use App\Http\Resources\Learning\LevelResource;
+use App\Models\Learning\Certificate;
 use App\Models\Learning\Level;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,8 @@ class LevelController extends AdminController
     public function destroy(Level $level): JsonResponse
     {
         abort_if($level->courses()->exists(), 422, 'This level still has courses. Move or delete them first.');
+        // Students' certificates of this level would be deleted with it (cascade)
+        abort_if(Certificate::where('level_id', $level->id)->exists(), 422, 'Students have certificates of this level, so it cannot be deleted.');
 
         $level->delete();
 

@@ -80,6 +80,8 @@ class TypingFightRooms
     {
         return $this->change($room, function (FightRoom $room, array &$state) use ($user) {
             abort_unless($room->status === 'waiting', 409, 'The fight has already started.');
+            // The host left (or the room ran out of time): no fight against nobody
+            abort_unless($room->isOpen() && empty($state['closed']), 410, 'This room is closed. Ask your friend for a new code.');
             abort_if($room->guest_id === null, 422, 'Wait for your friend to join.');
 
             $state[$room->sideOf($user)]['ready'] = true;

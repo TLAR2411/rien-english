@@ -98,7 +98,7 @@ const questions = computed(() => parseQuestions(form.value.questionsText));
 const questionsRule = () => {
   const { max, questionMax, answer: pattern } = QUESTION_RULES;
   const { questions: list, errors } = questions.value;
-  if (errors.length) return t("Line {lines}: write the question, then =, then 3 answers with | between them.", { lines: errors.join(", ") });
+  if (errors.length) return t("Line {lines}: write the question, then =, then 3 answers with {'|'} between them.", { lines: errors.join(", ") });
   if (list.length > max) return t("A topic can have at most {n} questions.", { n: max });
   for (const [i, { question, answers }] of list.entries()) {
     const line = i + 1;
@@ -199,7 +199,7 @@ const onSubmit = async (validation) => {
           spellcheck="false"
           class="topic-words"
           :rules="[questionsRule]"
-          :hint="$t('Optional, for Question mode. One per line: the question, then =, then the right answer first and two wrong ones, with | between them. Students need at least 5.')"
+          :hint="$t('Optional, for Question mode. One per line: the question, then =, then the right answer first and two wrong ones, with {'|'} between them. Students need at least 5.')"
           persistent-hint
         />
       </VCol>

@@ -9,14 +9,23 @@ use Intervention\Image\Laravel\Facades\Image;
 
 class ImageController extends Controller
 {
+    /** Allowed values: they become part of the saved thumbnail's path, so nothing else may get in. */
+    private const FITS = ['inside', 'cover', 'cover-top'];
+
+    private const FORMATS = ['webp', 'avif', 'jpeg', 'jpg'];
+
+    /** Biggest thumbnail side (px): bigger sizes would use a lot of memory. */
+    private const MAX_SIDE = 2000;
+
     public function resize(Request $r)
     {
         $url = $r->query('url');
-        $w = (int) $r->query('w', 72);
-        $h = (int) $r->query('h', 72);
-        $q = (int) $r->query('q', 60);
-        $fmt = $r->query('fmt', 'webp');
-        $fit = $r->query('fit', 'inside'); // Get the fit instruction
+        $w = $this->side($r->query('w', 72));
+        $h = $this->side($r->query('h', 72));
+        $q = min(100, max(1, (int) $r->query('q', 60)));
+        $fmt = in_array($r->query('fmt'), self::FORMATS, true) ? $r->query('fmt') : 'webp';
+        $fit = in_array($r->query('fit'), self::FITS, true) ? $r->query('fit') : 'inside';
+        abort_unless(is_string($url) && $url !== '', 404);
 
         $path = parse_url($url, PHP_URL_PATH);
         $path = Str::after($path, '/storage/');
@@ -57,5 +66,10 @@ class ImageController extends Controller
                 'avif' => 'image/avif', 'jpeg','jpg' => 'image/jpeg', default => 'image/webp'
             })
             ->header('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+
+    private function side(mixed $value): int
+    {
+        return min(self::MAX_SIDE, max(1, (int) $value));
     }
 }

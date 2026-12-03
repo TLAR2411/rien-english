@@ -132,6 +132,7 @@ class User extends Authenticatable implements LaratrustUser
     {
         return LogOptions::defaults()
             ->logAll()                   // Log all attributes
+            ->logExcept(['password', 'remember_token', 'telegram_chat_id']) // never keep secrets in the log
             ->useLogName('users')  // Optional log name
             ->dontSubmitEmptyLogs();     // Avoid empty logs
     }
