@@ -742,11 +742,11 @@ const opponentTypingLabel = computed(() =>
   border: 0;
   border-radius: 22px;
   background: none;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   cursor: pointer;
 
   &:hover {
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
   }
 }
 
@@ -780,18 +780,18 @@ const opponentTypingLabel = computed(() =>
 }
 
 .hp__num {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .hp--you .hp__who {
-  color: var(--rien-blue);
+  color: var(--brand-blue);
 }
 
 .hp--cpu {
   .hp__who {
-    color: var(--rien-red-text);
+    color: var(--brand-red-text);
   }
 
   .hp__top {
@@ -807,7 +807,7 @@ const opponentTypingLabel = computed(() =>
   position: relative;
   block-size: 12px;
   border-radius: 6px;
-  background: var(--rien-line);
+  background: var(--brand-line);
   overflow: hidden;
 
   i {
@@ -827,15 +827,15 @@ const opponentTypingLabel = computed(() =>
   transition: width 0.18s ease, background-color 0.2s;
 
   .hp--you & {
-    background: var(--rien-blue);
+    background: var(--brand-blue);
   }
 
   .hp--cpu & {
-    background: var(--rien-red);
+    background: var(--brand-red);
   }
 
   .hp--low & {
-    background: var(--rien-red);
+    background: var(--brand-red);
     animation: hp-low 0.8s ease-in-out infinite;
   }
 }
@@ -853,7 +853,7 @@ const opponentTypingLabel = computed(() =>
 
   span {
     margin-block-start: 2px;
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -861,7 +861,7 @@ const opponentTypingLabel = computed(() =>
   }
 
   &--hurry b {
-    color: var(--rien-red);
+    color: var(--brand-red);
   }
 }
 
@@ -871,12 +871,12 @@ const opponentTypingLabel = computed(() =>
   align-items: center;
   gap: 6px;
   min-block-size: 22px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 12px;
 }
 
 .cpu-typing__wait {
-  color: var(--rien-amber);
+  color: var(--brand-amber);
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -888,7 +888,7 @@ const opponentTypingLabel = computed(() =>
   letter-spacing: 0.04em;
 
   b {
-    color: var(--rien-red-text);
+    color: var(--brand-red-text);
   }
 }
 
@@ -897,7 +897,7 @@ const opponentTypingLabel = computed(() =>
   position: relative;
   block-size: clamp(170px, 30vh, 216px);
   border-radius: 18px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
   overflow: hidden;
 }
 
@@ -909,7 +909,7 @@ const opponentTypingLabel = computed(() =>
 
   &--1 {
     inset-block-start: 21%;
-    background: rgba(37, 99, 235, 0.35);
+    background: rgba(42, 91, 215, 0.35);
   }
 
   &--2 {
@@ -1072,7 +1072,7 @@ const opponentTypingLabel = computed(() =>
   font-weight: 900;
   line-height: 1;
   pointer-events: none;
-  text-shadow: 0 2px 0 var(--rien-ink);
+  text-shadow: 0 2px 0 var(--brand-ink);
   animation: count-pop 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
 
   &--you {
@@ -1141,7 +1141,7 @@ const opponentTypingLabel = computed(() =>
   letter-spacing: 0.02em;
   pointer-events: none;
   text-align: center;
-  text-shadow: 0 2px 0 var(--rien-ink), 0 0 18px rgba(255, 209, 102, 0.6);
+  text-shadow: 0 2px 0 var(--brand-ink), 0 0 18px rgba(255, 209, 102, 0.6);
   text-transform: uppercase;
   animation: banner-in 1.4s ease-out forwards;
 }
@@ -1170,7 +1170,7 @@ const opponentTypingLabel = computed(() =>
   line-height: 1;
   pointer-events: none;
   text-align: center;
-  text-shadow: 0 3px 0 var(--rien-red), 0 6px 0 var(--rien-ink);
+  text-shadow: 0 3px 0 var(--brand-red), 0 6px 0 var(--brand-ink);
   animation: ko-stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
@@ -1227,7 +1227,7 @@ const opponentTypingLabel = computed(() =>
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    color: var(--rien-ink);
+    color: var(--brand-ink);
     font-size: 18px;
     font-style: italic;
     font-weight: 900;
@@ -1296,7 +1296,7 @@ const opponentTypingLabel = computed(() =>
 .damage {
   position: absolute;
   z-index: 4;
-  color: var(--rien-red);
+  color: var(--brand-red);
   font-size: 18px;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
@@ -1317,14 +1317,14 @@ const opponentTypingLabel = computed(() =>
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.4); // light, so the bow before the fight shows through
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-size: 88px;
   font-weight: 900;
   letter-spacing: -0.04em;
   animation: countdown-pop 0.6s ease-out;
 
   &--go {
-    color: var(--rien-red);
+    color: var(--brand-red);
     font-size: 56px;
   }
 }
@@ -1367,8 +1367,8 @@ const opponentTypingLabel = computed(() =>
   font-weight: 700;
 
   &--stunned {
-    background: var(--rien-red-soft);
-    color: var(--rien-red-text);
+    background: var(--brand-red-soft);
+    color: var(--brand-red-text);
   }
 
   &--ultimate {
@@ -1393,11 +1393,11 @@ const opponentTypingLabel = computed(() =>
     color: #c7c7cc;
 
     &.is-done {
-      color: var(--rien-green);
+      color: var(--brand-green);
     }
 
     &.is-current {
-      color: var(--rien-ink);
+      color: var(--brand-ink);
 
       &::after {
         position: absolute;
@@ -1405,18 +1405,18 @@ const opponentTypingLabel = computed(() =>
         inset-block-end: -3px;
         block-size: 3px;
         border-radius: 2px;
-        background: var(--rien-blue);
+        background: var(--brand-blue);
         content: "";
         animation: caret-blink 1s steps(2) infinite;
       }
     }
 
     &.is-wrong {
-      color: var(--rien-red);
+      color: var(--brand-red);
       animation: letter-nope 0.28s ease;
 
       &::after {
-        background: var(--rien-red);
+        background: var(--brand-red);
       }
     }
   }
@@ -1424,7 +1424,7 @@ const opponentTypingLabel = computed(() =>
 
 .target__meaning {
   min-block-size: 1.7em;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 17px;
 }
 
@@ -1433,7 +1433,7 @@ const opponentTypingLabel = computed(() =>
   align-items: center;
   gap: 6px;
   margin-block-start: 4px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 12px;
   font-weight: 600;
 
@@ -1441,11 +1441,11 @@ const opponentTypingLabel = computed(() =>
     inline-size: 10px;
     block-size: 10px;
     border-radius: 50%;
-    background: var(--rien-line);
+    background: var(--brand-line);
     transition: background-color 0.15s, transform 0.15s;
 
     &.is-on {
-      background: var(--rien-amber);
+      background: var(--brand-amber);
       transform: scale(1.15);
     }
   }

@@ -32,7 +32,7 @@ defineProps({
 <style lang="scss" scoped>
 .fight-card {
   overflow: hidden;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 16px;
 }
 
@@ -44,7 +44,7 @@ defineProps({
   gap: 4px;
   block-size: 124px;
   padding-block-end: 6px;
-  background: var(--rien-blue-soft);
+  background: var(--brand-blue-soft);
 }
 
 .fight-card__tag {
@@ -53,8 +53,8 @@ defineProps({
   inset-inline-start: 12px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--rien-red-soft);
-  color: var(--rien-red-text);
+  background: var(--brand-red-soft);
+  color: var(--brand-red-text);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -83,13 +83,13 @@ defineProps({
 }
 
 .fight-card__sub {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
 .fight-card__best {
   margin-block-start: 4px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -102,13 +102,13 @@ defineProps({
   min-block-size: 44px;
   padding: 0 22px;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1.5px var(--rien-blue);
-  color: var(--rien-blue) !important;
+  box-shadow: inset 0 0 0 1.5px var(--brand-blue);
+  color: var(--brand-blue) !important;
   font-weight: 600;
   text-decoration: none;
 
   &:hover {
-    background: var(--rien-blue-soft);
+    background: var(--brand-blue-soft);
   }
 }
 </style>

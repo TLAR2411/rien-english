@@ -205,7 +205,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
 }
 
 .result__how {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .result__stats {
@@ -219,11 +219,11 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
     flex-direction: column-reverse;
     padding: 12px 14px;
     border-radius: 14px;
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
   }
 
   dt {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 13px;
   }
 
@@ -240,7 +240,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: var(--rien-green);
+  color: var(--brand-green);
   font-size: 14px;
   font-weight: 600;
 
@@ -249,7 +249,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
   }
 
   b {
-    color: var(--rien-ink);
+    color: var(--brand-ink);
   }
 }
 
@@ -258,7 +258,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
   gap: 2px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: var(--rien-blue-soft);
+  background: var(--brand-blue-soft);
   font-size: 15px;
 }
 
@@ -268,13 +268,13 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
 }
 
 .result__not-saved {
-  color: var(--rien-red);
+  color: var(--brand-red);
   font-size: 14px;
 }
 
 .result__label {
   margin-block-end: 8px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   font-weight: 600;
 }
@@ -292,12 +292,12 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
     align-items: baseline;
     gap: 12px;
     padding: 10px 14px;
-    border: 1px solid var(--rien-line);
+    border: 1px solid var(--brand-line);
     border-radius: 12px;
   }
 
   span {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     text-align: end;
   }
 }
@@ -311,7 +311,7 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
 
   .result__question-text {
     flex-basis: 100%;
-    color: var(--rien-ink);
+    color: var(--brand-ink);
     text-align: start;
   }
 
@@ -319,18 +319,18 @@ const meaningOf = (word) => (locale.value === "en" && word.meaning_en ? word.mea
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--rien-green-text);
+    color: var(--brand-green-text);
   }
 
   s,
   small {
-    color: var(--rien-red-text);
+    color: var(--brand-red-text);
     font-size: 14px;
   }
 }
 
 .result__clean {
-  color: var(--rien-green);
+  color: var(--brand-green);
   font-weight: 600;
   text-align: center;
 }

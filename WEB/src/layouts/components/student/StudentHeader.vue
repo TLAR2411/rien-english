@@ -1,7 +1,7 @@
 <script setup>
 import I18n from "@core/components/I18n.vue";
 import { themeConfig } from "@themeConfig";
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 import { useStudentTabs } from "@/navigation/student/tabs";
 import { studentDashboardRoute } from "@/utils/studentRoutes";
 
@@ -26,7 +26,7 @@ const tabs = useStudentTabs();
         aria-label="Rien English — home"
       >
         <!-- data-nav-logo: where the logo lands after login (utils/flyLogoToNav.js) -->
-        <RienLogo :height="26" data-nav-logo />
+        <BrandLogo :height="26" data-nav-logo />
       </RouterLink>
 
       <nav v-if="!focus" class="student-header__tabs" :aria-label="$t('Main menu')">
@@ -55,7 +55,7 @@ const tabs = useStudentTabs();
   position: sticky;
   z-index: 10;
   inset-block-start: 0;
-  border-block-end: 1px solid var(--rien-line);
+  border-block-end: 1px solid var(--brand-line);
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: saturate(180%) blur(14px);
 }
@@ -64,13 +64,13 @@ const tabs = useStudentTabs();
   display: flex;
   align-items: center;
   gap: 24px;
-  height: var(--rien-header-height);
+  height: var(--brand-header-height);
 }
 
 .student-header__logo {
   display: inline-flex;
   padding-block: 6px;
-  color: var(--rien-blue) !important;
+  color: var(--brand-blue) !important;
 }
 
 .student-header__tabs {
@@ -87,19 +87,19 @@ const tabs = useStudentTabs();
   min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
-  color: var(--rien-grey) !important;
+  color: var(--brand-grey) !important;
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
   transition: background-color 0.15s, color 0.15s;
 
   &:hover {
-    color: var(--rien-ink) !important;
+    color: var(--brand-ink) !important;
   }
 
   &.is-active {
-    background: var(--rien-blue-soft);
-    color: var(--rien-blue) !important;
+    background: var(--brand-blue-soft);
+    color: var(--brand-blue) !important;
     font-weight: 600;
   }
 }

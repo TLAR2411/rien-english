@@ -1,5 +1,5 @@
 <script setup>
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 import { getCertificate } from "@/services/site";
 import { formatLearningDate } from "@/utils/learningDate";
 import { myProgressRoute } from "@/utils/studentRoutes";
@@ -60,7 +60,7 @@ const print = () => window.print();
     </div>
 
     <article v-if="certificate" class="certificate">
-      <RienLogo height="40" class="certificate__logo" />
+      <BrandLogo height="40" class="certificate__logo" />
 
       <p class="certificate__kicker">{{ $t("Certificate of completion") }}</p>
       <p class="certificate__line">{{ $t("This certifies that") }}</p>
@@ -251,7 +251,7 @@ const print = () => window.print();
     border: none;
     border-radius: 0;
     block-size: 100vh;
-    box-shadow: inset 0 0 0 14mm #fff, inset 0 0 0 calc(14mm + 1px) rgba(37, 99, 235, 0.35);
+    box-shadow: inset 0 0 0 14mm #fff, inset 0 0 0 calc(14mm + 1px) rgba(42, 91, 215, 0.35);
     inline-size: 100vw;
     max-inline-size: none;
     padding: 24mm 28mm;

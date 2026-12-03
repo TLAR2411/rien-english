@@ -171,7 +171,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 
   button {
     min-width: 84px;
@@ -180,7 +180,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
     border: 0;
     border-radius: 999px;
     background: none;
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font: inherit;
     font-size: 15px;
     font-weight: 500;
@@ -188,7 +188,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
 
     &.is-on {
       background: #fff;
-      color: var(--rien-ink);
+      color: var(--brand-ink);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
   }
@@ -196,8 +196,8 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
 
 .lesson-quiz {
   padding: clamp(24px, 4vw, 32px);
-  border-radius: var(--rien-radius);
-  background: var(--rien-blue-soft);
+  border-radius: var(--brand-radius);
+  background: var(--brand-blue-soft);
 }
 
 .lesson-quiz__title {
@@ -208,7 +208,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
 
 .lesson-quiz__facts {
   margin: 6px 0 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .lesson-quiz__btn {
@@ -217,7 +217,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
 
 .lesson-quiz__hint {
   margin: 12px 0 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
@@ -228,13 +228,13 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
 .lesson-write__topic {
   margin-block-start: 20px;
   padding: 16px 20px;
-  border-radius: var(--rien-radius);
-  background: var(--rien-bg);
+  border-radius: var(--brand-radius);
+  background: var(--brand-bg);
 }
 
 .lesson-write__topic-label {
   margin: 0 0 4px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -266,7 +266,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
   .v-icon {
     flex: 0 0 auto;
     margin-block-start: 4px;
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
@@ -282,7 +282,7 @@ const wordTarget = computed(() => wordTargetText(t, lesson.value?.min_words, les
 
 .lesson-page__loading {
   padding-block: 64px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   text-align: center;
 }
 </style>

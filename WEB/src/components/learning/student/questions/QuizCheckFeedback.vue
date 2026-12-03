@@ -46,7 +46,7 @@ onMounted(() => el.value?.scrollIntoView({ behavior: "smooth", block: "nearest" 
 .check-feedback {
   margin-block-start: 1rem;
   padding: 0.875rem 1rem;
-  border-radius: var(--rien-radius, 14px);
+  border-radius: var(--brand-radius, 14px);
   border: 1.5px solid transparent;
   scroll-margin-block-end: 6rem; // above the phone's bottom bar
   animation: check-feedback-in 0.2s ease-out;
@@ -54,19 +54,19 @@ onMounted(() => el.value?.scrollIntoView({ behavior: "smooth", block: "nearest" 
 
 .check-feedback--right {
   border-color: rgba(22, 163, 74, 0.35);
-  background: var(--rien-green-soft, #f0fdf4);
+  background: var(--brand-green-soft, #f0fdf4);
 
   .check-feedback__title {
-    color: var(--rien-green-text, #15803d);
+    color: var(--brand-green-text, #15803d);
   }
 }
 
 .check-feedback--wrong {
   border-color: rgba(220, 38, 38, 0.3);
-  background: var(--rien-red-soft, #fef2f2);
+  background: var(--brand-red-soft, #fef2f2);
 
   .check-feedback__title {
-    color: var(--rien-red-text, #b91c1c);
+    color: var(--brand-red-text, #b91c1c);
   }
 }
 
@@ -83,14 +83,14 @@ onMounted(() => el.value?.scrollIntoView({ behavior: "smooth", block: "nearest" 
   margin: 0.375rem 0 0;
 
   strong {
-    color: var(--rien-green-text, #15803d);
+    color: var(--brand-green-text, #15803d);
   }
 }
 
 .check-feedback__explanation {
   margin: 0.5rem 0 0;
   line-height: 1.7;
-  color: var(--rien-ink, inherit);
+  color: var(--brand-ink, inherit);
 }
 
 @keyframes check-feedback-in {

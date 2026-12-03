@@ -85,7 +85,7 @@ const message = computed(() => {
 
 .question__count {
   margin: 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 12px;
   font-weight: 600;
 }
@@ -113,10 +113,10 @@ const message = computed(() => {
   place-items: center;
   min-block-size: 46px;
   padding: 6px 8px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 12px;
-  background: var(--rien-bg);
-  color: var(--rien-ink);
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
@@ -125,12 +125,12 @@ const message = computed(() => {
   transition: opacity 0.15s, border-color 0.15s, background-color 0.15s;
 
   b {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 
   &.is-fit,
   &.is-chosen {
-    border-color: var(--rien-blue);
+    border-color: var(--brand-blue);
   }
 
   &.is-out {
@@ -138,16 +138,16 @@ const message = computed(() => {
   }
 
   &.is-right {
-    border-color: var(--rien-green);
-    background: var(--rien-green-soft);
-    color: var(--rien-green-text);
+    border-color: var(--brand-green);
+    background: var(--brand-green-soft);
+    color: var(--brand-green-text);
     animation: answer-pop 0.3s ease;
   }
 
   &.is-wrong {
-    border-color: var(--rien-red);
-    background: var(--rien-red-soft);
-    color: var(--rien-red-text);
+    border-color: var(--brand-red);
+    background: var(--brand-red-soft);
+    color: var(--brand-red-text);
   }
 }
 
@@ -165,27 +165,27 @@ const message = computed(() => {
   gap: 6px;
   min-block-size: 30px;
   margin: 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
   text-align: center;
 
   b {
-    color: var(--rien-green-text);
+    color: var(--brand-green-text);
     font-size: 18px;
   }
 
   &.is-right {
-    color: var(--rien-green-text);
+    color: var(--brand-green-text);
     font-weight: 700;
   }
 
   &.is-wrong {
-    color: var(--rien-red-text);
+    color: var(--brand-red-text);
   }
 }
 
 .question__typed {
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -203,7 +203,7 @@ const message = computed(() => {
   inline-size: 2px;
   block-size: 1.1em;
   margin-inline-start: 2px;
-  background: var(--rien-blue);
+  background: var(--brand-blue);
   vertical-align: -0.15em;
   animation: caret-blink 1s steps(2) infinite;
 }
@@ -212,7 +212,7 @@ const message = computed(() => {
   padding: 2px 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--rien-blue);
+  background: var(--brand-blue);
   color: #fff;
   font: inherit;
   font-size: 14px;

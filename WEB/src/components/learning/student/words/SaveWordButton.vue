@@ -55,10 +55,10 @@ const backTo = computed(() => (props.lessonSlug ? `/student/lessons/${props.less
 
 <style lang="scss" scoped>
 .save-word {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 
   &--on {
-    color: var(--rien-amber);
+    color: var(--brand-amber);
   }
 }
 

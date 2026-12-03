@@ -180,7 +180,7 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
 
 .home__sub {
   margin-block-start: 4px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .home-link {
@@ -189,9 +189,9 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   gap: 14px;
   min-height: 64px;
   padding: 12px 16px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 16px;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
   text-decoration: none;
 
   &--blue {
@@ -199,12 +199,12 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   }
 
   &:hover .home-link__title {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
 .home-link__icon {
-  color: var(--rien-blue);
+  color: var(--brand-blue);
 }
 
 .home-link__text {
@@ -219,7 +219,7 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
 }
 
 .home-link__sub {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -229,11 +229,11 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   gap: 14px;
   padding: 20px;
   border-radius: 20px;
-  background: var(--rien-blue-soft);
+  background: var(--brand-blue-soft);
 }
 
 .continue__label {
-  color: var(--rien-blue-dark);
+  color: var(--brand-blue-dark);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -253,7 +253,7 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
 
 .continue__meta {
   margin-block-start: 2px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
@@ -274,19 +274,19 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   gap: 4px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 }
 
 .tile__flame {
-  color: var(--rien-amber);
+  color: var(--brand-amber);
 
   &--off {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
   }
 }
 
 .tile__goal {
-  color: var(--rien-blue);
+  color: var(--brand-blue);
 }
 
 .tile__value {
@@ -296,7 +296,7 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
 }
 
 .tile__caption {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -307,12 +307,12 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   margin-block-start: 6px;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--rien-line);
+  background: var(--brand-line);
 
   span {
     display: block;
     height: 100%;
-    background: var(--rien-blue);
+    background: var(--brand-blue);
   }
 }
 
@@ -333,12 +333,12 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   align-items: center;
   gap: 14px;
   min-height: 64px;
-  border-block-end: 1px solid var(--rien-line);
-  color: var(--rien-ink) !important;
+  border-block-end: 1px solid var(--brand-line);
+  color: var(--brand-ink) !important;
   text-decoration: none;
 
   &:hover .next__name {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
@@ -349,9 +349,9 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
   justify-content: center;
   width: 32px;
   height: 32px;
-  border: 2px solid var(--rien-line);
+  border: 2px solid var(--brand-line);
   border-radius: 50%;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   font-weight: 600;
 }
@@ -369,11 +369,11 @@ const goalPercent = computed(() => Math.min(100, Math.round((today.value.done / 
 }
 
 .next__skill {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
 .next__chevron {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 </style>

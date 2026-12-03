@@ -102,8 +102,8 @@ const updated = computed(() =>
 .privacy-page__footer {
   margin-block-start: 40px;
   padding-block-start: 20px;
-  border-block-start: 1px solid var(--rien-line);
-  color: var(--rien-grey);
+  border-block-start: 1px solid var(--brand-line);
+  color: var(--brand-grey);
 
   p {
     margin: 0 0 8px;

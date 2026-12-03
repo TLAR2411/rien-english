@@ -237,7 +237,7 @@ const dayName = (value) =>
   gap: 8px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 }
 
 .box__title {
@@ -246,7 +246,7 @@ const dayName = (value) =>
 }
 
 .box__sub {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -256,13 +256,13 @@ const dayName = (value) =>
   height: 6px;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--rien-line);
+  background: var(--brand-line);
 
   span {
     display: block;
     height: 100%;
     border-radius: 3px;
-    background: var(--rien-blue);
+    background: var(--brand-blue);
   }
 }
 
@@ -285,14 +285,14 @@ const dayName = (value) =>
 }
 
 .group__more {
-  color: var(--rien-blue) !important;
+  color: var(--brand-blue) !important;
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
 }
 
 .group__note {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
@@ -328,25 +328,25 @@ const dayName = (value) =>
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 
   &--on {
-    background: var(--rien-amber);
+    background: var(--brand-amber);
     color: #fff;
   }
 
   &--today {
-    border: 2px dashed var(--rien-amber);
+    border: 2px dashed var(--brand-amber);
     background: #fff;
   }
 }
 
 .week__name {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 12px;
 
   &--today {
-    color: var(--rien-ink);
+    color: var(--brand-ink);
     font-weight: 600;
   }
 }
@@ -364,12 +364,12 @@ const dayName = (value) =>
   gap: 12px;
   min-height: 60px;
   padding-block: 8px;
-  border-block-end: 1px solid var(--rien-line);
-  color: var(--rien-ink) !important;
+  border-block-end: 1px solid var(--brand-line);
+  color: var(--brand-ink) !important;
   text-decoration: none;
 
   &:hover .row__name {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
@@ -389,7 +389,7 @@ const dayName = (value) =>
 }
 
 .row__sub {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -419,7 +419,7 @@ const dayName = (value) =>
 }
 
 .row__icon {
-  color: var(--rien-green);
+  color: var(--brand-green);
 }
 
 .review {
@@ -443,7 +443,7 @@ const dayName = (value) =>
   padding: 4px 12px;
   border-radius: 999px;
   background: #fff;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
@@ -474,8 +474,8 @@ const dayName = (value) =>
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: var(--rien-bg-alt);
-  color: var(--rien-grey);
+  background: var(--brand-bg-alt);
+  color: var(--brand-grey);
 }
 
 .badge--earned .badge__icon {
@@ -484,12 +484,12 @@ const dayName = (value) =>
 }
 
 .badge__name {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 13px;
 }
 
 .badge--earned .badge__name {
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font-weight: 500;
 }
 </style>

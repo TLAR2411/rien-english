@@ -60,7 +60,7 @@ export default defineConfig(mode => {
           scope: '/',                      // make SW control whole app
           display: 'standalone',
           background_color: '#ffffff',
-          theme_color: env.VITE_PRIMARY_COLOR || '#2563EB',
+          theme_color: env.VITE_PRIMARY_COLOR || '#2A5BD7',
           icons: [
             { src: `/logo/${env.VITE_BASE_COMPANY}/logo-192.png`, sizes: '192x192', type: 'image/png' },
             { src: `/logo/${env.VITE_BASE_COMPANY}/logo-512.png`, sizes: '512x512', type: 'image/png' },

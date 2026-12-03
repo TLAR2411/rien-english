@@ -57,14 +57,14 @@ const isKhmer = computed(() => locale.value === "km");
   flex-direction: column;
   height: 100%;
   padding: 20px 22px 0;
-  border: 1px solid var(--rien-line);
-  border-radius: var(--rien-radius);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--brand-radius);
   background: #fff;
   text-decoration: none;
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 
   &:hover {
-    border-color: var(--rien-blue);
+    border-color: var(--brand-blue);
     box-shadow: 0 10px 24px -16px rgba(29, 29, 31, 0.35);
     transform: translateY(-2px);
   }
@@ -98,7 +98,7 @@ const isKhmer = computed(() => locale.value === "km");
 }
 
 .lesson-card__skill-km {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -107,8 +107,8 @@ const isKhmer = computed(() => locale.value === "km");
   flex: 0 0 auto;
   padding: 2px 9px;
   border-radius: 999px;
-  background: var(--rien-bg-alt);
-  color: var(--rien-ink);
+  background: var(--brand-bg-alt);
+  color: var(--brand-ink);
   font-size: 12px;
   font-weight: 600;
 }
@@ -127,7 +127,7 @@ const isKhmer = computed(() => locale.value === "km");
 
 .lesson-card__title-km {
   margin-block-start: 2px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -136,7 +136,7 @@ const isKhmer = computed(() => locale.value === "km");
   display: -webkit-box;
   overflow: hidden;
   margin-block-start: 8px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
   line-height: 1.55;
   -webkit-box-orient: vertical;
@@ -149,18 +149,18 @@ const isKhmer = computed(() => locale.value === "km");
   justify-content: space-between;
   gap: 12px;
   padding-block: 14px;
-  border-block-start: 1px solid var(--rien-line);
+  border-block-start: 1px solid var(--brand-line);
 }
 
 .lesson-card__note {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 13px;
 
   &--done {
-    color: var(--rien-green);
+    color: var(--brand-green);
     font-weight: 600;
   }
 }
@@ -170,7 +170,7 @@ const isKhmer = computed(() => locale.value === "km");
   align-items: center;
   gap: 4px;
   margin-inline-start: auto;
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-size: 15px;
   font-weight: 600;
 }

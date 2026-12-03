@@ -40,7 +40,7 @@ const waitForTarget = () =>
 const makeGhost = (fromEl, from) => {
   const ghost = fromEl.cloneNode(true);
 
-  ghost.classList.remove("rien-logo--animated");
+  ghost.classList.remove("brand-logo--animated");
   ghost.removeAttribute("height");
   ghost.setAttribute("aria-hidden", "true");
   Object.assign(ghost.style, {

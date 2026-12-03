@@ -305,14 +305,14 @@ const finishLesson = async () => {
 
 .lesson-practice__part {
   margin-block-end: 16px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   font-weight: 600;
 }
 
 .lesson-practice__empty {
   padding-block: 40px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   text-align: center;
 }
 

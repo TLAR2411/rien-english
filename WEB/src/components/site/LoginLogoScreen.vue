@@ -1,5 +1,5 @@
 <script setup>
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 
 /**
  * Full-screen white page shown right after a successful login.
@@ -8,8 +8,8 @@ import RienLogo from "@/components/site/RienLogo.vue";
  * Timeline (~2s, keep LOGO_SHOW_MS in pages/login.vue in step):
  *   0.00–0.35s  the closed book opens
  *   0.25–1.05s  three pages turn from right to left
- *   0.40–0.80s  "rien" rises out of the book
- *   0.45–1.75s  the letters draw, then the globe drops onto the i
+ *   0.40–0.80s  "ollo" rises out of the book
+ *   0.45–1.45s  the l's rise, then the two bubbles pop in
  *   1.70–2.00s  the book fades away
  * Then utils/flyLogoToNav.js flies the logo to the menu.
  */
@@ -28,7 +28,7 @@ const RIGHT_PAGE = "M80 30C92 20 120 16 150 20";
   <div class="login-logo-screen" role="status" :aria-label="$t('Loading')">
     <div class="login-logo-screen__stack">
       <div class="login-logo-screen__word">
-        <RienLogo animated :height="72" />
+        <BrandLogo animated :height="72" />
       </div>
 
       <svg class="login-logo-screen__book" viewBox="0 0 160 40" width="180" aria-hidden="true">
@@ -59,7 +59,7 @@ const RIGHT_PAGE = "M80 30C92 20 120 16 150 20";
   align-items: center;
   justify-content: center;
   inset: 0;
-  background: var(--rien-bg, #fff);
+  background: var(--brand-bg, #fff);
   animation: screen-in 0.2s ease-out both;
 }
 
@@ -68,12 +68,12 @@ const RIGHT_PAGE = "M80 30C92 20 120 16 150 20";
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  color: var(--rien-blue, #2563eb);
+  color: var(--brand-blue, #2a5bd7);
 }
 
-/* "rien" rises out of the book; its letters start drawing after the book opens */
+/* "ollo" rises out of the book; its l's and bubbles start after the book opens */
 .login-logo-screen__word {
-  --rien-delay: 0.45s;
+  --brand-delay: 0.45s;
   animation: word-rise 0.4s ease-out 0.4s both;
 }
 

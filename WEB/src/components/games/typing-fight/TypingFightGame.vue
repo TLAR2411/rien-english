@@ -576,26 +576,26 @@ const speedHint = (value) => {
   gap: 2px;
   min-block-size: 92px;
   padding: 10px 6px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 14px;
-  background: var(--rien-bg);
-  color: var(--rien-ink);
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   font: inherit;
   text-align: center;
   cursor: pointer;
 
   small {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 11px;
   }
 
   &[aria-pressed="true"] {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue-soft);
-    color: var(--rien-blue);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue-soft);
+    color: var(--brand-blue);
 
     small {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 }
@@ -616,20 +616,20 @@ const speedHint = (value) => {
   gap: 12px;
   inline-size: 100%;
   padding: 12px 14px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 14px;
-  background: var(--rien-bg);
-  color: var(--rien-ink);
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   font: inherit;
   text-align: start;
   cursor: pointer;
 
   &[aria-pressed="true"] {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue-soft);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue-soft);
 
     .mode__icon {
-      background: var(--rien-blue);
+      background: var(--brand-blue);
       color: #fff;
     }
   }
@@ -642,7 +642,7 @@ const speedHint = (value) => {
   inline-size: 42px;
   block-size: 42px;
   border-radius: 12px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 }
 
 .mode__text {
@@ -653,7 +653,7 @@ const speedHint = (value) => {
   }
 
   span {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 13px;
   }
 }
@@ -662,14 +662,14 @@ const speedHint = (value) => {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 13px;
 
   &::before,
   &::after {
     flex: 1;
     block-size: 1px;
-    background: var(--rien-line);
+    background: var(--brand-line);
     content: "";
   }
 }
@@ -693,10 +693,10 @@ const speedHint = (value) => {
   min-inline-size: 0;
   block-size: 50px;
   padding: 0 14px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 12px;
-  background: var(--rien-bg);
-  color: var(--rien-ink);
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 20px;
   font-weight: 700;
@@ -704,7 +704,7 @@ const speedHint = (value) => {
   text-transform: uppercase;
 
   &:focus {
-    border-color: var(--rien-blue);
+    border-color: var(--brand-blue);
     outline: none;
   }
 }
@@ -713,15 +713,15 @@ const speedHint = (value) => {
   padding: 0 20px;
   border: 0;
   border-radius: 12px;
-  background: var(--rien-blue);
+  background: var(--brand-blue);
   color: #fff;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 
   &:disabled {
-    background: var(--rien-line);
-    color: var(--rien-grey);
+    background: var(--brand-line);
+    color: var(--brand-grey);
     cursor: default;
   }
 }
@@ -731,7 +731,7 @@ const speedHint = (value) => {
   gap: 12px;
   padding: 16px;
   border-radius: 14px;
-  background: var(--rien-blue-soft);
+  background: var(--brand-blue-soft);
   font-size: 15px;
 }
 
@@ -756,10 +756,10 @@ const speedHint = (value) => {
   inline-size: 44px;
   block-size: 44px;
   border-radius: 22px;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
 
   &:hover {
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
   }
 }
 
@@ -782,7 +782,7 @@ const speedHint = (value) => {
     gap: 10px;
     padding: 10px 14px;
     border-radius: 12px;
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
     font-size: 15px;
   }
 }
@@ -794,15 +794,15 @@ const speedHint = (value) => {
   border-radius: 50%;
 
   &--green {
-    background: var(--rien-green);
+    background: var(--brand-green);
   }
 
   &--red {
-    background: var(--rien-red);
+    background: var(--brand-red);
   }
 
   &--amber {
-    background: var(--rien-amber);
+    background: var(--brand-amber);
   }
 }
 
@@ -817,7 +817,7 @@ const speedHint = (value) => {
 .choose__label {
   margin-block-end: 10px;
   padding: 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   font-weight: 600;
 }
@@ -832,10 +832,10 @@ const speedHint = (value) => {
   min-block-size: 44px;
   min-inline-size: 56px;
   padding: 0 16px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 12px;
-  background: var(--rien-bg);
-  color: var(--rien-ink);
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -844,18 +844,18 @@ const speedHint = (value) => {
   small {
     display: block;
     margin-block-start: -3px;
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 11px;
     font-weight: 500;
   }
 
   &[aria-pressed="true"] {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue-soft);
-    color: var(--rien-blue);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue-soft);
+    color: var(--brand-blue);
 
     small {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 
@@ -865,12 +865,12 @@ const speedHint = (value) => {
 }
 
 .choose__note {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
 .choose__error {
-  color: var(--rien-red);
+  color: var(--brand-red);
   font-size: 14px;
 }
 
@@ -879,7 +879,7 @@ const speedHint = (value) => {
 }
 
 .choose__credit {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 11px;
   text-align: center;
 
@@ -905,11 +905,11 @@ const speedHint = (value) => {
     flex-direction: column-reverse;
     padding: 10px 14px;
     border-radius: 12px;
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
   }
 
   dt {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 12px;
   }
 

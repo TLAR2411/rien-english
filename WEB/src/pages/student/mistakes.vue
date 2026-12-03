@@ -162,7 +162,7 @@ const submit = async () => {
 }
 
 .mistakes__icon {
-  color: var(--rien-blue);
+  color: var(--brand-blue);
 }
 
 .mistakes__title {
@@ -174,7 +174,7 @@ const submit = async () => {
 
 .mistakes__sub {
   max-width: 460px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 17px;
   line-height: 1.6;
 }
@@ -193,7 +193,7 @@ const submit = async () => {
 
 .mistakes__answers {
   padding-block-start: 16px;
-  border-block-start: 1px solid var(--rien-line);
+  border-block-start: 1px solid var(--brand-line);
 }
 
 .mistakes__answers-title {

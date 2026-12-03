@@ -11,7 +11,7 @@ import { usePwaInstall } from "@/composables/usePwaInstall";
 import { forgotPasswordRoute, signUpRoute } from "@/utils/siteRoutes";
 import { startLogoFlight } from "@/utils/flyLogoToNav";
 import LoginLogoScreen from "@/components/site/LoginLogoScreen.vue";
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 
 const { canInstall, needsIosInstructions } = usePwaInstall();
 const showInstallRow = computed(
@@ -40,7 +40,7 @@ const showLogoScreen = ref(false);
 const playLogoAnimation = async () => {
   showLogoScreen.value = true;
   await new Promise((resolve) => setTimeout(resolve, LOGO_SHOW_MS));
-  startLogoFlight(document.querySelector(".login-logo-screen .rien-logo"));
+  startLogoFlight(document.querySelector(".login-logo-screen .brand-logo"));
 };
 
 // Dev-only autofill. The values live in WEB/.env.development.local
@@ -128,7 +128,7 @@ const forgotPasswordLink = computed(() =>
         <VCardItem class="justify-center text-center pb-2">
           <!-- Logo (hover it: the globe spins) -->
           <div class="d-flex justify-center mb-2">
-            <RienLogo :height="44" />
+            <BrandLogo :height="44" />
           </div>
 
           <VCardSubtitle

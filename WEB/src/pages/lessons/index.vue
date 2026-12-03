@@ -185,28 +185,28 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
 .lessons-hero {
   position: relative;
   padding-block-start: clamp(20px, 3vw, 32px);
-  border-block-end: 1px solid var(--rien-line);
+  border-block-end: 1px solid var(--brand-line);
   background-color: #f7f8fb;
-  background-image: radial-gradient(var(--rien-line) 1px, transparent 1px);
+  background-image: radial-gradient(var(--brand-line) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
 .lessons-crumbs {
   display: flex;
   gap: 6px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 
   a {
     text-decoration: none;
 
     &:hover {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 
   [aria-current] {
-    color: var(--rien-ink);
+    color: var(--brand-ink);
     font-weight: 500;
   }
 }
@@ -237,7 +237,7 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
 }
 
 .lessons-hero__other {
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-size: 0.55em;
   font-weight: 600;
   letter-spacing: 0;
@@ -245,12 +245,12 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
 
 .lessons-hero__lead {
   margin-block-start: 10px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 17px;
 }
 
 .lessons-hero__signup {
-  color: var(--rien-blue) !important;
+  color: var(--brand-blue) !important;
   font-weight: 600;
   text-decoration: none;
 
@@ -266,15 +266,15 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
   gap: 10px;
   min-height: 48px;
   padding-inline: 16px;
-  border: 1px solid var(--rien-line);
+  border: 1px solid var(--brand-line);
   border-radius: 999px;
   background: #fff;
   cursor: text;
   transition: border-color 0.15s;
 
   &:focus-within {
-    border-color: var(--rien-blue);
-    outline: 2px solid var(--rien-blue-soft);
+    border-color: var(--brand-blue);
+    outline: 2px solid var(--brand-blue-soft);
   }
 
   @media (max-width: 599px) {
@@ -283,7 +283,7 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
 }
 
 .lessons-search__icon {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .lessons-search__input {
@@ -292,7 +292,7 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
   height: 46px;
   border: 0;
   background: none;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 16px; // 16px stops phones from zooming in
   outline: none;
@@ -328,27 +328,27 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
   border-block-end: 0;
   border-radius: 12px 12px 0 0;
   background: none;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font: inherit;
   text-align: start;
   cursor: pointer;
   transition: color 0.15s, background-color 0.15s;
 
   &--all {
-    --skill: var(--rien-ink);
-    --skill-soft: var(--rien-bg-alt);
+    --skill: var(--brand-ink);
+    --skill-soft: var(--brand-bg-alt);
   }
 
   &:hover {
-    color: var(--rien-ink);
+    color: var(--brand-ink);
   }
 
   // the chosen tab joins the white page below it
   &.is-on {
-    border-color: var(--rien-line);
+    border-color: var(--brand-line);
     background: #fff;
-    box-shadow: inset 0 -2px 0 var(--rien-blue);
-    color: var(--rien-ink);
+    box-shadow: inset 0 -2px 0 var(--brand-blue);
+    color: var(--brand-ink);
   }
 }
 
@@ -403,22 +403,22 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
   min-width: 72px;
   min-height: 48px;
   padding: 4px 12px;
-  border: 1px solid var(--rien-line);
+  border: 1px solid var(--brand-line);
   border-radius: 12px;
   background: #fff;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   line-height: 1.25;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
 
   &:hover {
-    border-color: var(--rien-ink);
+    border-color: var(--brand-ink);
   }
 
   &.is-on {
-    border-color: var(--rien-ink);
-    background: var(--rien-ink);
+    border-color: var(--brand-ink);
+    background: var(--brand-ink);
     color: #fff;
 
     .lessons-levels__name {
@@ -433,13 +433,13 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
 }
 
 .lessons-levels__name {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 11px;
   white-space: nowrap;
 }
 
 .lessons-count {
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -465,8 +465,8 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
   gap: 12px;
   min-height: 210px;
   padding: 20px 22px;
-  border: 1px solid var(--rien-line);
-  border-radius: var(--rien-radius);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--brand-radius);
 }
 
 .lessons-skeleton__top {
@@ -522,14 +522,14 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
 }
 
 .lessons-pages__info {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
 .lessons-empty {
   padding: 64px 24px;
-  border-radius: var(--rien-radius);
-  background: var(--rien-bg-alt);
+  border-radius: var(--brand-radius);
+  background: var(--brand-bg-alt);
   text-align: center;
 }
 
@@ -557,7 +557,7 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
   margin-block-start: clamp(36px, 5vw, 56px);
   padding: clamp(24px, 3.5vw, 36px);
   border-radius: 20px;
-  background: var(--rien-blue);
+  background: var(--brand-blue);
   color: #fff;
 }
 
@@ -582,13 +582,13 @@ const isGuest = computed(() => !(auth.isAuthenticated && auth.user));
   padding: 0 26px;
   border-radius: 999px;
   background: #fff;
-  color: var(--rien-blue) !important;
+  color: var(--brand-blue) !important;
   font-weight: 600;
   text-decoration: none;
   transition: background-color 0.15s;
 
   &:hover {
-    background: var(--rien-blue-soft);
+    background: var(--brand-blue-soft);
   }
 
   @media (max-width: 599px) {

@@ -195,15 +195,15 @@ $primary: rgb(var(--v-theme-primary));
 
 // After a check (T89): the answer in the sentence turns green or red
 .quiz-question__gap--right {
-  border-block-end: 2px solid var(--rien-green, #16a34a);
-  background: var(--rien-green-soft, #f0fdf4);
-  color: var(--rien-green-text, #15803d);
+  border-block-end: 2px solid var(--brand-green, #16a34a);
+  background: var(--brand-green-soft, #f0fdf4);
+  color: var(--brand-green-text, #15803d);
 }
 
 .quiz-question__gap--wrong {
-  border-block-end: 2px solid var(--rien-red, #dc2626);
-  background: var(--rien-red-soft, #fef2f2);
-  color: var(--rien-red-text, #b91c1c);
+  border-block-end: 2px solid var(--brand-red, #dc2626);
+  background: var(--brand-red-soft, #fef2f2);
+  color: var(--brand-red-text, #b91c1c);
 }
 
 // Desktop: the sentence sits in a soft box (like the lesson page)

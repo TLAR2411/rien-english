@@ -118,12 +118,12 @@ const portfolioLabel = person.portfolio.replace(/^https?:\/\//, "").replace(/\/$
   border-radius: 50%;
   object-fit: cover;
   object-position: center top;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 }
 
 .about-page__role {
   margin: 8px 0 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-weight: 500;
 }
 
@@ -153,7 +153,7 @@ const portfolioLabel = person.portfolio.replace(/^https?:\/\//, "").replace(/\/$
     display: grid;
     gap: 2px;
     padding-inline-start: 16px;
-    border-inline-start: 2px solid var(--rien-line);
+    border-inline-start: 2px solid var(--brand-line);
   }
 
   p {
@@ -163,7 +163,7 @@ const portfolioLabel = person.portfolio.replace(/^https?:\/\//, "").replace(/\/$
 
 .about-page__dates,
 .about-page__place {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
@@ -181,7 +181,7 @@ const portfolioLabel = person.portfolio.replace(/^https?:\/\//, "").replace(/\/$
   margin: 0;
 
   dt {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
   }
 
   dd {

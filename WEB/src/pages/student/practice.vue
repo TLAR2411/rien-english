@@ -123,7 +123,7 @@ const rows = computed(() => {
 
 .practice__sub {
   margin-block-start: 4px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .practice__list {
@@ -141,9 +141,9 @@ const rows = computed(() => {
   gap: 14px;
   min-height: 76px;
   padding: 12px 16px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 16px;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
   text-decoration: none;
   transition: border-color 0.15s;
 
@@ -151,12 +151,12 @@ const rows = computed(() => {
     border-color: #bfd0fa;
 
     .practice-row__title {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--rien-blue);
+    outline: 2px solid var(--brand-blue);
     outline-offset: 2px;
   }
 
@@ -173,8 +173,8 @@ const rows = computed(() => {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--rien-blue-soft);
-  color: var(--rien-blue);
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
 }
 
 .practice-row__text {
@@ -191,7 +191,7 @@ const rows = computed(() => {
 }
 
 .practice-row__sub {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -211,7 +211,7 @@ const rows = computed(() => {
   height: 28px;
   padding-inline: 8px;
   border-radius: 14px;
-  background: var(--rien-blue);
+  background: var(--brand-blue);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -219,6 +219,6 @@ const rows = computed(() => {
 
 .practice-row__chevron {
   flex: none;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 </style>

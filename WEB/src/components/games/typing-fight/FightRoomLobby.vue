@@ -147,11 +147,11 @@ const ready = async () => {
   border: 0;
   border-radius: 22px;
   background: none;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   cursor: pointer;
 
   &:hover {
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
   }
 }
 
@@ -168,7 +168,7 @@ const ready = async () => {
 }
 
 .lobby__label {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   font-weight: 600;
 }
@@ -183,7 +183,7 @@ const ready = async () => {
     inline-size: 44px;
     block-size: 56px;
     border-radius: 12px;
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
     font-size: 26px;
     font-variant-numeric: tabular-nums;
     font-weight: 800;
@@ -196,8 +196,8 @@ const ready = async () => {
   gap: 6px;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--rien-blue-soft);
-  color: var(--rien-blue);
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
   font-size: 14px;
   font-weight: 600;
 }
@@ -211,15 +211,15 @@ const ready = async () => {
   inline-size: 100%;
   border: 0;
   border-radius: 999px;
-  background: var(--rien-bg);
-  box-shadow: inset 0 0 0 1.5px var(--rien-blue);
-  color: var(--rien-blue);
+  background: var(--brand-bg);
+  box-shadow: inset 0 0 0 1.5px var(--brand-blue);
+  color: var(--brand-blue);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    background: var(--rien-blue-soft);
+    background: var(--brand-blue-soft);
   }
 }
 
@@ -231,7 +231,7 @@ const ready = async () => {
 }
 
 .lobby__vs-word {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   font-weight: 800;
 }
@@ -251,7 +251,7 @@ const ready = async () => {
   }
 
   &--empty b {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-weight: 500;
   }
 }
@@ -270,16 +270,16 @@ const ready = async () => {
   }
 
   &--you {
-    background: var(--rien-blue-soft);
+    background: var(--brand-blue-soft);
   }
 
   &--friend {
-    background: var(--rien-red-soft);
+    background: var(--brand-red-soft);
   }
 
   &--wait {
-    border: 2px dashed var(--rien-line);
-    color: var(--rien-grey);
+    border: 2px dashed var(--brand-line);
+    color: var(--brand-grey);
   }
 }
 
@@ -287,7 +287,7 @@ const ready = async () => {
   padding: 1px 10px;
   border-radius: 999px;
   background: #e8f6ee;
-  color: var(--rien-green);
+  color: var(--brand-green);
   font-size: 12px;
   font-weight: 700;
 }
@@ -297,20 +297,20 @@ const ready = async () => {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 
   i {
     inline-size: 8px;
     block-size: 8px;
     border-radius: 50%;
-    background: var(--rien-green);
+    background: var(--brand-green);
     animation: lobby-pulse 1.4s ease-in-out infinite;
   }
 }
 
 .lobby__note {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 
   &--small {
@@ -319,7 +319,7 @@ const ready = async () => {
 }
 
 .lobby__error {
-  color: var(--rien-red);
+  color: var(--brand-red);
   font-size: 14px;
 }
 

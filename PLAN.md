@@ -56,8 +56,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 14 | Website extras | T74–T77 | 4/4 |
 | 15 | Typing Fight game | T78–T88 | 10/11 |
 | 16 | More fun, easier to find (UX review) | T89–T96 | 4/8 |
+| 17 | New brand: Ollo (name, logo, colors, tagline) | T97–T98 | 1/2 |
 
-**Current task:** T93 — Khmer headline on the home page (Phase 16, owner asked 2026-12-01 to do this before T88). T88 — Question mode with a friend waits. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
+**Current task:** T98 — Ollo name and tagline everywhere (Phase 17, owner asked 2026-12-03 to do the new brand first). Then T93 (uses the new tagline), then T94–T96. T88 — Question mode with a friend waits. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -449,7 +450,7 @@ Added 2026-12-01 by owner, after a UX review: make learning more fun and make go
   - ✅ Done when: every practice feature is one tap from the tab bar on a 375 px phone; Feature test for the counts.
 - [x] **T92 — Search and skill filter in Learn** the student Learn page gets a search box and skill chips (All, Grammar, Reading, Listening, Writing, Vocabulary). Searching shows matching lessons of every level, with ✓ Done.
   - ✅ Done when: a student finds a lesson by title or skill; published lessons only; Feature tests.
-- [ ] **T93 — Khmer headline on the home page** when the website language is Khmer, the big headline is Khmer and the English line is small under it (and the other way in English).
+- [ ] **T93 — Khmer headline on the home page** *(do after T98, owner asked 2026-12-03: the headline is then the new tagline "From hello to fluent.")* when the website language is Khmer, the big headline is Khmer and the English line is small under it (and the other way in English).
   - ✅ Done when: switching language swaps the big and small headline; build passes.
 - [ ] **T94 — Share to Telegram / Facebook** Share buttons on a lesson, a quiz score and a certificate (phone share sheet when it exists, else Telegram / Facebook / copy link). Shared lesson links show the lesson title, summary and a picture (Laravel gives these to Facebook / Telegram).
   - ✅ Done when: a shared lesson link shows its own title in Telegram / Facebook; Feature test for the preview.
@@ -457,6 +458,22 @@ Added 2026-12-01 by owner, after a UX review: make learning more fun and make go
   - ✅ Done when: points count only this week; hidden students are not shown; turned off = not shown; Feature tests.
 - [ ] **T96 — Dark mode (owner decides first)** a dark look for night study. Needs new dark colors added to Appendix C first — ask the owner before starting.
   - ✅ Done when: the owner approves the dark colors and every student page is readable in dark mode.
+
+## Phase 17 — New brand: Ollo
+
+Added 2026-12-03 by owner: "Rien English" (Rien = a Khmer word) becomes **Ollo**, a new name that is not a Khmer word. The owner chose the name, logo, colors and tagline from mockups. **Order:** T97 → T98 → T93 → T94 (owner asked: T93 changes the headline, so it waits for the new tagline; share previews and dark mode use the new logo and colors). **Before T97:** the owner checks the name is free: web address, Facebook page, TikTok, and the Cambodia trademark office (Ministry of Commerce). Another iPhone app already uses "Upword" and an English speaking app uses "Myna"; no English-learning app called "Ollo" was found (quick web search, not a legal check).
+
+**The new brand (chosen by owner)**
+- **Name:** **Ollo**, from "hello", the first English word everyone learns. Short name: Ollo. The Khmer pages also say "Ollo".
+- **Logo:** the word **ollo**, lowercase, **bold filled shapes** (not thin lines). Both o's are **thick speech bubbles with a wide tail at the bottom left** (both point the same way, like two messages in a chat) and a **bubble-shaped hole**; the first is **blue**, the last is **orange**. The two **l's** are thick blue bars with a round bottom and an **angled top**, cut at the same angle as the bubble tails. The two sides of the word must not look the same (owner's worry about the old mirror shape). **App icon:** blue rounded square with the two bubbles (white + orange) side by side.
+- **Colors:** main blue **`#2A5BD7`** (white text on it: 5.9 : 1), darker blue for hover **`#2049B5`**, light blue background **`#EEF3FD`**; orange **`#FF8A3D`** for the logo and small touches only. Orange text **`#B4541A`** on **`#FFF4EA`** stays. Green / red / amber (right / wrong / stars) do not change.
+- **Tagline:** **"From hello to fluent."** — Khmer: **"ពី «Hello» រហូតដល់និយាយអង់គ្លេសស្ទាត់"** (the owner checks the Khmer wording before T98).
+
+- [x] **T97 — Ollo logo and colors** new logo files in `WEB/public/logo/learning-english/` (logo.svg, icon.svg, PNG icons 64 / 180 / 192 / 512, favicon.ico). `RienLogo.vue` becomes **`BrandLogo.vue`** (no name inside, so a later name change is one place); keep its `full` / `icon` parts, a small hover, and the after-login animation (the two l's rise up, then the two bubbles pop in); no movement with "reduce motion". New colors everywhere the old ones are used: `site.scss`, the Vuetify main color (`VITE_PRIMARY_COLOR`), the phone app color (`theme_color`), the Lesson done sparks, the game colors. Internal names `--rien-*` become `--brand-*`. Update **Appendix C — Brand** with the new brand above.
+  - ✅ Done when: the new logo shows in the site header, student header, admin side menu, login screen, browser tab and phone home-screen icon; no old color (`#2563EB`, `#1D4ED8`, `#F97316`, `#E07020`) is left in the code; checked on a 375 px phone and a computer; build passes.
+- [ ] **T98 — Ollo name and tagline everywhere** "Rien English" / "Rien" / "រៀន English" become **Ollo** in every place a person can see it: page titles and link previews (`seo.js`), `WEB/.env.example` names, `APP_NAME` in `API/.env.example` (emails use it), Telegram bot and daily reminder messages, certificates, About and Privacy pages, `en.json` / `km.json`, footer, login and sign-up. Laravel takes the name from `config('app.name')` (never typed in the code). The new tagline goes on the home page welcome, the footer, the About page and the link preview description.
+  - ✅ Done when: no visible "Rien" is left (search the code); Feature test: the Telegram message and the certificate use the app name; tests and build pass.
+  - ⚠️ Owner does (outside the code): set `APP_NAME=Ollo` and the `VITE_APP_*` names in the real `.env` files on the server; the Telegram bot name and photo; the Google sign-in app name and logo (Google Cloud console); the web address; the Facebook page; (optional) the GitHub repo name `rien-english`.
 
 ---
 
@@ -482,17 +499,17 @@ Every grammar lesson must have these sections:
 
 Goal: the website looks calm and professional, **not "made by AI"**, and a new student understands it in 5 seconds.
 
-**Brand (chosen by owner, can change later)**
-- **Name:** **Rien English** — "Rien" = រៀន (to learn). Khmer: **រៀន English**. Short name: **Rien**.
-- **Tagline:** "Learn English, step by step." / "រៀនអង់គ្លេស មួយជំហានម្តងៗ"
-- **Logo:** simple wordmark — the word **rien** in bold, lowercase, blue, with a small rounded speech-bubble shape as the dot/icon. Made as SVG in T18 (also a square icon for the browser tab and phone home screen).
+**Brand (chosen by owner, can change later — changed 2026-12-03 from "Rien English" to Ollo, Phase 17)**
+- **Name:** **Ollo** — from "hello", the first English word everyone learns (not a Khmer word). The Khmer pages also say "Ollo". *(The visible name changes in T98.)*
+- **Tagline:** "From hello to fluent." / "ពី «Hello» រហូតដល់និយាយអង់គ្លេសស្ទាត់"
+- **Logo:** the word **ollo**, lowercase, bold filled shapes: both o's are thick speech bubbles with the tail at the bottom left and a bubble-shaped hole (first blue, last orange); the l's have an angled top at the same angle as the tails. The two sides of the word must not look the same. **App icon:** blue rounded square with the two bubbles (white + orange). Made in T97: `components/site/BrandLogo.vue` (`full` / `icon`, after-login animation, hover) and `public/logo/learning-english/` (logo.svg, icon.svg, PNG 64 / 180 / 192 / 512, favicon.ico). In code the colors are `--brand-*` (`assets/styles/site.scss`).
 - **Colors:**
 
 | Use | Name | Hex |
 |---|---|---|
-| Main color (buttons, links, logo) | Rien Blue | `#2563EB` |
-| Main color, darker (hover) | Rien Blue Dark | `#1D4ED8` |
-| Light blue background (highlight box) | Blue Soft | `#EFF4FF` |
+| Main color (buttons, links, logo) — white text on it 5.9 : 1 | Brand Blue | `#2A5BD7` |
+| Main color, darker (hover) | Brand Blue Dark | `#2049B5` |
+| Light blue background (highlight box) | Blue Soft | `#EEF3FD` |
 | Text | Ink | `#1D1D1F` |
 | Second text | Grey | `#6E6E73` |
 | Page background | White | `#FFFFFF` |
@@ -500,13 +517,13 @@ Goal: the website looks calm and professional, **not "made by AI"**, and a new s
 | Correct answer | Green | `#16A34A` |
 | Wrong answer | Red | `#DC2626` |
 | Stars / streak only | Amber | `#F59E0B` |
-| Warm accent — small touches only (badge, headline underline, tip box), never buttons | Rien Orange / text / soft | `#E07020` / `#B4541A` / `#FFF4EA` |
+| Warm accent — the logo's orange bubble and small touches only (badge, headline underline, tip box), never buttons, never white text on it | Brand Orange / text / soft | `#FF8A3D` / `#B4541A` / `#FFF4EA` |
 
 **Do**
 - **Lots of white space.** Few things on each screen. One idea per section.
 - **One main button per screen** (e.g. "Start learning"). Other buttons are plain text links.
 - **Big, clear headings, short text.** Simple words a beginner can read. Khmer and English side by side where it helps.
-- **One main color** (Rien Blue) + black/grey text on white. Green = correct, red = wrong. Only the colors in the Brand table.
+- **One main color** (Brand Blue) + black/grey text on white. Green = correct, red = wrong. Only the colors in the Brand table.
 - **Fonts:** Inter (English) + Kantumruy Pro (Khmer). Body text at least 16px; Khmer line height a little bigger (1.7).
 - **Real content on the landing page:** show a real lesson example, a real quiz question — not empty promises.
 - **Easy on phones:** buttons at least 44px tall, easy to tap with a thumb, no tiny text, works on 375px width.
@@ -708,3 +725,6 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-12-01 — T91 — Practice tab: 5th tab **Practice** (Home · Learn · Practice · Progress · Me; phone bottom bar + computer top bar), page `/student/practice` with Review words, Practice my mistakes, My words, Typing Fight (hidden when the game is off); a blue number when words are due or mistakes are waiting; new `GET student/practice` (`PracticeController`, `WordReviewer::savedCount`); the tab stays lit on Review words, Mistakes, My words and the game; Me keeps settings only (My words + Typing Fight rows moved); My words "back" goes to Practice. Checked in a phone browser: Khmer tab names fit on one line at 360 and 375 px, top bar fits at 768 / 1024 / 1280 px, counts right — tests: pass (474), build: pass
 - 2026-12-01 — T92 — Search and skill filter in Learn: search box + skill buttons (All, Grammar, Reading, Listening, Writing, Vocabulary; one sliding row on phones, the chosen one slides into view); a skill filters the level path and keeps the real lesson numbers; 2+ letters search lessons of every level by English / Khmer title or summary (new `GET student/lessons/search`, `StudentProgress::search`, `SearchLessonsRequest`; 30 at most + "type more words"; % and _ are plain letters), each with its level, ✓ done and best score; search and skill stay in the address (?q=…&skill=…) so Back returns to the same list. Checked in a phone browser (Khmer + English search, skill + search, Back, nothing found, 360 / 375 / 1280 px) — tests: pass (483), build: pass
 - 2026-12-03 — QA — Bug hunt (code review + Playwright on phone/desktop) and fixes: editing a question keeps its option ids (a checked right answer was graded wrong after a teacher saved the question); "Finish lesson" API refuses lessons with a quiz / writing / matching game (the quiz could be skipped); a quiz with 0 questions is not sent to the lesson page (the student could never finish); quiz start time from the phone is turned into Cambodia time and a fast phone clock no longer blocks submit; deleting a lesson with student writings/progress or a level with certificates is refused; friend room cannot start after the host left; Telegram login alert has a 5 s timeout; activity log no longer saves password hashes; image resize accepts only known fit/format and max 2000 px; delete/disable/link user protect a super user; teachers can change their own password and photo; a student named "default" no longer breaks Add user; 422 instead of 500 for long audio links, negative max words, list filters sent as lists, long duplicate titles; user quiz list page size capped. Web: certificate "not found" page crash, timed quiz shows its clock (it sends itself at 0:00), quiz drafts kept per user on shared phones, Mistakes page shows Try again on error, district delete uses the right endpoint, 2 cut-off messages with | fixed, missing "Review writing" title — tests: pass (498), build: pass
+- 2026-12-03 — Phase 17 added (owner asked): new brand **Ollo** chosen from mockups — name Ollo (from "hello", not a Khmer word), logo "ollo" with a blue and an orange speech bubble, colors blue `#2A5BD7` + orange `#FF8A3D`, tagline "From hello to fluent." — T97 logo + colors, T98 name + tagline. Order (owner asked): T97 → T98 → T93 → T94, so T93 swaps the new headline only once. Plan only, no code changed.
+- 2026-12-03 — Phase 17 — logo changed (owner chose from new mockups, worried the old mirror shape could look rude): bold filled **ollo**, both bubble o's point the same way (tail bottom left, bubble-shaped hole; blue + orange), l's with an angled top at the tail angle. T97 updated. Plan only, no code changed.
+- 2026-12-03 — T97 — Ollo logo and colors: `BrandLogo.vue` replaces `RienLogo.vue` ("ollo": two bold bubble o's with the tail at the bottom left, l's with an angled top; `full` / `icon`; after login the l's rise, then the bubbles pop in; hover: the bubbles bob in turn; "reduce motion" = still; name from `VITE_APP_NAME`); new `logo.svg`, `icon.svg`, PNG 64 / 180 / 192 / 512 and `favicon.ico` (16 / 32 / 48) — the 180 iPhone icon is now a full square (see-through corners turn black on iPhones); colors: `--rien-*` → `--brand-*` (blue `#2A5BD7`, hover `#2049B5`, soft `#EEF3FD`, orange `#FF8A3D`), Vuetify main color + new `VITE_PRIMARY_DARKEN_COLOR` (the hover color was the same as the main color before), phone app color, Typing Fight blue boxer, blue shadows; the orange chat bubble on the home page now has dark text (white is too light on the new orange); Appendix C updated. Not changed (T98): visible "Rien English" text; saved-setting keys (`rien.*`) stay so students keep their settings. Checked the home page (375 and 1280 px) and login page (375 px) in a browser; the student header, admin side menu and after-login animation use the same component but were not opened (they need a login) — tests: pass (498), build: pass

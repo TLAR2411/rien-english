@@ -523,7 +523,7 @@ export const limbShape = (a, b, widths) => {
 
 /** Colours of a boxer (shared by the side view and the front view). */
 export const FIGHTER_TEAMS = {
-  blue: { main: "#2563eb", dark: "#1d4ed8", deep: "#1e3a8a" },
+  blue: { main: "#2a5bd7", dark: "#2049b5", deep: "#1e3a8a" },
   red: { main: "#dc2626", dark: "#b91c1c", deep: "#7f1d1d" },
 };
 export const FIGHTER_INK = "#1d1d1f";

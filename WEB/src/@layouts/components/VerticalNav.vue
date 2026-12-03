@@ -13,7 +13,7 @@ import {
 import { useLayoutConfigStore } from "@layouts/stores/config";
 import { injectionKeyIsVerticalNavHovered } from "@layouts/symbols";
 import VerticalNavUserProfile from "./VerticalNavUserProfile.vue";
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 
 const props = defineProps({
   tag: {
@@ -93,9 +93,9 @@ watch(
     <div class="nav-header mr-0 ml-0">
       <slot name="nav-header">
         <div class="app-logo app-title-wrapper w-100">
-          <!-- Open menu: full "rien" logo. Closed (mini) menu: small square icon.
+          <!-- Open menu: full "ollo" logo. Closed (mini) menu: small square icon.
                data-nav-logo: where the logo lands after login (utils/flyLogoToNav.js) -->
-          <RienLogo
+          <BrandLogo
             :key="hideTitleAndBadge ? 'icon' : 'full'"
             :variant="hideTitleAndBadge ? 'icon' : 'full'"
             :height="hideTitleAndBadge ? 40 : 34"

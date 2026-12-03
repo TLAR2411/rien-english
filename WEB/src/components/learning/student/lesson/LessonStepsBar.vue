@@ -101,16 +101,16 @@ const language = defineModel("language", { type: String, default: "en" });
   height: 44px;
   margin-inline-start: -10px;
   border-radius: 50%;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
 
   &:hover {
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
   }
 }
 
 .steps-bar__title {
   overflow: hidden;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -125,7 +125,7 @@ const language = defineModel("language", { type: String, default: "en" });
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 
   button {
     min-width: 52px;
@@ -134,7 +134,7 @@ const language = defineModel("language", { type: String, default: "en" });
     border: 0;
     border-radius: 999px;
     background: none;
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font: inherit;
     font-size: 14px;
     font-weight: 500;
@@ -142,7 +142,7 @@ const language = defineModel("language", { type: String, default: "en" });
 
     &.is-on {
       background: #fff;
-      color: var(--rien-ink);
+      color: var(--brand-ink);
       font-weight: 600;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
@@ -167,11 +167,11 @@ const language = defineModel("language", { type: String, default: "en" });
 .steps-bar__line {
   height: 4px;
   border-radius: 2px;
-  background: var(--rien-line);
+  background: var(--brand-line);
 }
 
 .steps-bar__label {
-  color: var(--rien-grey) !important;
+  color: var(--brand-grey) !important;
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
@@ -183,21 +183,21 @@ a.steps-bar__label:hover {
 
 .steps-bar__step--done {
   .steps-bar__line {
-    background: var(--rien-blue);
+    background: var(--brand-blue);
   }
 
   .steps-bar__label {
-    color: var(--rien-blue) !important;
+    color: var(--brand-blue) !important;
   }
 }
 
 .steps-bar__step--current {
   .steps-bar__line {
-    background: var(--rien-blue);
+    background: var(--brand-blue);
   }
 
   .steps-bar__label {
-    color: var(--rien-ink) !important;
+    color: var(--brand-ink) !important;
     font-weight: 700;
   }
 }

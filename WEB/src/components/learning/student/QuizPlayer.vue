@@ -542,11 +542,11 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
 
   // Check each answer (T89)
   &--right {
-    background: var(--rien-green, #16a34a);
+    background: var(--brand-green, #16a34a);
   }
 
   &--wrong {
-    background: var(--rien-red, #dc2626);
+    background: var(--brand-red, #dc2626);
   }
 }
 
@@ -600,11 +600,11 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
   }
 
   &--right {
-    background: var(--rien-green, #16a34a);
+    background: var(--brand-green, #16a34a);
   }
 
   &--wrong {
-    background: var(--rien-red, #dc2626);
+    background: var(--brand-red, #dc2626);
   }
 
   &--gap {
@@ -738,13 +738,13 @@ $soft: rgba(var(--v-theme-on-surface), 0.05);
   }
 
   &--right {
-    border-color: var(--rien-green, #16a34a);
-    background: var(--rien-green, #16a34a);
+    border-color: var(--brand-green, #16a34a);
+    background: var(--brand-green, #16a34a);
   }
 
   &--wrong {
-    border-color: var(--rien-red, #dc2626);
-    background: var(--rien-red, #dc2626);
+    border-color: var(--brand-red, #dc2626);
+    background: var(--brand-red, #dc2626);
   }
 }
 

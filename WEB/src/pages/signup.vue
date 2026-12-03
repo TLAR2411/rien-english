@@ -178,7 +178,7 @@ const onSubmit = debounce(submit, 400, { leading: true, trailing: false });
 // Off screen, not display:none — some bots skip fields that are display:none
 .signup__privacy {
   margin: 12px 0 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   text-align: center;
 }

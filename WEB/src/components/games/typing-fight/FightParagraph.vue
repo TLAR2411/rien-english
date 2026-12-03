@@ -70,7 +70,7 @@ watch(
   max-block-size: calc(3 * 1.65em);
   margin: 0;
   overflow: hidden;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: clamp(18px, 4.8vw, 21px);
   font-weight: 600;
   line-height: 1.65;
@@ -86,11 +86,11 @@ watch(
   position: relative;
 
   &.is-done {
-    color: var(--rien-green);
+    color: var(--brand-green);
   }
 
   &.is-current {
-    color: var(--rien-ink);
+    color: var(--brand-ink);
 
     &::after {
       position: absolute;
@@ -98,18 +98,18 @@ watch(
       inset-block-end: 1px;
       block-size: 3px;
       border-radius: 2px;
-      background: var(--rien-blue);
+      background: var(--brand-blue);
       content: "";
       animation: caret-blink 1s steps(2) infinite;
     }
   }
 
   &.is-wrong {
-    color: var(--rien-red);
+    color: var(--brand-red);
     animation: letter-nope 0.28s ease;
 
     &::after {
-      background: var(--rien-red);
+      background: var(--brand-red);
     }
   }
 }
@@ -118,7 +118,7 @@ watch(
 .paragraph__space {
   &.is-wrong {
     border-radius: 3px;
-    background: var(--rien-red-soft);
+    background: var(--brand-red-soft);
   }
 }
 

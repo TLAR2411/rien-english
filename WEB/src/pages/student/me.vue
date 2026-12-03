@@ -284,8 +284,8 @@ const logout = async () => {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--rien-blue-soft);
-  color: var(--rien-blue-dark);
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue-dark);
   font-size: 22px;
   font-weight: 700;
 }
@@ -303,7 +303,7 @@ const logout = async () => {
 
 .me__email {
   overflow: hidden;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
   text-overflow: ellipsis;
 }
@@ -315,7 +315,7 @@ const logout = async () => {
 
 .me__label {
   margin-block-end: 4px !important;
-  color: var(--rien-grey) !important;
+  color: var(--brand-grey) !important;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -331,9 +331,9 @@ const logout = async () => {
   min-height: 60px;
   padding: 8px 0;
   border: 0;
-  border-block-end: 1px solid var(--rien-line);
+  border-block-end: 1px solid var(--brand-line);
   background: none;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
   font: inherit;
   text-align: start;
   text-decoration: none;
@@ -351,7 +351,7 @@ const logout = async () => {
 }
 
 .me__row-sub {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -359,7 +359,7 @@ const logout = async () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-size: 15px;
   font-weight: 500;
 }
@@ -370,7 +370,7 @@ const logout = async () => {
 
 .me__row-title .me__ok {
   margin-inline-start: 4px;
-  color: var(--rien-green);
+  color: var(--brand-green);
   vertical-align: -3px;
 }
 
@@ -388,7 +388,7 @@ const logout = async () => {
 }
 
 .me__chevron {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .me__levels {
@@ -396,7 +396,7 @@ const logout = async () => {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
   padding-block: 12px;
-  border-block-end: 1px solid var(--rien-line);
+  border-block-end: 1px solid var(--brand-line);
 }
 
 .me__level {
@@ -405,24 +405,24 @@ const logout = async () => {
   gap: 10px;
   min-height: 48px;
   padding: 0 14px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 12px;
   background: #fff;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 15px;
   text-align: start;
   cursor: pointer;
 
   &.is-on {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue-soft);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue-soft);
     font-weight: 600;
   }
 }
 
 .me__level-code {
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-weight: 700;
 }
 
@@ -432,14 +432,14 @@ const logout = async () => {
   max-width: 360px;
   padding: 3px;
   border-radius: 999px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 
   button {
     min-height: 44px;
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font: inherit;
     font-size: 15px;
     font-weight: 500;
@@ -447,7 +447,7 @@ const logout = async () => {
 
     &.is-on {
       background: #fff;
-      color: var(--rien-ink);
+      color: var(--brand-ink);
       font-weight: 600;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
@@ -455,7 +455,7 @@ const logout = async () => {
 }
 
 .me__logout {
-  color: var(--rien-red) !important;
+  color: var(--brand-red) !important;
   font-weight: 600;
 }
 </style>

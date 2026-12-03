@@ -30,7 +30,7 @@ const tabs = useStudentTabs();
   display: none;
   height: calc(var(--student-tabbar-height) + env(safe-area-inset-bottom));
   padding: 4px 8px env(safe-area-inset-bottom);
-  border-block-start: 1px solid var(--rien-line);
+  border-block-start: 1px solid var(--brand-line);
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: saturate(180%) blur(14px);
 
@@ -47,14 +47,14 @@ const tabs = useStudentTabs();
   justify-content: center;
   gap: 2px;
   min-height: 52px;
-  color: var(--rien-grey) !important;
+  color: var(--brand-grey) !important;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.3;
   text-decoration: none;
 
   &.is-active {
-    color: var(--rien-blue) !important;
+    color: var(--brand-blue) !important;
     font-weight: 600;
   }
 }

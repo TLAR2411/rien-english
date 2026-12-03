@@ -22,7 +22,7 @@ const rightCount = computed(() => props.result?.questions?.filter((question) => 
 const passed = computed(() => !props.result || props.result.passed);
 
 // Celebrate once, when the result is known (a quiz result loads after the page opens)
-const SPARK_COLORS = ["var(--rien-blue)", "var(--rien-amber)", "var(--rien-green)", "var(--rien-orange)"];
+const SPARK_COLORS = ["var(--brand-blue)", "var(--brand-amber)", "var(--brand-green)", "var(--brand-orange)"];
 const sparks = Array.from({ length: 12 }, (_, i) => ({ angle: `${i * 30}deg`, color: SPARK_COLORS[i % 4] }));
 const { play } = useLearningSounds();
 const isCelebrating = ref(false);
@@ -117,11 +117,11 @@ watch(
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  background: var(--rien-green);
+  background: var(--brand-green);
   color: #fff;
 
   &--again {
-    background: var(--rien-amber);
+    background: var(--brand-amber);
   }
 }
 
@@ -207,14 +207,14 @@ watch(
 
 .done__lesson {
   margin-block-start: 4px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .done__stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
-  border: 1px solid var(--rien-line);
+  border: 1px solid var(--brand-line);
   border-radius: 16px;
 }
 
@@ -226,7 +226,7 @@ watch(
   padding: 16px 8px;
 
   & + & {
-    border-inline-start: 1px solid var(--rien-line);
+    border-inline-start: 1px solid var(--brand-line);
   }
 }
 
@@ -244,7 +244,7 @@ watch(
 }
 
 .done__caption {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 13px;
 }
 
@@ -255,15 +255,15 @@ watch(
 }
 
 .done__star {
-  color: var(--rien-line);
+  color: var(--brand-line);
 }
 
 .done__star--on {
-  color: var(--rien-amber);
+  color: var(--brand-amber);
 }
 
 .done__note {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .done__actions {

@@ -154,7 +154,7 @@ onBeforeUnmount(() => clearTimeout(timer));
   border-radius: 6px;
   background: #fff;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 20px;
   touch-action: manipulation;
@@ -167,7 +167,7 @@ onBeforeUnmount(() => clearTimeout(timer));
   &--space {
     flex-basis: 60%;
     font-size: 15px;
-    color: var(--rien-grey);
+    color: var(--brand-grey);
   }
 
   // ' and - and Backspace beside the space bar (Question mode)
@@ -199,7 +199,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 
     &.is-on {
       background: #fff;
-      color: var(--rien-ink);
+      color: var(--brand-ink);
     }
   }
 }

@@ -303,7 +303,7 @@ watch(
   gap: 8px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
 }
 
 .learn__level-row {
@@ -319,7 +319,7 @@ watch(
 }
 
 .learn__change {
-  color: var(--rien-blue) !important;
+  color: var(--brand-blue) !important;
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
@@ -330,19 +330,19 @@ watch(
   height: 6px;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--rien-line);
+  background: var(--brand-line);
 
   span {
     display: block;
     height: 100%;
     border-radius: 3px;
-    background: var(--rien-blue);
+    background: var(--brand-blue);
     transition: width 0.3s;
   }
 }
 
 .learn__count {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -356,19 +356,19 @@ watch(
   min-width: 56px;
   min-height: 40px;
   padding: 0 14px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 999px;
   background: #fff;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 
   &.is-on {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue-soft);
-    color: var(--rien-blue);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue-soft);
+    color: var(--brand-blue);
   }
 }
 
@@ -389,7 +389,7 @@ watch(
 .learn-search__icon {
   position: absolute;
   inset-inline-start: 14px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   pointer-events: none;
 }
 
@@ -397,10 +397,10 @@ watch(
   width: 100%;
   min-height: 48px;
   padding: 0 44px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 14px;
-  background: var(--rien-bg-alt);
-  color: var(--rien-ink);
+  background: var(--brand-bg-alt);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 16px; // 16px: phones do not zoom in when it gets focus
   transition:
@@ -408,11 +408,11 @@ watch(
     background-color 0.15s;
 
   &::placeholder {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
   }
 
   &:focus {
-    border-color: var(--rien-blue);
+    border-color: var(--brand-blue);
     background: #fff;
     outline: none;
   }
@@ -433,11 +433,11 @@ watch(
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   cursor: pointer;
 
   &:hover {
-    color: var(--rien-ink);
+    color: var(--brand-ink);
   }
 }
 
@@ -468,10 +468,10 @@ watch(
   gap: 6px;
   min-height: 40px;
   padding: 0 14px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 999px;
   background: #fff;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 15px;
   font-weight: 500;
@@ -479,21 +479,21 @@ watch(
   cursor: pointer;
 
   .v-icon {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
   }
 
   &.is-on {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue-soft);
-    color: var(--rien-blue);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue-soft);
+    color: var(--brand-blue);
 
     .v-icon {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--rien-blue);
+    outline: 2px solid var(--brand-blue);
     outline-offset: 2px;
   }
 }
@@ -506,7 +506,7 @@ watch(
 }
 
 .found__count {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -517,7 +517,7 @@ watch(
   transition: opacity 0.15s;
 
   li + li {
-    border-block-start: 1px solid var(--rien-line);
+    border-block-start: 1px solid var(--brand-line);
   }
 }
 
@@ -527,11 +527,11 @@ watch(
   gap: 12px;
   min-height: 64px;
   padding-block: 8px;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
   text-decoration: none;
 
   &:hover .path__name {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
@@ -542,15 +542,15 @@ watch(
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--rien-blue-soft);
-  color: var(--rien-blue);
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
   font-size: 14px;
   font-weight: 700;
 }
 
 .found__done {
   flex: none;
-  color: var(--rien-green);
+  color: var(--brand-green);
 }
 
 .found__clear {
@@ -577,7 +577,7 @@ watch(
     inset-block: 28px;
     inset-inline-start: 17px;
     width: 2px;
-    background: var(--rien-line);
+    background: var(--brand-line);
     content: "";
   }
 
@@ -600,17 +600,17 @@ watch(
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 2px solid var(--rien-line);
+  border: 2px solid var(--brand-line);
   border-radius: 50%;
   background: #fff;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   font-weight: 600;
 }
 
 .path__item--done .path__dot {
-  border-color: var(--rien-green);
-  background: var(--rien-green);
+  border-color: var(--brand-green);
+  background: var(--brand-green);
   color: #fff;
 }
 
@@ -620,10 +620,10 @@ watch(
 
   .path__dot {
     margin-block-start: 18px;
-    border-color: var(--rien-blue);
-    background: var(--rien-blue);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue);
     color: #fff;
-    box-shadow: 0 0 0 5px var(--rien-blue-soft);
+    box-shadow: 0 0 0 5px var(--brand-blue-soft);
   }
 }
 
@@ -634,11 +634,11 @@ watch(
   gap: 12px;
   min-width: 0;
   min-height: 64px;
-  color: var(--rien-ink) !important;
+  color: var(--brand-ink) !important;
   text-decoration: none;
 
   &:hover .path__name {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
@@ -650,13 +650,13 @@ watch(
   min-width: 0;
   padding: 16px;
   border-radius: 16px;
-  background: var(--rien-blue-soft);
-  color: var(--rien-ink) !important;
+  background: var(--brand-blue-soft);
+  color: var(--brand-ink) !important;
   text-decoration: none;
 }
 
 .path__now {
-  color: var(--rien-blue-dark);
+  color: var(--brand-blue-dark);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -688,7 +688,7 @@ watch(
 }
 
 .path__meta {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -699,11 +699,11 @@ watch(
 
 .path__chevron {
   flex: 0 0 auto;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .learn__note {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   text-align: center;
 }

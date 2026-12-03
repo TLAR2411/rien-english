@@ -29,13 +29,13 @@ defineEmits(["retry"]);
   flex-direction: column;
   align-items: center;
   padding: 48px 24px;
-  border: 1px solid var(--rien-line);
-  border-radius: var(--rien-radius);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--brand-radius);
   text-align: center;
 }
 
 .site-load-error__icon {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .site-load-error__title {
@@ -46,7 +46,7 @@ defineEmits(["retry"]);
 
 .site-load-error__text {
   margin-block-start: 4px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .site-load-error__btn {

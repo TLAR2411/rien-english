@@ -152,7 +152,7 @@ const shown = computed(() => {
 
 .my-words__sub {
   margin-block-start: 4px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 .my-words__review {
@@ -165,13 +165,13 @@ const shown = computed(() => {
   align-items: center;
   gap: 16px;
   padding-block: 40px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 17px;
   text-align: center;
 }
 
 .my-words__empty-icon {
-  color: var(--rien-amber);
+  color: var(--brand-amber);
 }
 
 .my-words__list {
@@ -185,7 +185,7 @@ const shown = computed(() => {
   align-items: flex-start;
   gap: 12px;
   padding-block: 16px;
-  border-block-end: 1px solid var(--rien-line);
+  border-block-end: 1px solid var(--brand-line);
   transition: opacity 0.2s;
 
   &--removed {
@@ -212,7 +212,7 @@ const shown = computed(() => {
 
 .word__other,
 .word__example {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
@@ -223,7 +223,7 @@ const shown = computed(() => {
 .word__lesson {
   align-self: flex-start;
   margin-block-start: 4px;
-  color: var(--rien-blue) !important;
+  color: var(--brand-blue) !important;
   font-size: 14px;
   text-decoration: none;
 
@@ -239,7 +239,7 @@ const shown = computed(() => {
 }
 
 .my-words__none {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   text-align: center;
 }
 </style>

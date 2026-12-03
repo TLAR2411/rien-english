@@ -419,7 +419,7 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   // Page scrolls: the outline stays in view below the site top bar
   .lesson-view--flow & {
     position: sticky;
-    inset-block-start: calc(var(--rien-header-height, 64px) + 1.5rem);
+    inset-block-start: calc(var(--brand-header-height, 64px) + 1.5rem);
   }
 
   @media (max-width: 959px) {
@@ -572,7 +572,7 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   .lesson-view--flow & :deep(h2),
   .lesson-view--flow & .lesson-video,
   .lesson-view--flow & .lesson-sheet__section {
-    scroll-margin-top: calc(var(--rien-header-height, 64px) + 1.5rem);
+    scroll-margin-top: calc(var(--brand-header-height, 64px) + 1.5rem);
   }
 }
 

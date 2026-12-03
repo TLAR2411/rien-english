@@ -180,28 +180,28 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 .choice__option--right {
-  border-color: var(--rien-green, #16a34a);
-  background: var(--rien-green-soft, #f0fdf4);
+  border-color: var(--brand-green, #16a34a);
+  background: var(--brand-green-soft, #f0fdf4);
 
   .choice__letter {
-    background: var(--rien-green, #16a34a);
+    background: var(--brand-green, #16a34a);
   }
 
   .choice__check {
-    color: var(--rien-green, #16a34a);
+    color: var(--brand-green, #16a34a);
   }
 }
 
 .choice__option--wrong {
-  border-color: var(--rien-red, #dc2626);
-  background: var(--rien-red-soft, #fef2f2);
+  border-color: var(--brand-red, #dc2626);
+  background: var(--brand-red-soft, #fef2f2);
 
   .choice__letter {
-    background: var(--rien-red, #dc2626);
+    background: var(--brand-red, #dc2626);
   }
 
   .choice__check {
-    color: var(--rien-red, #dc2626);
+    color: var(--brand-red, #dc2626);
   }
 }
 

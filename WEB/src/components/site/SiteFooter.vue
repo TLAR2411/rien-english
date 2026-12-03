@@ -1,5 +1,5 @@
 <script setup>
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 import { useAuthStore } from "@/stores/authStore";
 import { ABOUT_PERSON } from "@/constants/aboutPage";
 import { aboutRoute, lessonsRoute, loginRoute, privacyRoute, signUpRoute, typingFightGuestRoute } from "@/utils/siteRoutes";
@@ -14,7 +14,7 @@ const year = new Date().getFullYear();
   <footer class="site-footer">
     <div class="site-container site-footer__inner">
       <div>
-        <RienLogo :height="24" />
+        <BrandLogo :height="24" />
         <p class="site-footer__tagline">{{ $t("Learn English, step by step.") }}</p>
       </div>
 
@@ -40,10 +40,10 @@ const year = new Date().getFullYear();
 
 <style lang="scss" scoped>
 .site-footer {
-  border-block-start: 1px solid var(--rien-line);
-  background: var(--rien-bg-alt);
+  border-block-start: 1px solid var(--brand-line);
+  background: var(--brand-bg-alt);
   padding-block: 40px 28px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
@@ -70,7 +70,7 @@ const year = new Date().getFullYear();
     text-decoration: none;
 
     &:hover {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 }
@@ -84,7 +84,7 @@ const year = new Date().getFullYear();
     text-decoration: none;
 
     &:hover {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 }

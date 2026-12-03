@@ -165,7 +165,7 @@ const answer = async (knew) => {
 }
 
 .review__count {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -190,17 +190,17 @@ const answer = async (knew) => {
 
 .review__forgot {
   min-height: 48px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 999px;
-  background: var(--rien-bg);
-  color: var(--rien-ink);
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 17px;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--rien-grey);
+    border-color: var(--brand-grey);
   }
 
   &:disabled {
@@ -214,7 +214,7 @@ const answer = async (knew) => {
 }
 
 .review__hint {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   text-align: center;
 }
@@ -229,17 +229,17 @@ const answer = async (knew) => {
 }
 
 .review__done-icon {
-  color: var(--rien-green);
+  color: var(--brand-green);
 }
 
 .review__star {
-  color: var(--rien-amber);
+  color: var(--brand-amber);
 }
 
 .review__sub {
   max-width: 420px;
   margin-block-end: 8px !important;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 17px;
 }
 </style>

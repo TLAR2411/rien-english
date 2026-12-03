@@ -309,7 +309,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 
 
   &--alt {
-    background: var(--rien-bg-alt);
+    background: var(--brand-bg-alt);
   }
 }
 
@@ -336,7 +336,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 
 .landing-head__lead {
   margin-block-start: 8px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 17px;
 }
 
@@ -358,7 +358,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   &::before {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(var(--rien-line) 1px, transparent 1px);
+    background-image: radial-gradient(var(--brand-line) 1px, transparent 1px);
     background-size: 22px 22px;
     content: "";
     mask-image: linear-gradient(to bottom, #000 40%, transparent);
@@ -405,8 +405,8 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   gap: 8px;
   padding: 4px 12px 4px 4px;
   border-radius: 999px;
-  background: var(--rien-orange-soft);
-  color: var(--rien-orange-text);
+  background: var(--brand-orange-soft);
+  color: var(--brand-orange-text);
   font-size: 14px;
   font-weight: 600;
 }
@@ -414,7 +414,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 .landing-badge__free {
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--rien-orange-text);
+  background: var(--brand-orange-text);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -446,7 +446,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 
   path {
     fill: none;
-    stroke: var(--rien-orange);
+    stroke: var(--brand-orange);
     stroke-linecap: round;
     stroke-width: 4;
     stroke-dasharray: 320;
@@ -457,7 +457,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 
 .landing-hero__km {
   margin-block-start: 18px !important;
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-size: clamp(19px, 2.4vw, 22px);
   font-weight: 600;
 }
@@ -477,7 +477,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   .site-btn {
     min-height: 52px;
     padding-inline: 26px;
-    box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45);
+    box-shadow: 0 6px 16px -6px rgba(42, 91, 215, 0.45);
   }
 
   @media (max-width: 599px) {
@@ -497,7 +497,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   gap: 6px 22px;
   margin: 20px 0 0;
   padding: 0;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
   list-style: none;
 
@@ -508,7 +508,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   }
 
   .v-icon {
-    color: var(--rien-green);
+    color: var(--brand-green);
   }
 
   @media (max-width: 599px) {
@@ -532,7 +532,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
     width: min(560px, 120%);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--rien-blue-soft);
+    background: var(--brand-blue-soft);
     content: "";
     transform: translate(-50%, -50%);
   }
@@ -543,7 +543,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   width: 290px;
   padding: 10px;
   border-radius: 46px;
-  background: var(--rien-ink);
+  background: var(--brand-ink);
   box-shadow: 0 30px 60px -20px rgba(29, 29, 31, 0.35);
 }
 
@@ -560,7 +560,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 .demo__head {
   display: flex;
   justify-content: space-between;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -568,20 +568,20 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 }
 
 .demo__step {
-  color: var(--rien-blue);
+  color: var(--brand-blue);
 }
 
 .demo__bar {
   height: 4px;
   border-radius: 4px;
-  background: var(--rien-line);
+  background: var(--brand-line);
 
   span {
     display: block;
     width: 38%;
     height: 100%;
     border-radius: inherit;
-    background: var(--rien-blue);
+    background: var(--brand-blue);
   }
 }
 
@@ -593,13 +593,13 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   margin-block-start: 6px;
   padding: 9px 13px;
   border-radius: 16px 16px 16px 4px;
-  background: var(--rien-bg-alt);
+  background: var(--brand-bg-alt);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
 
   small {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 12px;
     font-weight: 400;
   }
@@ -608,7 +608,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
     align-self: flex-end;
     margin-block-start: 0;
     border-radius: 16px 16px 4px;
-    background: var(--rien-blue);
+    background: var(--brand-blue);
     color: #fff;
 
     small {
@@ -623,7 +623,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   gap: 4px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--rien-orange-soft);
+  background: var(--brand-orange-soft);
   font-size: 13px;
   line-height: 1.5;
 
@@ -633,7 +633,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 }
 
 .demo__tip-label {
-  color: var(--rien-orange-text);
+  color: var(--brand-orange-text);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -641,11 +641,11 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 }
 
 .demo__tip-forms {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 12px;
 
   b {
-    color: var(--rien-ink);
+    color: var(--brand-ink);
   }
 }
 
@@ -656,7 +656,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   min-height: 44px;
   margin-block-start: auto;
   border-radius: 12px;
-  background: var(--rien-blue);
+  background: var(--brand-blue);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -667,7 +667,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-size: 12px;
   font-weight: 600;
 }
@@ -688,7 +688,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   animation: landing-float 7s ease-in-out infinite;
 
   small {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-size: 12px;
     font-weight: 400;
   }
@@ -716,13 +716,14 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   &--reply {
     inset-block-end: 16%;
     inset-inline-end: 0;
-    background: var(--rien-orange);
-    color: #fff;
+    // Dark text: white is too light on the brand orange
+    background: var(--brand-orange);
+    color: var(--brand-ink);
     animation-delay: -4s;
     animation-duration: 8s;
 
     small {
-      color: rgba(255, 255, 255, 0.9);
+      color: rgba(29, 29, 31, 0.78);
     }
   }
 }
@@ -735,7 +736,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   height: 30px;
   border-radius: 8px;
   background: #e8f6ed;
-  color: var(--rien-green);
+  color: var(--brand-green);
 }
 
 // Phones and tablets: no phone frame, no floating cards — just the card
@@ -760,7 +761,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   .demo__screen {
     min-height: 0;
     padding: 18px 16px;
-    border: 1px solid var(--rien-line);
+    border: 1px solid var(--brand-line);
     border-radius: 22px;
   }
 
@@ -815,7 +816,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 // ── Choose a skill ──
 .landing-eyebrow {
   margin-block-end: 16px !important;
-  color: var(--rien-grey) !important;
+  color: var(--brand-grey) !important;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -851,8 +852,8 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   gap: 12px;
   height: 100%;
   padding: 18px;
-  border: 1px solid var(--rien-line);
-  border-radius: var(--rien-radius);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--brand-radius);
   background: #fff;
   text-decoration: none;
   transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
@@ -880,7 +881,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 }
 
 .skills__sub {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 13px;
 }
 
@@ -889,12 +890,12 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   align-items: center;
   gap: 4px;
   margin-block-start: 8px;
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-size: 13px;
   font-weight: 600;
 
   &--soon {
-    color: var(--rien-grey);
+    color: var(--brand-grey);
     font-weight: 500;
   }
 }
@@ -919,7 +920,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
     position: absolute;
     inset-block-start: 28px;
     inset-inline: 10% 10%;
-    border-block-start: 2px solid var(--rien-line);
+    border-block-start: 2px solid var(--brand-line);
     content: "";
   }
 
@@ -931,7 +932,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
       inset-block: 28px 28px;
       inset-inline: 27px auto;
       border-block-start: 0;
-      border-inline-start: 2px solid var(--rien-line);
+      border-inline-start: 2px solid var(--brand-line);
     }
   }
 }
@@ -947,7 +948,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   text-decoration: none;
 
   &:hover .path__name {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 
   @media (max-width: 767px) {
@@ -965,16 +966,16 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   justify-content: center;
   width: 56px;
   height: 56px;
-  border: 2px solid var(--rien-line);
+  border: 2px solid var(--brand-line);
   border-radius: 50%;
   background: #fff;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 17px;
   font-weight: 700;
 
   &--open {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue);
     color: #fff;
   }
 }
@@ -993,7 +994,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 .path__dot--skeleton,
 .path__skeleton-line {
   border: 0;
-  background: var(--rien-line);
+  background: var(--brand-line);
 }
 
 .path__text--skeleton {
@@ -1015,7 +1016,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 }
 
 .path__count {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 }
 
@@ -1024,7 +1025,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--rien-line);
+  border-block-start: 1px solid var(--brand-line);
 }
 
 .latest__row {
@@ -1033,17 +1034,17 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   gap: 20px;
   min-height: 68px;
   padding-block: 12px;
-  border-block-end: 1px solid var(--rien-line);
+  border-block-end: 1px solid var(--brand-line);
   text-decoration: none;
 
   &:hover .latest__title {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
 .latest__level {
   flex: 0 0 44px;
-  color: var(--rien-blue);
+  color: var(--brand-blue);
   font-weight: 700;
 }
 
@@ -1062,14 +1063,14 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 }
 
 .latest__km {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
   line-height: 1.5;
 }
 
 .latest__skill {
   flex: 0 0 auto;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 
   @media (max-width: 599px) {
@@ -1089,7 +1090,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 
 .latest__arrow {
   flex: 0 0 auto;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 }
 
 // ── 4. Test yourself ──
@@ -1125,11 +1126,11 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 }
 
 .test__from {
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 14px;
 
   a {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
     font-weight: 500;
     text-decoration: none;
   }
@@ -1151,10 +1152,10 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
 .test__option {
   min-height: 48px;
   padding: 10px 16px;
-  border: 1.5px solid var(--rien-line);
+  border: 1.5px solid var(--brand-line);
   border-radius: 12px;
   background: #fff;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 16px;
   text-align: start;
@@ -1162,21 +1163,21 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   transition: border-color 0.15s, background-color 0.15s;
 
   &:hover {
-    border-color: var(--rien-blue);
+    border-color: var(--brand-blue);
   }
 
   &--picked {
-    border-color: var(--rien-blue);
-    background: var(--rien-blue-soft);
+    border-color: var(--brand-blue);
+    background: var(--brand-blue-soft);
   }
 }
 
 .test__check {
   margin-block-start: 20px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
 
   a {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
     font-weight: 600;
     text-decoration: none;
   }
