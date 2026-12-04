@@ -4,7 +4,7 @@
  * Only one sentence plays at a time.
  *
  *   const { canPlay, isPlaying, toggle } = useSpeech()
- *   toggle({ id, sentence, audio_url })
+ *   toggle({ id, sentence, audio_url, rate? })   rate: reading speed when there is no audio (default 0.9)
  */
 const hasSpeech = typeof window !== "undefined" && "speechSynthesis" in window;
 
@@ -19,10 +19,10 @@ export function useSpeech() {
     playingId.value = null;
   };
 
-  const speak = (text) => {
+  const speak = (text, rate = 0.9) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-US";
-    utterance.rate = 0.9; // a little slower for beginners
+    utterance.rate = rate; // 0.9: a little slower for beginners; "Slow" buttons pass 0.6
     utterance.onend = () => (playingId.value = null);
     utterance.onerror = () => (playingId.value = null);
     window.speechSynthesis.speak(utterance);
@@ -39,7 +39,7 @@ export function useSpeech() {
       player.onended = () => (playingId.value = null);
       player.play().catch(() => (playingId.value = null));
     } else {
-      speak(item.sentence);
+      speak(item.sentence, item.rate);
     }
   };
 
