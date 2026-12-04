@@ -1,10 +1,10 @@
 <script setup>
 import { getPractice } from "@/services/site";
-import { mistakesRoute, myWordsRoute, typingFightRoute, wordReviewRoute } from "@/utils/studentRoutes";
+import { mistakesRoute, myWordsRoute, speakingRoute, typingFightRoute, wordReviewRoute } from "@/utils/studentRoutes";
 
 /**
  * "Practice" tab (T91): every way to practise, one tap away —
- * review words, practise my mistakes, my words, Typing Fight.
+ * review words, practise my mistakes, my words, speaking (T97), Typing Fight.
  * A blue number shows what is waiting today (words to review, mistakes to try again).
  */
 definePage({
@@ -60,6 +60,15 @@ const rows = computed(() => {
       icon: "tabler-star",
       title: t("My words"),
       sub: d.words_saved ? t("{count} saved words", { count: d.words_saved }) : t("Words you saved in lessons, with sound."),
+    },
+    {
+      key: "speaking",
+      to: speakingRoute(),
+      icon: "tabler-microphone",
+      title: t("Speaking"),
+      sub: d.speaking?.sentences
+        ? t("{count} sentences practised · average score {score}", { count: d.speaking.sentences, score: d.speaking.average })
+        : t("Listen, say the sentence, and see each word in color."),
     },
     // Hidden when the game is off in Admin → Settings (null); shown while loading
     ...(data.value && !game

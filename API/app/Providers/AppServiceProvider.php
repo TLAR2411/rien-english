@@ -30,6 +30,14 @@ class AppServiceProvider extends ServiceProvider
                 ? new \App\Services\Learning\WritingAi\ClaudeWritingChecker
                 : new \App\Services\Learning\WritingAi\FakeWritingChecker,
         );
+
+        // Speaking practice (T97): real Azure scores or free sample scores (config learning.speaking.driver)
+        $this->app->bind(
+            \App\Services\Learning\Speaking\PronunciationAssessor::class,
+            fn () => config('learning.speaking.driver') === 'fake'
+                ? new \App\Services\Learning\Speaking\FakePronunciationAssessor
+                : new \App\Services\Learning\Speaking\AzurePronunciationAssessor,
+        );
     }
 
     /**

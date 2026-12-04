@@ -13,6 +13,7 @@ use Database\Seeders\Core\CompanySeeder;
 use Database\Seeders\Learning\LevelSeeder;
 use Database\Seeders\Learning\PlacementTestSeeder;
 use Database\Seeders\Learning\SampleLessonSeeder;
+use Database\Seeders\Learning\SpeakingSentenceSeeder;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -37,6 +38,7 @@ class DatabaseSeeder extends Seeder
             LevelSeeder::class,
             PlacementTestSeeder::class, // needs the levels
             SampleLessonSeeder::class, // drafts — review before publishing
+            SpeakingSentenceSeeder::class, // T97: starter sentences (needs the levels)
         ]);
     }
 }
