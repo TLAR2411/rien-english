@@ -92,6 +92,7 @@ class PronunciationResult
             'words' => $words,
             'extra_words' => array_values(array_filter(array_unique($extra))),
             'is_sample' => $isSample,
+            'source' => $isSample ? 'fake' : 'azure',
         ];
     }
 

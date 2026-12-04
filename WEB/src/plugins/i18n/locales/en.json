@@ -3147,5 +3147,9 @@
   "You practised a lot today. Come back tomorrow!": "You practised a lot today. Come back tomorrow!",
   "Your best score for this sentence!": "Your best score for this sentence!",
   "Your best: {score}": "Your best: {score}",
-  "{count} sentences practised · average score {score}": "{count} sentences practised · average score {score}"
+  "{count} sentences practised · average score {score}": "{count} sentences practised · average score {score}",
+  "Words clear": "Words clear",
+  "We heard: “{words}”": "We heard: “{words}”",
+  "This browser cannot check your speaking. Please open this page in Chrome, Edge or Safari.": "This browser cannot check your speaking. Please open this page in Chrome, Edge or Safari.",
+  "Listening… tap to stop": "Listening… tap to stop"
 }

@@ -70,6 +70,10 @@ Route::get('speaking', [SpeakingController::class, 'index'])->middleware('thrott
 Route::post('speaking/{sentence}', [SpeakingController::class, 'store'])
     ->whereNumber('sentence')
     ->middleware('throttle:'.config('learning.speaking.submit_per_minute').',1,speaking-submit');
+// Browser mode (T104, free): the words the browser heard, compared with the sentence by Laravel
+Route::post('speaking/{sentence}/heard', [SpeakingController::class, 'heard'])
+    ->whereNumber('sentence')
+    ->middleware('throttle:'.config('learning.speaking.submit_per_minute').',1,speaking-heard');
 
 // My words: lesson words saved with ⭐
 Route::get('words', [SavedWordController::class, 'index']);

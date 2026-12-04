@@ -1,15 +1,17 @@
 <script setup>
 import { useLearningSounds } from "@/composables/useLearningSounds";
 import { useSpeech } from "@/composables/useSpeech";
+import { canListen, useSpeechListener } from "@/composables/useSpeechListener";
 import { canRecord, useSpeakingRecorder } from "@/composables/useSpeakingRecorder";
-import { getSpeaking, sendSpeaking, speakingError } from "@/services/speaking";
+import { getSpeaking, sendHeard, sendSpeaking, speakingError } from "@/services/speaking";
 import { practiceRoute } from "@/utils/studentRoutes";
 
 /**
  * Speaking practice (T97): choose a sentence, hear it, record it, and see a score with each
  * word in green (good), yellow (almost) or red (practise it). Try again as often as you like.
  * Laravel sends the recording to the scoring service (Azure) and saves the score, like a quiz.
- * Without a scoring service (no key yet) students can still listen and say the sentences.
+ * Browser mode (T104, free, the default without an Azure key): the browser's speech recognition
+ * writes down the words; Laravel compares them with the sentence and saves the score.
  */
 definePage({
   meta: {
@@ -37,13 +39,17 @@ const problem = ref(null); // why the last recording did not work (a reason key)
 const myVoiceUrl = ref(null);
 let myVoice = null;
 
-const recorder = useSpeakingRecorder({ maxSeconds: MAX_SECONDS, onLimit: () => finishRecording() });
+const audioRecorder = useSpeakingRecorder({ maxSeconds: MAX_SECONDS, onLimit: () => finishRecording() });
+const speechListener = useSpeechListener({ maxSeconds: MAX_SECONDS, onEnd: () => finishRecording() });
 
 const isKhmer = computed(() => locale.value === "km");
 const sentences = computed(() => data.value?.sentences ?? []);
 const sentence = computed(() => (currentIndex.value === null ? null : sentences.value[currentIndex.value] ?? null));
 const isReady = computed(() => !!data.value?.ready);
-const browserCanRecord = canRecord();
+// Browser mode: the browser listens and writes down the words (no recording is sent)
+const isBrowserMode = computed(() => data.value?.mode === "browser");
+const recorder = computed(() => (isBrowserMode.value ? speechListener : audioRecorder));
+const browserCanRecord = computed(() => (isBrowserMode.value ? canListen() : canRecord()));
 
 const load = async (level = null) => {
   isLoading.value = true;
@@ -71,7 +77,7 @@ const forgetVoice = () => {
 onBeforeUnmount(forgetVoice);
 
 const open = (index) => {
-  recorder.cancel();
+  recorder.value.cancel();
   speech.stop();
   forgetVoice();
   result.value = null;
@@ -81,7 +87,7 @@ const open = (index) => {
 };
 
 const backToList = () => {
-  recorder.cancel();
+  recorder.value.cancel();
   speech.stop();
   forgetVoice();
   currentIndex.value = null;
@@ -100,25 +106,27 @@ const startRecording = async () => {
   speech.stop();
   myVoice?.pause();
   problem.value = null;
-  const started = await recorder.start();
-  if (!started) problem.value = recorder.error.value;
+  const started = await recorder.value.start();
+  if (!started) problem.value = recorder.value.error.value;
 };
 
 async function finishRecording() {
-  if (recorder.state.value !== "recording") return;
-  const recording = await recorder.stop();
+  if (recorder.value.state.value !== "recording") return;
+  const recording = await recorder.value.stop();
   if (!recording) {
-    problem.value = recorder.error.value ?? "failed";
+    problem.value = recorder.value.error.value ?? "failed";
     return;
   }
 
   forgetVoice();
-  myVoiceUrl.value = recording.url;
+  if (recording.url) myVoiceUrl.value = recording.url;
 
   const asked = sentence.value;
   isSending.value = true;
   try {
-    const scored = await sendSpeaking(asked.id, recording.wav);
+    const scored = recording.transcripts
+      ? await sendHeard(asked.id, recording.transcripts)
+      : await sendSpeaking(asked.id, recording.wav);
     if (sentence.value?.id !== asked.id) return; // the student moved on meanwhile
     result.value = scored;
     asked.best_score = scored.best_score;
@@ -128,12 +136,19 @@ async function finishRecording() {
   } catch (error) {
     problem.value = speakingError(error);
     if (problem.value === "not_set_up" || problem.value === "off") data.value.ready = false;
+    // The way of scoring changed on the server (e.g. a key was added): load the page again
+    if (problem.value === "mode_changed") {
+      problem.value = null;
+      const index = currentIndex.value;
+      await load(data.value.level?.code);
+      currentIndex.value = index;
+    }
   } finally {
     isSending.value = false;
   }
 }
 
-const onRecordButton = () => (recorder.state.value === "recording" ? finishRecording() : startRecording());
+const onRecordButton = () => (recorder.value.state.value === "recording" ? finishRecording() : startRecording());
 
 const playMyVoice = () => {
   if (!myVoiceUrl.value) return;
@@ -150,6 +165,25 @@ const shownWords = computed(() =>
 );
 
 const wordsToPractise = computed(() => (result.value?.words ?? []).map((word, i) => ({ ...word, i })).filter((w) => w.color !== "green"));
+
+/** The small scores under the big one. Browser mode only knows which words were said. */
+const scoreParts = computed(() => {
+  const r = result.value;
+  if (!r) return [];
+  if (r.source === "browser") {
+    const said = r.words.filter((w) => w.error !== "missed").length;
+    const exact = r.words.filter((w) => w.color === "green").length;
+    return [
+      { label: t("Words clear"), value: `${exact} / ${r.words.length}` },
+      { label: t("All words said"), value: `${said} / ${r.words.length}` },
+    ];
+  }
+  return [
+    { label: t("Clear sounds"), value: r.accuracy },
+    { label: t("Smooth speaking"), value: r.fluency },
+    { label: t("All words said"), value: r.completeness },
+  ];
+});
 
 const wordNote = (word) => {
   if (word.error === "missed") return t("You did not say this word.");
@@ -170,6 +204,7 @@ const scoreTitle = computed(() => {
 const PROBLEMS = {
   denied: "Please allow the microphone. Tap the lock icon next to the web address, then allow Microphone.",
   no_support: "This browser cannot record your voice. Please use Chrome on your phone or computer.",
+  no_listen: "This browser cannot check your speaking. Please open this page in Chrome, Edge or Safari.",
   failed: "Recording did not work. Please try again.",
   not_heard: "We could not hear you. Speak a little louder and try again.",
   invalid: "The recording was too short or too long. Tap the microphone, say the whole sentence, then tap again.",
@@ -182,13 +217,13 @@ const PROBLEMS = {
 const problemText = computed(() => (problem.value ? t(PROBLEMS[problem.value] ?? PROBLEMS.failed) : null));
 
 const recordLabel = computed(() => {
-  if (isSending.value || recorder.state.value === "working") return t("Checking…");
-  if (recorder.state.value === "recording") return t("Recording… tap to stop");
+  if (isSending.value || recorder.value.state.value === "working") return t("Checking…");
+  if (recorder.value.state.value === "recording") return isBrowserMode.value ? t("Listening… tap to stop") : t("Recording… tap to stop");
   return result.value ? t("Tap to try again") : t("Tap and say the sentence");
 });
 
-const canUseRecorder = computed(() => isReady.value && browserCanRecord && (data.value?.tries_left_today ?? 0) > 0);
-const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.seconds.value));
+const canUseRecorder = computed(() => isReady.value && browserCanRecord.value && (data.value?.tries_left_today ?? 0) > 0);
+const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds.value));
 </script>
 
 <template>
@@ -298,9 +333,12 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.seconds.value
           {{ recordLabel }}
           <span v-if="recorder.state.value === 'recording'" class="speak-rec__time">{{ timeLeft }}s</span>
         </p>
+        <p v-if="isBrowserMode && recorder.state.value === 'recording' && recorder.heard.value" class="speak-rec__heard" lang="en">
+          “{{ recorder.heard.value }}”
+        </p>
         <p v-if="problemText" class="speak__problem" role="alert">{{ problemText }}</p>
         <p v-else-if="!isReady" class="speak__problem speak__problem--calm">{{ $t(PROBLEMS[data.not_ready_reason] ?? PROBLEMS.off) }}</p>
-        <p v-else-if="!browserCanRecord" class="speak__problem">{{ $t(PROBLEMS.no_support) }}</p>
+        <p v-else-if="!browserCanRecord" class="speak__problem">{{ $t(isBrowserMode ? PROBLEMS.no_listen : PROBLEMS.no_support) }}</p>
         <p v-else-if="!data.tries_left_today" class="speak__problem speak__problem--calm">{{ $t(PROBLEMS.daily_limit) }}</p>
       </div>
 
@@ -317,18 +355,10 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.seconds.value
           </div>
         </div>
 
-        <dl class="speak-result__parts">
-          <div>
-            <dt>{{ $t("Clear sounds") }}</dt>
-            <dd>{{ result.accuracy }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t("Smooth speaking") }}</dt>
-            <dd>{{ result.fluency }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t("All words said") }}</dt>
-            <dd>{{ result.completeness }}</dd>
+        <dl class="speak-result__parts" :class="{ 'speak-result__parts--two': scoreParts.length === 2 }">
+          <div v-for="part in scoreParts" :key="part.label">
+            <dt>{{ part.label }}</dt>
+            <dd>{{ part.value }}</dd>
           </div>
         </dl>
 
@@ -355,7 +385,10 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.seconds.value
         </div>
         <p v-else class="speak-result__all-good">{{ $t("Every word was clear. Well done!") }}</p>
 
-        <p v-if="result.extra_words?.length" class="speak-result__extra">
+        <p v-if="result.heard" class="speak-result__extra">
+          {{ $t("We heard: “{words}”", { words: result.heard }) }}
+        </p>
+        <p v-else-if="result.extra_words?.length" class="speak-result__extra">
           {{ $t("You also said: {words}", { words: result.extra_words.join(", ") }) }}
         </p>
         <p v-if="result.is_sample" class="speak__sample">{{ $t("Test mode: the scores are samples, not a real check yet.") }}</p>
@@ -788,6 +821,16 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.seconds.value
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
+}
+
+.speak-result__parts--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.speak-rec__heard {
+  max-width: 440px;
+  color: var(--brand-grey);
+  font-style: italic;
 }
 
 .speak-result__legend {
