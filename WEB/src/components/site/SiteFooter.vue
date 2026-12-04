@@ -8,6 +8,8 @@ import { aboutRoute, lessonsRoute, loginRoute, privacyRoute, signUpRoute, typing
 const auth = useAuthStore();
 const isLoggedIn = computed(() => auth.isAuthenticated && Boolean(auth.user));
 
+const { full: tagline } = useTagline();
+
 const year = new Date().getFullYear();
 </script>
 
@@ -16,7 +18,7 @@ const year = new Date().getFullYear();
     <div class="site-container site-footer__inner">
       <div>
         <BrandLogo :height="24" />
-        <p class="site-footer__tagline">{{ $t("From hello to fluent.") }}</p>
+        <p class="site-footer__tagline">{{ tagline() }}</p>
       </div>
 
       <nav class="site-footer__links" :aria-label="$t('Footer')">

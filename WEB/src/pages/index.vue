@@ -11,7 +11,6 @@ import { lessonRoute, lessonsRoute, signUpRoute } from "@/utils/siteRoutes";
  */
 definePage({
   meta: {
-    title: "From hello to fluent.",
     layout: "public",
     public: true,
     seo: true, // Google may list this page (src/utils/seo.js)
@@ -56,6 +55,12 @@ const skillTitle = (value) => findOption(SKILLS, value)?.title ?? value;
 const isKhmer = computed(() => locale.value === "km");
 const levelName = (level) => (locale.value === "km" && level.name_km ? level.name_km : level.name);
 
+// Welcome headline (T93): the tagline big in the site language (second part on
+// its own line, underlined), the other language small under it
+const { parts: taglineParts, full: tagline } = useTagline();
+const heroTitle = computed(() => taglineParts(locale.value));
+const heroSubline = computed(() => tagline(isKhmer.value ? "en" : "km"));
+
 // Sample question: the visitor may pick an answer; checking it needs an account
 // (quizzes are graded on the server only).
 const picked = ref(null);
@@ -78,17 +83,28 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
             {{ $t("Lessons explained in Khmer") }}
           </p>
 
-          <!-- The tagline (PLAN.md Appendix C — Brand): English big, Khmer under it -->
-          <h1 class="landing-hero__title">
-            From hello<br>
+          <!-- The tagline (PLAN.md Appendix C — Brand): big in the site language,
+               the other language small under it -->
+          <h1
+            class="landing-hero__title"
+            :class="{ 'landing-hero__title--km': isKhmer }"
+            :lang="isKhmer ? 'km' : 'en'"
+          >
+            {{ heroTitle[0] }}<br>
             <span class="landing-hero__mark">
-              to fluent.
+              {{ heroTitle[1] }}
               <svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M3 10 C 70 4, 170 2, 297 7" />
               </svg>
             </span>
           </h1>
-          <p class="landing-hero__km site-km">{{ $t("From hello to fluent.", {}, { locale: "km" }) }}</p>
+          <p
+            class="landing-hero__sub"
+            :class="{ 'site-km': !isKhmer }"
+            :lang="isKhmer ? 'en' : 'km'"
+          >
+            {{ heroSubline }}
+          </p>
 
           <p class="site-lead landing-hero__lead">
             {{ $t("Short lessons in grammar, reading, listening, writing and vocabulary — with every rule explained in Khmer. Read any lesson, no account needed.") }}
@@ -430,12 +446,29 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   letter-spacing: -0.04em;
 }
 
-// "to fluent." with a hand-drawn orange line under it
+// Khmer headline: Khmer letters are taller and the second part is long, so smaller
+// with more line height — sized so the underlined part fits on one line (360 px phone up)
+.landing-hero__title--km {
+  font-family: "kantumruy", "inter", sans-serif;
+  font-size: clamp(26px, 7.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+
+  // A long Khmer line may wrap on small phones (the orange line stays under it)
+  .landing-hero__mark {
+    white-space: normal;
+  }
+}
+
+// The second part of the headline with a hand-drawn orange line under it
 .landing-hero__mark {
   position: relative;
   display: inline-block;
   white-space: nowrap;
 
+  // The line is revealed from left to right, so it works for any length
+  // (the Khmer line is much longer than the English one)
   svg {
     position: absolute;
     inset-block-end: -0.08em;
@@ -443,6 +476,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
     width: 100%;
     height: 0.2em;
     overflow: visible;
+    animation: landing-draw 0.8s ease-out 0.5s both;
   }
 
   path {
@@ -450,17 +484,21 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
     stroke: var(--brand-orange);
     stroke-linecap: round;
     stroke-width: 4;
-    stroke-dasharray: 320;
     vector-effect: non-scaling-stroke;
-    animation: landing-draw 0.8s ease-out 0.5s both;
   }
 }
 
-.landing-hero__km {
+// The tagline in the other language, small under the headline
+.landing-hero__sub {
   margin-block-start: 18px !important;
   color: var(--brand-blue);
   font-size: clamp(19px, 2.4vw, 22px);
   font-weight: 600;
+
+  // Khmer letters look heavier: a little lighter
+  &.site-km {
+    font-weight: 500;
+  }
 }
 
 .landing-hero__lead {
@@ -789,29 +827,25 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   }
 }
 
+// Negative top / bottom / left: the round line ends and the thickness are never cut
 @keyframes landing-draw {
   from {
-    stroke-dashoffset: 320;
+    clip-path: inset(-100% 100% -100% -10px);
   }
 
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(-100% -10px -100% -10px);
   }
 }
 
 // People who turn off motion on their device see everything still
 @media (prefers-reduced-motion: reduce) {
   .landing-hero__text > *,
-  .landing-hero__mark path,
+  .landing-hero__mark svg,
   .demo,
   .demo__float {
     animation: none;
   }
-}
-
-// Khmer mode: the headline stays English; lighter Khmer headings
-.site--km .landing-hero__km {
-  font-weight: 500;
 }
 
 // ── Choose a skill ──

@@ -1,7 +1,7 @@
 /**
  * The site name and the short description for Google and link previews
  * (PLAN.md Appendix C — Brand). Both come from WEB/.env, so a new name is one
- * change there. The tagline is translated: $t("From hello to fluent.").
+ * change there. The tagline is translated: composables/useTagline.js.
  */
 export const APP_NAME = import.meta.env.VITE_APP_NAME || "Ollo";
 
