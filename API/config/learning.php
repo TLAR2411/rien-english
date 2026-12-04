@@ -198,6 +198,30 @@ return [
         ],
     ],
 
+    'speaking' => [
+        // Speaking practice (T97): the student hears a sentence, records it, and gets a score
+        // for each word. Laravel sends the recording to the scoring service and saves the result.
+        //   driver: azure = real scoring by Azure Pronunciation Assessment (needs AZURE_SPEECH_KEY
+        //             and AZURE_SPEECH_REGION in .env) · fake = sample scores, free (for testing the
+        //             screens) · off = students can only listen
+        'driver' => env('SPEAKING_DRIVER', 'azure'),
+        // Language of the sentences (Azure language code)
+        'language' => 'en-US',
+        // Recordings one student may send per minute, and per day (keeps the Azure cost under control)
+        'submit_per_minute' => (int) env('SPEAKING_SUBMIT_PER_MINUTE', 10),
+        'daily_limit' => (int) env('SPEAKING_DAILY_LIMIT', 60),
+        // Biggest recording accepted (KB). The browser sends a 16 kHz mono WAV: 15 seconds ≈ 470 KB.
+        'max_kb' => 1024,
+        'max_seconds' => 15,
+        // Word colors: green from this score, yellow from this score, red below
+        'good_score' => 80,
+        'ok_score' => 60,
+        // Seconds to wait for Azure before giving up
+        'timeout' => 20,
+        // Longest sentence a teacher can add (letters)
+        'sentence_max_length' => 200,
+    ],
+
     'reports' => [
         // "Report a mistake": reports one person (or one internet address) may send per minute,
         // and the longest message (characters)

@@ -46,6 +46,7 @@ return [
             'lessons',
             'quizzes',
             'game-topics',
+            'speaking',
             'writing',
             'reports',
         ],

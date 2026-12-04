@@ -31,6 +31,9 @@ export const certificateRoute = (code) => ({ name: "student-certificates-code", 
 /** The Practice tab (T91): review words, mistakes, my words, Typing Fight. */
 export const practiceRoute = () => ({ name: "student-practice" });
 
+/** Speaking practice (T97): hear a sentence, say it, see each word in color */
+export const speakingRoute = () => ({ name: "student-speaking" });
+
 /** Practice my mistakes: a short round of the quiz questions I got wrong */
 export const mistakesRoute = () => ({ name: "student-mistakes" });
 

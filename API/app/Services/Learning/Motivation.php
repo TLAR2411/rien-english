@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * so nothing extra is saved and the streak updates as soon as they learn.
  *
  * A learning day = a day (app timezone, Asia/Phnom_Penh) with at least one of:
- * a finished lesson, a quiz, a writing sent, a matching game, a mistake practice, a word review.
+ * a finished lesson, a quiz, a writing sent, a matching game, a mistake practice, a word review,
+ * a Typing Fight, a speaking practice.
  */
 class Motivation
 {
@@ -25,6 +26,7 @@ class Motivation
         'mistake_practices' => 'created_at',
         'word_reviews' => 'created_at',
         'typing_fight_games' => 'finished_at', // T80: a finished Typing Fight (unfinished games have no date)
+        'speaking_attempts' => 'created_at', // T97: a scored speaking practice
     ];
 
     /**

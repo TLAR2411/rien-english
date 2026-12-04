@@ -13,7 +13,7 @@ export const useAdminNavigation = () => {
     },
 
     // ---- Learning content (admin + teacher) ----
-    { heading: "Learning", permission: ["view-levels", "view-courses", "view-lessons", "view-quizzes", "view-writing", "view-reports", "view-game-topics"] },
+    { heading: "Learning", permission: ["view-levels", "view-courses", "view-lessons", "view-quizzes", "view-writing", "view-reports", "view-game-topics", "view-speaking"] },
     {
       title: "Levels",
       to: { name: "admin-levels" },
@@ -39,6 +39,13 @@ export const useAdminNavigation = () => {
       to: { name: "admin-game-topics" },
       icon: { icon: "tabler-keyboard" },
       permission: "view-game-topics",
+    },
+    {
+      // Speaking practice: sentences students hear, say and get a score for
+      title: "Speaking",
+      to: { name: "admin-speaking" },
+      icon: { icon: "tabler-microphone" },
+      permission: "view-speaking",
     },
     {
       // Students' writings: give a score + feedback

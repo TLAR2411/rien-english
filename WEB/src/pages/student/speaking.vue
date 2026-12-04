@@ -1,0 +1,924 @@
+<script setup>
+import { useLearningSounds } from "@/composables/useLearningSounds";
+import { useSpeech } from "@/composables/useSpeech";
+import { canRecord, useSpeakingRecorder } from "@/composables/useSpeakingRecorder";
+import { getSpeaking, sendSpeaking, speakingError } from "@/services/speaking";
+import { practiceRoute } from "@/utils/studentRoutes";
+
+/**
+ * Speaking practice (T97): choose a sentence, hear it, record it, and see a score with each
+ * word in green (good), yellow (almost) or red (practise it). Try again as often as you like.
+ * Laravel sends the recording to the scoring service (Azure) and saves the score, like a quiz.
+ * Without a scoring service (no key yet) students can still listen and say the sentences.
+ */
+definePage({
+  meta: {
+    title: "Speaking",
+    layout: "student",
+    requiresAuth: true,
+  },
+});
+
+const MAX_SECONDS = 15;
+const GOOD_SCORE = 80;
+const OK_SCORE = 60;
+
+const { t, locale } = useI18n({ useScope: "global" });
+const speech = useSpeech();
+const sounds = useLearningSounds();
+
+const isLoading = ref(true);
+const loadFailed = ref(false);
+const data = ref(null);
+const currentIndex = ref(null); // the sentence being practised (null = the list)
+const result = ref(null);
+const isSending = ref(false);
+const problem = ref(null); // why the last recording did not work (a reason key)
+const myVoiceUrl = ref(null);
+let myVoice = null;
+
+const recorder = useSpeakingRecorder({ maxSeconds: MAX_SECONDS, onLimit: () => finishRecording() });
+
+const isKhmer = computed(() => locale.value === "km");
+const sentences = computed(() => data.value?.sentences ?? []);
+const sentence = computed(() => (currentIndex.value === null ? null : sentences.value[currentIndex.value] ?? null));
+const isReady = computed(() => !!data.value?.ready);
+const browserCanRecord = canRecord();
+
+const load = async (level = null) => {
+  isLoading.value = true;
+  loadFailed.value = false;
+  try {
+    data.value = await getSpeaking(level);
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    isLoading.value = false;
+  }
+};
+onMounted(() => load());
+
+const chooseLevel = (code) => {
+  if (code !== data.value?.level?.code) load(code);
+};
+
+const forgetVoice = () => {
+  myVoice?.pause();
+  myVoice = null;
+  if (myVoiceUrl.value) URL.revokeObjectURL(myVoiceUrl.value);
+  myVoiceUrl.value = null;
+};
+onBeforeUnmount(forgetVoice);
+
+const open = (index) => {
+  recorder.cancel();
+  speech.stop();
+  forgetVoice();
+  result.value = null;
+  problem.value = null;
+  currentIndex.value = index;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+const backToList = () => {
+  recorder.cancel();
+  speech.stop();
+  forgetVoice();
+  currentIndex.value = null;
+  result.value = null;
+  problem.value = null;
+};
+
+const hasNext = computed(() => currentIndex.value !== null && currentIndex.value < sentences.value.length - 1);
+
+// ---- Listen -------------------------------------------------------------------------------
+const sentenceSound = computed(() => sentence.value && { id: `say-${sentence.value.id}`, sentence: sentence.value.text });
+const wordSound = (word, i) => ({ id: `word-${i}`, sentence: word.text.replace(/[^A-Za-z' -]/g, "") });
+
+// ---- Record → score -----------------------------------------------------------------------
+const startRecording = async () => {
+  speech.stop();
+  myVoice?.pause();
+  problem.value = null;
+  const started = await recorder.start();
+  if (!started) problem.value = recorder.error.value;
+};
+
+async function finishRecording() {
+  if (recorder.state.value !== "recording") return;
+  const recording = await recorder.stop();
+  if (!recording) {
+    problem.value = recorder.error.value ?? "failed";
+    return;
+  }
+
+  forgetVoice();
+  myVoiceUrl.value = recording.url;
+
+  const asked = sentence.value;
+  isSending.value = true;
+  try {
+    const scored = await sendSpeaking(asked.id, recording.wav);
+    if (sentence.value?.id !== asked.id) return; // the student moved on meanwhile
+    result.value = scored;
+    asked.best_score = scored.best_score;
+    asked.tries++;
+    data.value.tries_left_today = scored.tries_left_today;
+    if (scored.score >= GOOD_SCORE) sounds.play("right");
+  } catch (error) {
+    problem.value = speakingError(error);
+    if (problem.value === "not_set_up" || problem.value === "off") data.value.ready = false;
+  } finally {
+    isSending.value = false;
+  }
+}
+
+const onRecordButton = () => (recorder.state.value === "recording" ? finishRecording() : startRecording());
+
+const playMyVoice = () => {
+  if (!myVoiceUrl.value) return;
+  speech.stop();
+  myVoice?.pause();
+  myVoice = new Audio(myVoiceUrl.value);
+  myVoice.play().catch(() => {});
+};
+
+// ---- Words -------------------------------------------------------------------------------
+/** The sentence's words: colored after a recording, plain before. */
+const shownWords = computed(() =>
+  result.value?.words ?? (sentence.value?.text.split(/\s+/) ?? []).map((text) => ({ text, color: null })),
+);
+
+const wordsToPractise = computed(() => (result.value?.words ?? []).map((word, i) => ({ ...word, i })).filter((w) => w.color !== "green"));
+
+const wordNote = (word) => {
+  if (word.error === "missed") return t("You did not say this word.");
+  if (word.sounds?.length) return t("Listen to the sound {sounds} and try again.", { sounds: word.sounds.map((s) => `/${s.sound}/`).join(" ") });
+  return word.color === "yellow" ? t("Almost right. Say it a little more clearly.") : t("Listen to this word and try again.");
+};
+
+const scoreColor = (score) => (score === null || score === undefined ? null : score >= GOOD_SCORE ? "green" : score >= OK_SCORE ? "yellow" : "red");
+
+const scoreTitle = computed(() => {
+  const score = result.value?.score ?? 0;
+  if (score >= GOOD_SCORE) return t("Great speaking!");
+  if (score >= OK_SCORE) return t("Good. Try again to make it even better.");
+  return t("Keep practising. Listen again, then try.");
+});
+
+// ---- Messages ------------------------------------------------------------------------------
+const PROBLEMS = {
+  denied: "Please allow the microphone. Tap the lock icon next to the web address, then allow Microphone.",
+  no_support: "This browser cannot record your voice. Please use Chrome on your phone or computer.",
+  failed: "Recording did not work. Please try again.",
+  not_heard: "We could not hear you. Speak a little louder and try again.",
+  invalid: "The recording was too short or too long. Tap the microphone, say the whole sentence, then tap again.",
+  not_set_up: "Speaking scores are not switched on yet. You can still listen and say the sentences.",
+  off: "Speaking scores are not switched on yet. You can still listen and say the sentences.",
+  busy: "The scoring service is busy. Please try again in a minute.",
+  network: "No internet connection. Please check it and try again.",
+  daily_limit: "You practised a lot today. Come back tomorrow!",
+};
+const problemText = computed(() => (problem.value ? t(PROBLEMS[problem.value] ?? PROBLEMS.failed) : null));
+
+const recordLabel = computed(() => {
+  if (isSending.value || recorder.state.value === "working") return t("Checking…");
+  if (recorder.state.value === "recording") return t("Recording… tap to stop");
+  return result.value ? t("Tap to try again") : t("Tap and say the sentence");
+});
+
+const canUseRecorder = computed(() => isReady.value && browserCanRecord && (data.value?.tries_left_today ?? 0) > 0);
+const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.seconds.value));
+</script>
+
+<template>
+  <section class="speak">
+    <VProgressLinear v-if="isLoading && !data" indeterminate color="primary" />
+
+    <div v-else-if="loadFailed && !data" class="speak__empty">
+      <p>{{ $t("We could not load this page. Check your internet and try again.") }}</p>
+      <button type="button" class="site-btn" @click="load()">{{ $t("Try again") }}</button>
+    </div>
+
+    <!-- ===== The list of sentences ===== -->
+    <template v-else-if="!sentence">
+      <header>
+        <RouterLink :to="practiceRoute()" class="speak__back">
+          <VIcon icon="tabler-chevron-left" size="18" />{{ $t("Practice") }}
+        </RouterLink>
+        <h1 class="speak__title">{{ $t("Speaking") }}</h1>
+        <p class="speak__sub">{{ $t("Listen to a sentence, say it, and see which words were clear.") }}</p>
+      </header>
+
+      <p v-if="!isReady" class="speak__note" role="status">
+        <VIcon icon="tabler-info-circle" size="20" />
+        <span>{{ $t(PROBLEMS[data.not_ready_reason] ?? PROBLEMS.off) }}</span>
+      </p>
+
+      <div v-if="data.levels.length > 1" class="speak__levels" role="group" :aria-label="$t('Level')">
+        <button
+          v-for="level in data.levels"
+          :key="level.id"
+          type="button"
+          class="speak__level"
+          :class="{ 'speak__level--on': level.code === data.level?.code }"
+          :aria-pressed="level.code === data.level?.code"
+          :disabled="isLoading"
+          @click="chooseLevel(level.code)"
+        >
+          {{ level.code }}
+        </button>
+      </div>
+
+      <p v-if="!sentences.length" class="speak__sub">{{ $t("No sentences to practise yet. Please come back soon.") }}</p>
+
+      <ol class="speak__list" :aria-busy="isLoading">
+        <li v-for="(item, index) in sentences" :key="item.id">
+          <button type="button" class="speak-row" @click="open(index)">
+            <span class="speak-row__text">
+              <span class="speak-row__en" lang="en">{{ item.text }}</span>
+              <span v-if="item.meaning_km" class="speak-row__km" lang="km">{{ item.meaning_km }}</span>
+            </span>
+            <span v-if="item.best_score !== null" class="speak-score" :class="`speak-score--${scoreColor(item.best_score)}`" :title="$t('Your best score')">
+              {{ item.best_score }}
+            </span>
+            <VIcon v-else icon="tabler-microphone" size="20" class="speak-row__mic" />
+          </button>
+        </li>
+      </ol>
+
+      <p v-if="data.is_sample && isReady" class="speak__sample">{{ $t("Test mode: the scores are samples, not a real check yet.") }}</p>
+    </template>
+
+    <!-- ===== Practise one sentence ===== -->
+    <template v-else>
+      <header class="speak__head">
+        <button type="button" class="speak__back" @click="backToList">
+          <VIcon icon="tabler-chevron-left" size="18" />{{ $t("All sentences") }}
+        </button>
+        <span class="speak__count">{{ currentIndex + 1 }} / {{ sentences.length }}</span>
+      </header>
+
+      <div class="speak-card">
+        <p class="speak-card__sentence" lang="en" aria-live="polite">
+          <template v-for="(word, i) in shownWords" :key="i">
+            <button
+              v-if="word.color"
+              type="button"
+              class="speak-word"
+              :class="`speak-word--${word.color}`"
+              :aria-label="`${word.text} ${word.score}`"
+              @click="speech.toggle(wordSound(word, i))"
+            >{{ word.text }}</button>
+            <span v-else>{{ word.text }}</span>{{ " " }}
+          </template>
+        </p>
+        <p v-if="sentence.meaning_km" class="speak-card__km" lang="km">{{ sentence.meaning_km }}</p>
+
+        <button type="button" class="speak-card__listen" :disabled="!speech.canPlay(sentenceSound)" @click="speech.toggle(sentenceSound)">
+          <VIcon :icon="speech.isPlaying(sentenceSound) ? 'tabler-player-stop' : 'tabler-volume'" size="20" />
+          {{ $t("Listen") }}
+        </button>
+      </div>
+
+      <!-- Record -->
+      <div class="speak-rec">
+        <button
+          type="button"
+          class="speak-rec__button"
+          :class="{ 'speak-rec__button--on': recorder.state.value === 'recording' }"
+          :disabled="!canUseRecorder || isSending || recorder.state.value === 'working'"
+          :aria-label="recordLabel"
+          @click="onRecordButton"
+        >
+          <VProgressCircular v-if="isSending || recorder.state.value === 'working'" indeterminate size="28" width="3" />
+          <VIcon v-else :icon="recorder.state.value === 'recording' ? 'tabler-player-stop-filled' : 'tabler-microphone'" size="32" />
+        </button>
+        <p class="speak-rec__label" aria-live="polite">
+          {{ recordLabel }}
+          <span v-if="recorder.state.value === 'recording'" class="speak-rec__time">{{ timeLeft }}s</span>
+        </p>
+        <p v-if="problemText" class="speak__problem" role="alert">{{ problemText }}</p>
+        <p v-else-if="!isReady" class="speak__problem speak__problem--calm">{{ $t(PROBLEMS[data.not_ready_reason] ?? PROBLEMS.off) }}</p>
+        <p v-else-if="!browserCanRecord" class="speak__problem">{{ $t(PROBLEMS.no_support) }}</p>
+        <p v-else-if="!data.tries_left_today" class="speak__problem speak__problem--calm">{{ $t(PROBLEMS.daily_limit) }}</p>
+      </div>
+
+      <!-- Result -->
+      <div v-if="result" class="speak-result">
+        <div class="speak-result__top">
+          <span class="speak-result__score" :class="`speak-result__score--${scoreColor(result.score)}`">
+            {{ result.score }}
+          </span>
+          <div>
+            <p class="speak-result__title">{{ scoreTitle }}</p>
+            <p v-if="result.is_new_best && sentence.tries > 1" class="speak-result__best">{{ $t("Your best score for this sentence!") }}</p>
+            <p v-else-if="sentence.tries > 1" class="speak-result__best">{{ $t("Your best: {score}", { score: result.best_score }) }}</p>
+          </div>
+        </div>
+
+        <dl class="speak-result__parts">
+          <div>
+            <dt>{{ $t("Clear sounds") }}</dt>
+            <dd>{{ result.accuracy }}</dd>
+          </div>
+          <div>
+            <dt>{{ $t("Smooth speaking") }}</dt>
+            <dd>{{ result.fluency }}</dd>
+          </div>
+          <div>
+            <dt>{{ $t("All words said") }}</dt>
+            <dd>{{ result.completeness }}</dd>
+          </div>
+        </dl>
+
+        <ul class="speak-result__legend" :aria-label="$t('Colors')">
+          <li><span class="speak-dot speak-dot--green" />{{ $t("Good") }}</li>
+          <li><span class="speak-dot speak-dot--yellow" />{{ $t("Almost") }}</li>
+          <li><span class="speak-dot speak-dot--red" />{{ $t("Practise it") }}</li>
+        </ul>
+
+        <div v-if="wordsToPractise.length" class="speak-result__words">
+          <h2 class="speak-result__heading">{{ $t("Words to practise") }}</h2>
+          <ul>
+            <li v-for="word in wordsToPractise" :key="word.i" class="speak-fix">
+              <button type="button" class="speak-fix__listen" :aria-label="$t('Listen')" @click="speech.toggle(wordSound(word, word.i))">
+                <VIcon :icon="speech.isPlaying(wordSound(word, word.i)) ? 'tabler-player-stop' : 'tabler-volume'" size="18" />
+              </button>
+              <span class="speak-fix__text">
+                <span class="speak-fix__word" :class="`speak-fix__word--${word.color}`" lang="en">{{ word.text.replace(/[.,!?;:"]/g, "") }}</span>
+                <span class="speak-fix__note">{{ wordNote(word) }}</span>
+              </span>
+              <span class="speak-score" :class="`speak-score--${word.color}`">{{ word.score }}</span>
+            </li>
+          </ul>
+        </div>
+        <p v-else class="speak-result__all-good">{{ $t("Every word was clear. Well done!") }}</p>
+
+        <p v-if="result.extra_words?.length" class="speak-result__extra">
+          {{ $t("You also said: {words}", { words: result.extra_words.join(", ") }) }}
+        </p>
+        <p v-if="result.is_sample" class="speak__sample">{{ $t("Test mode: the scores are samples, not a real check yet.") }}</p>
+      </div>
+
+      <div class="speak__actions">
+        <button v-if="myVoiceUrl" type="button" class="site-link speak__link" @click="playMyVoice">
+          <VIcon icon="tabler-player-play" size="18" />{{ $t("Hear my voice") }}
+        </button>
+        <button v-if="hasNext" type="button" class="site-link speak__link" @click="open(currentIndex + 1)">
+          {{ $t("Next sentence") }}<VIcon icon="tabler-chevron-right" size="18" />
+        </button>
+        <button v-else type="button" class="site-link speak__link" @click="backToList">{{ $t("All sentences") }}</button>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style lang="scss" scoped>
+.speak {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.speak__title {
+  font-size: clamp(28px, 4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.speak__sub {
+  margin-block-start: 4px !important;
+  color: var(--brand-grey);
+}
+
+.speak__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-blue) !important;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.speak__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.speak__count {
+  color: var(--brand-grey);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.speak__note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-blue-soft);
+  color: var(--brand-ink);
+  font-size: 15px;
+
+  .v-icon {
+    flex: none;
+    margin-block-start: 2px;
+    color: var(--brand-blue);
+  }
+}
+
+.speak__levels {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.speak__level {
+  min-width: 56px;
+  min-height: 40px;
+  padding-inline: 16px;
+  border: 1.5px solid var(--brand-line);
+  border-radius: 999px;
+  background: var(--brand-bg);
+  color: var(--brand-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--brand-blue);
+    background: var(--brand-blue);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 2px;
+  }
+}
+
+.speak__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.speak-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--brand-line);
+  border-radius: 16px;
+  background: var(--brand-bg);
+  color: var(--brand-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: #bfd0fa;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 2px;
+  }
+}
+
+.speak-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.speak-row__en {
+  font-weight: 600;
+}
+
+.speak-row__km,
+.speak-card__km {
+  color: var(--brand-grey);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.speak-row__mic {
+  flex: none;
+  color: var(--brand-grey);
+}
+
+// A score in a small round box: green / yellow (almost) / red
+.speak-score {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 40px;
+  height: 32px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  &--green {
+    background: var(--brand-green-soft);
+    color: var(--brand-green-text);
+  }
+
+  &--yellow {
+    background: var(--brand-orange-soft);
+    color: var(--brand-orange-text);
+  }
+
+  &--red {
+    background: var(--brand-red-soft);
+    color: var(--brand-red-text);
+  }
+}
+
+.speak-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 20px;
+  border-radius: 20px;
+  background: var(--brand-bg-alt);
+}
+
+.speak-card__sentence {
+  font-size: clamp(24px, 6vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+}
+
+// A scored word: tap it to hear it
+.speak-word {
+  padding: 0 4px;
+  border: 0;
+  border-block-end: 3px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &--green {
+    background: var(--brand-green-soft);
+    border-block-end-color: var(--brand-green);
+    color: var(--brand-green-text);
+  }
+
+  &--yellow {
+    background: var(--brand-orange-soft);
+    border-block-end-color: var(--brand-amber);
+    color: var(--brand-orange-text);
+  }
+
+  &--red {
+    background: var(--brand-red-soft);
+    border-block-end-color: var(--brand-red);
+    color: var(--brand-red-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 2px;
+  }
+}
+
+.speak-card__listen {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.speak-rec {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.speak-rec__button {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand-blue);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+
+  &:hover:not(:disabled) {
+    background: var(--brand-blue-dark);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--brand-blue);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    background: var(--brand-line);
+    color: var(--brand-grey);
+    cursor: default;
+  }
+
+  // Recording: red, with a soft ring that grows and fades
+  &--on {
+    background: var(--brand-red);
+    animation: speak-pulse 1.4s ease-out infinite;
+
+    &:hover:not(:disabled) {
+      background: var(--brand-red-text);
+    }
+  }
+}
+
+@keyframes speak-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+  }
+
+  to {
+    box-shadow: 0 0 0 18px rgba(220, 38, 38, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speak-rec__button--on {
+    animation: none;
+  }
+}
+
+.speak-rec__label {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.speak-rec__time {
+  margin-inline-start: 6px;
+  color: var(--brand-grey);
+  font-variant-numeric: tabular-nums;
+}
+
+.speak__problem {
+  max-width: 440px;
+  color: var(--brand-red-text);
+  font-size: 15px;
+
+  &--calm {
+    color: var(--brand-grey);
+  }
+}
+
+.speak-result {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1.5px solid var(--brand-line);
+  border-radius: 20px;
+}
+
+.speak-result__top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.speak-result__score {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 4px solid currentColor;
+  border-radius: 50%;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  &--green {
+    color: var(--brand-green-text);
+  }
+
+  &--yellow {
+    color: var(--brand-orange-text);
+  }
+
+  &--red {
+    color: var(--brand-red-text);
+  }
+}
+
+.speak-result__title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.speak-result__best {
+  margin-block-start: 2px !important;
+  color: var(--brand-grey);
+  font-size: 14px;
+}
+
+.speak-result__parts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+
+  div {
+    padding: 10px 8px;
+    border-radius: 12px;
+    background: var(--brand-bg-alt);
+    text-align: center;
+  }
+
+  dt {
+    color: var(--brand-grey);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.speak-result__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--brand-grey);
+  font-size: 14px;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.speak-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+
+  &--green {
+    background: var(--brand-green);
+  }
+
+  &--yellow {
+    background: var(--brand-amber);
+  }
+
+  &--red {
+    background: var(--brand-red);
+  }
+}
+
+.speak-result__heading {
+  margin-block-end: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.speak-result__words ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.speak-fix {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.speak-fix__listen {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+  cursor: pointer;
+}
+
+.speak-fix__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.speak-fix__word {
+  font-weight: 700;
+
+  &--yellow {
+    color: var(--brand-orange-text);
+  }
+
+  &--red {
+    color: var(--brand-red-text);
+  }
+}
+
+.speak-fix__note {
+  color: var(--brand-grey);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.speak-result__all-good {
+  color: var(--brand-green-text);
+  font-weight: 600;
+}
+
+.speak-result__extra,
+.speak__sample {
+  color: var(--brand-grey);
+  font-size: 14px;
+}
+
+.speak__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.speak__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.speak__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-block: 40px;
+  text-align: center;
+}
+</style>

@@ -23,12 +23,12 @@ export const STUDENT_TABS = [
     paths: ["/student/lessons", "/student/quiz"],
   },
   {
-    // T91: every practice one tap away (review words, mistakes, my words, Typing Fight)
+    // T91: every practice one tap away (review words, mistakes, my words, Typing Fight, speaking — T97)
     key: "practice",
     title: "Practice",
     icon: "tabler-barbell",
     to: practiceRoute,
-    paths: ["/student/practice", "/student/word-review", "/student/mistakes", "/student/my-words", "/student/games"],
+    paths: ["/student/practice", "/student/word-review", "/student/mistakes", "/student/my-words", "/student/games", "/student/speaking"],
   },
   {
     key: "progress",

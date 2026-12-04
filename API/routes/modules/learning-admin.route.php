@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Learning\Admin\PreviewController;
 use App\Http\Controllers\Api\Learning\Admin\QuestionController;
 use App\Http\Controllers\Api\Learning\Admin\QuizController;
 use App\Http\Controllers\Api\Learning\Admin\ReportController;
+use App\Http\Controllers\Api\Learning\Admin\SpeakingSentenceController;
 use App\Http\Controllers\Api\Learning\Admin\UploadController;
 use App\Http\Controllers\Api\Learning\Admin\WritingReviewController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,9 @@ $crud('levels', LevelController::class, 'level');
 $crud('courses', CourseController::class, 'course');
 // Typing Fight topics and their words (T84)
 $crud('game-topics', GameTopicController::class, 'game_topic');
+// Speaking practice sentences (T97)
+Route::patch('speaking-sentences/{speaking_sentence}/move', [SpeakingSentenceController::class, 'move']);
+Route::apiResource('speaking-sentences', SpeakingSentenceController::class)->except('show');
 
 Route::patch('lessons/{lesson}/move', [LessonController::class, 'move']);
 Route::patch('lessons/{lesson}/status', [LessonController::class, 'status']);
