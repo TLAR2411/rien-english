@@ -1,4 +1,6 @@
 <script setup>
+import { APP_NAME } from "@/utils/brand";
+
 /**
  * The site logo: "ollo" in bold shapes (PLAN.md Appendix C — Brand).
  * Both o's are speech bubbles with the tail at the bottom left — two messages
@@ -21,9 +23,6 @@ const props = defineProps({
 
 const isIcon = computed(() => props.variant === "icon");
 
-// The name comes from .env, so a new name never needs a change here
-const label = import.meta.env.VITE_APP_NAME || "Ollo";
-
 // One bubble "o" (centre 22, 34): outer bubble with its tail at the bottom left,
 // then the bubble-shaped hole. Drawn with fill-rule evenodd + a 3px stroke in
 // the same color, which rounds every corner.
@@ -45,7 +44,7 @@ const lastBubbleShift = computed(() => (isIcon.value ? "translate(37 0)" : "tran
     :viewBox="isIcon ? '0 0 64 64' : '0 0 114 56'"
     :height="height"
     role="img"
-    :aria-label="label"
+    :aria-label="APP_NAME"
   >
     <rect v-if="isIcon" width="64" height="64" rx="14" fill="currentColor" />
 

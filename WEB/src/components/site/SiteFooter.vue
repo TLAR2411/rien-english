@@ -1,5 +1,6 @@
 <script setup>
 import BrandLogo from "@/components/site/BrandLogo.vue";
+import { APP_NAME } from "@/utils/brand";
 import { useAuthStore } from "@/stores/authStore";
 import { ABOUT_PERSON } from "@/constants/aboutPage";
 import { aboutRoute, lessonsRoute, loginRoute, privacyRoute, signUpRoute, typingFightGuestRoute } from "@/utils/siteRoutes";
@@ -15,7 +16,7 @@ const year = new Date().getFullYear();
     <div class="site-container site-footer__inner">
       <div>
         <BrandLogo :height="24" />
-        <p class="site-footer__tagline">{{ $t("Learn English, step by step.") }}</p>
+        <p class="site-footer__tagline">{{ $t("From hello to fluent.") }}</p>
       </div>
 
       <nav class="site-footer__links" :aria-label="$t('Footer')">
@@ -31,7 +32,7 @@ const year = new Date().getFullYear();
     </div>
     <div class="site-container">
       <p class="site-footer__copy">
-        © {{ year }} Rien English ·
+        © {{ year }} {{ APP_NAME }} ·
         <RouterLink :to="aboutRoute()">{{ $t("Made by {name}", { name: ABOUT_PERSON.name }) }}</RouterLink>
       </p>
     </div>

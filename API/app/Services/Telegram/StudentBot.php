@@ -20,23 +20,23 @@ class StudentBot
 {
     private const CODE_KEY = 'telegram-link:';
 
-    /** Bot messages, in the student's site language (unknown chat: both). */
+    /** Bot messages, in the student's site language (unknown chat: both). :app = the site name (APP_NAME). */
     private const TEXT = [
         'connected' => [
-            'en' => "✅ Connected! Hi :name.\nRien English will send you a short reminder here on days you have not learned yet.\nSend /stop to disconnect.",
-            'km' => "✅ បានភ្ជាប់រួចរាល់! សួស្តី :name។\nRien English នឹងផ្ញើការរំលឹកខ្លីៗមកទីនេះ នៅថ្ងៃដែលអ្នកមិនទាន់បានរៀន។\nផ្ញើ /stop ដើម្បីផ្តាច់។",
+            'en' => "✅ Connected! Hi :name.\n:app will send you a short reminder here on days you have not learned yet.\nSend /stop to disconnect.",
+            'km' => "✅ បានភ្ជាប់រួចរាល់! សួស្តី :name។\n:app នឹងផ្ញើការរំលឹកខ្លីៗមកទីនេះ នៅថ្ងៃដែលអ្នកមិនទាន់បានរៀន។\nផ្ញើ /stop ដើម្បីផ្តាច់។",
         ],
         'bad_code' => [
-            'en' => 'This link is old or already used. Open Rien English → Me → Connect Telegram to get a new one.',
-            'km' => 'តំណនេះចាស់ ឬបានប្រើរួចហើយ។ បើក Rien English → ខ្ញុំ → ភ្ជាប់ Telegram ដើម្បីយកតំណថ្មី។',
+            'en' => 'This link is old or already used. Open :app → Me → Connect Telegram to get a new one.',
+            'km' => 'តំណនេះចាស់ ឬបានប្រើរួចហើយ។ បើក :app → ខ្ញុំ → ភ្ជាប់ Telegram ដើម្បីយកតំណថ្មី។',
         ],
         'help' => [
-            'en' => 'Hi! To get reminders here, open Rien English → Me → Connect Telegram.',
-            'km' => 'សួស្តី! ដើម្បីទទួលការរំលឹកនៅទីនេះ សូមបើក Rien English → ខ្ញុំ → ភ្ជាប់ Telegram។',
+            'en' => 'Hi! To get reminders here, open :app → Me → Connect Telegram.',
+            'km' => 'សួស្តី! ដើម្បីទទួលការរំលឹកនៅទីនេះ សូមបើក :app → ខ្ញុំ → ភ្ជាប់ Telegram។',
         ],
         'stopped' => [
-            'en' => 'Disconnected. You will not get messages from Rien English any more. You can connect again in Me.',
-            'km' => 'បានផ្តាច់ហើយ។ អ្នកនឹងមិនទទួលសារពី Rien English ទៀតទេ។ អ្នកអាចភ្ជាប់ម្តងទៀតនៅក្នុង ខ្ញុំ។',
+            'en' => 'Disconnected. You will not get messages from :app any more. You can connect again in Me.',
+            'km' => 'បានផ្តាច់ហើយ។ អ្នកនឹងមិនទទួលសារពី :app ទៀតទេ។ អ្នកអាចភ្ជាប់ម្តងទៀតនៅក្នុង ខ្ញុំ។',
         ],
     ];
 
@@ -152,13 +152,13 @@ class StudentBot
         return User::where('telegram_chat_id', $chatId)->first();
     }
 
-    /** A bot message in the student's language: km / en, or both when unknown. */
+    /** A bot message in the student's language: km / en, or both when unknown. :app = the site name. */
     private function reply(string $chatId, string $key, ?string $locale, array $replace = []): void
     {
         $texts = self::TEXT[$key];
         $text = isset($texts[$locale]) ? $texts[$locale] : $texts['km']."\n\n".$texts['en'];
 
-        foreach ($replace as $name => $value) {
+        foreach ($replace + ['app' => e(config('app.name'))] as $name => $value) {
             $text = str_replace(":{$name}", $value, $text);
         }
 

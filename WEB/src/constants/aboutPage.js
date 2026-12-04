@@ -1,9 +1,11 @@
 /*
- * "About" page text (pages/about.vue), in English and Khmer — who made Rien English.
+ * "About" page text (pages/about.vue), in English and Khmer — who made the site.
+ * The site name comes from WEB/.env (utils/brand.js).
  * Taken from the owner's CV. Change the text here; the page follows the screen language.
  * Phone number, home address and CV references are left out on purpose (public page).
  */
 import photo from "@/assets/images/about/teang-tela.jpg";
+import { APP_NAME } from "@/utils/brand";
 
 export const ABOUT_PERSON = {
   name: "Teang Tela",
@@ -15,10 +17,10 @@ export const ABOUT_PERSON = {
 
 export const ABOUT_PAGE = {
   en: {
-    title: "Who made Rien English",
+    title: `Who made ${APP_NAME}`,
     role: "Web Developer · Battambang, Cambodia",
     intro:
-      "Hi, I'm Teang Tela. I designed and built Rien English — the lessons, the quizzes and the whole website — to help Cambodian students learn English, step by step.",
+      `Hi, I'm Teang Tela. I designed and built ${APP_NAME} — the lessons, the quizzes and the whole website — to help Cambodian students learn English, from hello to fluent.`,
     sections: {
       why: "Why I built it",
       me: "About me",
@@ -27,7 +29,7 @@ export const ABOUT_PAGE = {
       skills: "Skills",
       contact: "Contact",
     },
-    why: "Many students in Cambodia want to learn English, but it is hard to find simple lessons in Khmer and English together. Rien English explains every lesson in both languages, checks your answers at once, and shows how you are doing.",
+    why: `Many students in Cambodia want to learn English, but it is hard to find simple lessons in Khmer and English together. ${APP_NAME} explains every lesson in both languages, checks your answers at once, and shows how you are doing.`,
     me: "I build and look after web applications with PHP, Laravel, MySQL and Vue.js. I enjoy solving problems, learning new technologies, and making systems that make daily work easier.",
     work: [
       {
@@ -57,10 +59,10 @@ export const ABOUT_PAGE = {
     portfolio: "Portfolio",
   },
   km: {
-    title: "អ្នកបង្កើត Rien English",
+    title: `អ្នកបង្កើត ${APP_NAME}`,
     role: "អ្នកអភិវឌ្ឍន៍គេហទំព័រ · បាត់ដំបង កម្ពុជា",
     intro:
-      "សួស្តី ខ្ញុំឈ្មោះ Teang Tela។ ខ្ញុំបានរចនា និងបង្កើត Rien English — មេរៀន លំហាត់ និងគេហទំព័រទាំងមូល — ដើម្បីជួយសិស្សកម្ពុជារៀនភាសាអង់គ្លេស មួយជំហានម្តងៗ។",
+      `សួស្តី ខ្ញុំឈ្មោះ Teang Tela។ ខ្ញុំបានរចនា និងបង្កើត ${APP_NAME} — មេរៀន លំហាត់ និងគេហទំព័រទាំងមូល — ដើម្បីជួយសិស្សកម្ពុជារៀនភាសាអង់គ្លេស ពី «Hello» រហូតដល់និយាយស្ទាត់។`,
     sections: {
       why: "ហេតុអ្វីខ្ញុំបង្កើតវា",
       me: "អំពីខ្ញុំ",
@@ -69,7 +71,7 @@ export const ABOUT_PAGE = {
       skills: "ជំនាញ",
       contact: "ទំនាក់ទំនង",
     },
-    why: "សិស្សជាច្រើននៅកម្ពុជាចង់រៀនភាសាអង់គ្លេស ប៉ុន្តែពិបាករកមេរៀនងាយៗ ដែលពន្យល់ជាភាសាខ្មែរ និងអង់គ្លេសរួមគ្នា។ Rien English ពន្យល់មេរៀននីមួយៗជាពីរភាសា ពិនិត្យចម្លើយរបស់អ្នកភ្លាមៗ និងបង្ហាញការរីកចម្រើនរបស់អ្នក។",
+    why: `សិស្សជាច្រើននៅកម្ពុជាចង់រៀនភាសាអង់គ្លេស ប៉ុន្តែពិបាករកមេរៀនងាយៗ ដែលពន្យល់ជាភាសាខ្មែរ និងអង់គ្លេសរួមគ្នា។ ${APP_NAME} ពន្យល់មេរៀននីមួយៗជាពីរភាសា ពិនិត្យចម្លើយរបស់អ្នកភ្លាមៗ និងបង្ហាញការរីកចម្រើនរបស់អ្នក។`,
     me: "ខ្ញុំបង្កើត និងថែទាំកម្មវិធីគេហទំព័រ ដោយប្រើ PHP, Laravel, MySQL និង Vue.js។ ខ្ញុំចូលចិត្តដោះស្រាយបញ្ហា រៀនបច្ចេកវិទ្យាថ្មីៗ និងបង្កើតប្រព័ន្ធដែលធ្វើឱ្យការងារប្រចាំថ្ងៃកាន់តែងាយស្រួល។",
     work: [
       {

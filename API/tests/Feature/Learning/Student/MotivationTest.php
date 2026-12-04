@@ -96,6 +96,7 @@ class MotivationTest extends TestCase
 
     public function test_finishing_every_published_lesson_of_a_level_gives_one_certificate(): void
     {
+        config(['app.name' => 'Ollo']);
         $this->complete($this->lessons[0])->assertJsonCount(0, 'data.new_certificates');
         $this->complete($this->lessons[1]);
         $this->getJson('/api/web/student/achievements')
@@ -107,7 +108,7 @@ class MotivationTest extends TestCase
         $code = $this->complete($this->lessons[2])
             ->assertJsonPath('data.new_certificates.0.level.code', 'A1')
             ->json('data.new_certificates.0.code');
-        $this->assertStringStartsWith('RIEN-A1-', $code);
+        $this->assertStringStartsWith('OLLO-A1-', $code);
 
         $this->complete($this->lessons[2])->assertJsonCount(0, 'data.new_certificates');
         $this->assertSame(1, $this->student->certificates()->count());
@@ -120,6 +121,17 @@ class MotivationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.student.name_en', 'Sokha Chan')
             ->assertJsonPath('data.level.name', 'Beginner');
+    }
+
+    public function test_the_certificate_code_starts_with_the_site_name(): void
+    {
+        // Only the letters of APP_NAME, at most 8: a new name needs no code change
+        config(['app.name' => 'Learning English 2']);
+        foreach ($this->lessons as $lesson) {
+            $this->complete($lesson);
+        }
+
+        $this->assertStringStartsWith('LEARNING-A1-', $this->student->certificates()->value('code'));
     }
 
     public function test_a_student_sees_only_their_own_certificates(): void

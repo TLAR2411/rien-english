@@ -26,8 +26,8 @@ class TelegramReminderTest extends TestCase
         $this->travelTo('2026-11-21 18:00:00'); // Cambodia time (app timezone)
         config([
             'services.telegram_student.token' => '123:TEST-TOKEN',
-            'services.telegram_student.username' => 'RienEnglishBot',
-            'app.frontend_url' => 'https://rien.example',
+            'services.telegram_student.username' => 'OlloBot',
+            'app.frontend_url' => 'https://ollo.example',
         ]);
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => true])]);
 
@@ -84,7 +84,7 @@ class TelegramReminderTest extends TestCase
         $this->assertCount(1, $messages);
         $this->assertStringContainsString('Hi Dara', $messages[0]);
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/sendMessage')
-            && $request['reply_markup']['inline_keyboard'][0][0]['url'] === 'https://rien.example/student/dashboard');
+            && $request['reply_markup']['inline_keyboard'][0][0]['url'] === 'https://ollo.example/student/dashboard');
         $this->assertSame('2026-11-21', $this->student->refresh()->last_reminded_on->toDateString());
 
         // The next day: again one message
@@ -149,6 +149,18 @@ class TelegramReminderTest extends TestCase
         $message = $this->sentTo('555001')[0];
         $this->assertStringContainsString('Your streak: 1 days', $message);
         $this->assertStringContainsString('1 words to review today', $message);
+    }
+
+    public function test_the_turn_off_line_says_the_site_name_from_app_name(): void
+    {
+        config(['app.name' => 'Ollo & Friends']);
+        $this->connectedStudent('555002', 'Sokha', 'km');
+        $this->travelTo('2026-11-21 19:30:00');
+
+        $this->runReminders();
+
+        $this->assertStringContainsString('<i>Turn reminders off: Ollo &amp; Friends → Me.</i>', $this->sentTo('555001')[0]);
+        $this->assertStringContainsString('Ollo &amp; Friends → ខ្ញុំ', $this->sentTo('555002')[0]);
     }
 
     public function test_khmer_students_get_khmer(): void

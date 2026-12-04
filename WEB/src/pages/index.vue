@@ -11,7 +11,7 @@ import { lessonRoute, lessonsRoute, signUpRoute } from "@/utils/siteRoutes";
  */
 definePage({
   meta: {
-    title: "Learn English, step by step.",
+    title: "From hello to fluent.",
     layout: "public",
     public: true,
     seo: true, // Google may list this page (src/utils/seo.js)
@@ -78,16 +78,17 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
             {{ $t("Lessons explained in Khmer") }}
           </p>
 
+          <!-- The tagline (PLAN.md Appendix C — Brand): English big, Khmer under it -->
           <h1 class="landing-hero__title">
-            Learn English,<br>
+            From hello<br>
             <span class="landing-hero__mark">
-              step by step.
+              to fluent.
               <svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M3 10 C 70 4, 170 2, 297 7" />
               </svg>
             </span>
           </h1>
-          <p class="landing-hero__km site-km">រៀនអង់គ្លេស មួយជំហានម្តងៗ</p>
+          <p class="landing-hero__km site-km">{{ $t("From hello to fluent.", {}, { locale: "km" }) }}</p>
 
           <p class="site-lead landing-hero__lead">
             {{ $t("Short lessons in grammar, reading, listening, writing and vocabulary — with every rule explained in Khmer. Read any lesson, no account needed.") }}
@@ -429,7 +430,7 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   letter-spacing: -0.04em;
 }
 
-// "step by step." with a hand-drawn orange line under it
+// "to fluent." with a hand-drawn orange line under it
 .landing-hero__mark {
   position: relative;
   display: inline-block;

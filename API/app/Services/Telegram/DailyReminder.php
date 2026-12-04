@@ -23,7 +23,7 @@ class DailyReminder
 {
     public const DEFAULT_TIME = '19:00';
 
-    /** Bot texts per language (unknown language: Khmer). :name, :days, :count are filled in. */
+    /** Bot texts per language (unknown language: Khmer). :name, :days, :count and :app (the site name) are filled in. */
     private const TEXT = [
         'en' => [
             'hello' => 'Hi :name 👋',
@@ -32,7 +32,7 @@ class DailyReminder
             'words' => '⭐ :count words to review today',
             'mistakes' => '🔁 :count mistakes to practice',
             'button' => 'Continue learning',
-            'off' => 'Turn reminders off: Rien English → Me.',
+            'off' => 'Turn reminders off: :app → Me.',
         ],
         'km' => [
             'hello' => 'សួស្តី :name 👋',
@@ -41,7 +41,7 @@ class DailyReminder
             'words' => '⭐ ពាក្យ :count ត្រូវរំលឹកថ្ងៃនេះ',
             'mistakes' => '🔁 កំហុស :count ត្រូវហាត់',
             'button' => 'បន្តការរៀន',
-            'off' => 'បិទការរំលឹក៖ Rien English → ខ្ញុំ។',
+            'off' => 'បិទការរំលឹក៖ :app → ខ្ញុំ។',
         ],
     ];
 
@@ -117,7 +117,8 @@ class DailyReminder
         $url = rtrim((string) config('app.frontend_url'), '/').'/student/dashboard';
         // Telegram buttons need https: on a computer without it, the link goes in the text
         $button = str_starts_with($url, 'https://') ? ['text' => $text['button'], 'url' => $url] : null;
-        $message = implode("\n", array_filter($lines))."\n\n".($button ? '' : "{$url}\n").'<i>'.$text['off'].'</i>';
+        $off = str_replace(':app', e(config('app.name')), $text['off']);
+        $message = implode("\n", array_filter($lines))."\n\n".($button ? '' : "{$url}\n")."<i>{$off}</i>";
 
         return $this->api->sendMessage($student->telegram_chat_id, $message, $button);
     }

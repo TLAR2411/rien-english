@@ -3,7 +3,7 @@ import { ABOUT_PAGE, ABOUT_PERSON } from "@/constants/aboutPage";
 import { homeRoute } from "@/utils/siteRoutes";
 
 /**
- * "About" page, public: who made Rien English. Linked from the footer.
+ * "About" page, public: who made the site. Linked from the footer.
  * The text is in constants/aboutPage.js (English + Khmer, follows the screen language).
  */
 definePage({

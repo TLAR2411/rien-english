@@ -2,6 +2,7 @@
 import I18n from "@core/components/I18n.vue";
 import { themeConfig } from "@themeConfig";
 import BrandLogo from "@/components/site/BrandLogo.vue";
+import { APP_NAME } from "@/utils/brand";
 import { useAuthStore } from "@/stores/authStore";
 import { homePathFor } from "@/utils/homePath";
 import {
@@ -45,7 +46,7 @@ watch(
       <RouterLink
         :to="homeRoute()"
         class="site-header__logo"
-        aria-label="Rien English — home"
+        :aria-label="`${APP_NAME} — home`"
       >
         <BrandLogo :height="28" />
       </RouterLink>

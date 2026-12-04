@@ -1,16 +1,17 @@
 /*
  * Privacy policy text (T42), in English and Khmer — shown by pages/privacy.vue.
  * Change the text here and the date below. Have it checked before launch.
- * {email} is replaced by VITE_CONTACT_EMAIL (WEB/.env).
+ * {email} is replaced by VITE_CONTACT_EMAIL (WEB/.env); the site name comes from utils/brand.js.
  */
+import { APP_NAME } from "@/utils/brand";
 
-export const PRIVACY_UPDATED = "2026-11-13";
+export const PRIVACY_UPDATED = "2026-12-04";
 
 export const PRIVACY_POLICY = {
   en: {
     title: "Privacy policy",
     intro:
-      "Rien English is a website to learn English. This page tells you what information we keep about you, why we keep it, and what you can ask us to do with it.",
+      `${APP_NAME} is a website to learn English. This page tells you what information we keep about you, why we keep it, and what you can ask us to do with it.`,
     sections: [
       {
         title: "What we keep",
@@ -79,7 +80,7 @@ export const PRIVACY_POLICY = {
   km: {
     title: "គោលការណ៍ឯកជនភាព",
     intro:
-      "Rien English គឺជាគេហទំព័រសម្រាប់រៀនភាសាអង់គ្លេស។ ទំព័រនេះប្រាប់អ្នកថា តើយើងរក្សាទុកព័ត៌មានអ្វីខ្លះអំពីអ្នក ហេតុអ្វីយើងរក្សាទុក និងអ្វីដែលអ្នកអាចស្នើឱ្យយើងធ្វើជាមួយវា។",
+      `${APP_NAME} គឺជាគេហទំព័រសម្រាប់រៀនភាសាអង់គ្លេស។ ទំព័រនេះប្រាប់អ្នកថា តើយើងរក្សាទុកព័ត៌មានអ្វីខ្លះអំពីអ្នក ហេតុអ្វីយើងរក្សាទុក និងអ្វីដែលអ្នកអាចស្នើឱ្យយើងធ្វើជាមួយវា។`,
     sections: [
       {
         title: "អ្វីដែលយើងរក្សាទុក",

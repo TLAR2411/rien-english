@@ -2,6 +2,7 @@
 import BrandLogo from "@/components/site/BrandLogo.vue";
 import { getCertificate } from "@/services/site";
 import { formatLearningDate } from "@/utils/learningDate";
+import { pageTitle } from "@/utils/seo";
 import { myProgressRoute } from "@/utils/studentRoutes";
 
 /**
@@ -26,7 +27,7 @@ const notFound = ref(false);
 onMounted(async () => {
   try {
     certificate.value = await getCertificate(route.params.code);
-    document.title = `${certificate.value.level.code} Certificate — Rien English`;
+    document.title = pageTitle(`${certificate.value.level.code} Certificate`);
   } catch {
     notFound.value = true;
   }

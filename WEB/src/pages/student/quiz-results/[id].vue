@@ -2,6 +2,7 @@
 import QuizResultQuestion from "@/components/learning/student/QuizResultQuestion.vue";
 import { getQuizResult } from "@/services/site";
 import { formatLearningDate } from "@/utils/learningDate";
+import { pageTitle } from "@/utils/seo";
 import {
   myQuizzesRoute,
   studentLessonRoute,
@@ -32,7 +33,7 @@ const load = async () => {
   notFound.value = false;
   try {
     result.value = await getQuizResult(route.params.id);
-    document.title = `${result.value.title} — Rien English`;
+    document.title = pageTitle(result.value.title);
   } catch {
     notFound.value = true;
   }

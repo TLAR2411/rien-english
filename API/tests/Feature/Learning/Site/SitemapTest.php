@@ -14,7 +14,7 @@ class SitemapTest extends TestCase
 
     public function test_sitemap_lists_only_published_lessons_with_website_links(): void
     {
-        config(['app.frontend_url' => 'https://rien.example/']);
+        config(['app.frontend_url' => 'https://ollo.example/']);
         Lesson::factory()->create(['slug' => 'to-be-am-is-are']);
         Lesson::factory()->draft()->create(['slug' => 'draft-lesson']);
         Lesson::factory()->for(Course::factory()->draft())->create(['slug' => 'in-a-draft-course']);
@@ -24,12 +24,12 @@ class SitemapTest extends TestCase
         $links = array_map(fn ($url) => (string) $url->loc, iterator_to_array($xml->url, false));
 
         $this->assertSame([
-            'https://rien.example/',
-            'https://rien.example/lessons',
-            'https://rien.example/lessons/to-be-am-is-are',
-            'https://rien.example/games/typing-fight',
-            'https://rien.example/about',
-            'https://rien.example/privacy',
+            'https://ollo.example/',
+            'https://ollo.example/lessons',
+            'https://ollo.example/lessons/to-be-am-is-are',
+            'https://ollo.example/games/typing-fight',
+            'https://ollo.example/about',
+            'https://ollo.example/privacy',
         ], $links);
         $this->assertNotEmpty((string) $xml->url[2]->lastmod);
     }

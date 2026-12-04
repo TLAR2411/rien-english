@@ -53,9 +53,9 @@ export default defineConfig(mode => {
         includeAssets: [`/logo/${env.VITE_BASE_COMPANY}/favicon.ico`, 'robots.txt'],
         selfDestroying: true,
         manifest: {
-          name: env.VITE_APP_TITLE_NAME || 'Learning English',
-          short_name: env.VITE_APP_SHORT_NAME || 'Learning English',
-          description: env.VITE_APP_TITLE_NAME || 'Learning English',
+          name: env.VITE_APP_TITLE_NAME || 'Ollo',
+          short_name: env.VITE_APP_SHORT_NAME || 'Ollo',
+          description: env.VITE_APP_DESCRIPTION || '',
           start_url: '/',                  // important for scope
           scope: '/',                      // make SW control whole app
           display: 'standalone',

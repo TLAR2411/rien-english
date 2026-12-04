@@ -25,7 +25,7 @@ export const myQuizzesRoute = () => ({ name: "student-my-quizzes" });
 
 export const myProgressRoute = () => ({ name: "student-my-progress" });
 
-/** One certificate to show / print: /student/certificates/RIEN-A1-7KQ2MX */
+/** One certificate to show / print: /student/certificates/OLLO-A1-7KQ2MX */
 export const certificateRoute = (code) => ({ name: "student-certificates-code", params: { code } });
 
 /** The Practice tab (T91): review words, mistakes, my words, Typing Fight. */

@@ -6,11 +6,12 @@
  * Google may list a page only when VITE_ALLOW_INDEXING=true (the real website)
  * and the page is public. Admin, student, login pages are always "noindex".
  */
-const SITE_NAME = import.meta.env.VITE_APP_TITLE || "Rien English";
+import { APP_DESCRIPTION, APP_NAME } from "@/utils/brand";
+
 const SITE_URL = (import.meta.env.VITE_BASE_URL || window.location.origin).replace(/\/+$/, "");
 const ALLOW_INDEXING = import.meta.env.VITE_ALLOW_INDEXING === "true";
 
-export const DEFAULT_DESCRIPTION = "Learn English, step by step. Free lessons for Cambodian students.";
+export const DEFAULT_DESCRIPTION = APP_DESCRIPTION;
 
 /** Finds the <meta>/<link> tag in <head>, or makes it. */
 const headTag = (selector, create) => {
@@ -31,8 +32,8 @@ const setMeta = (attribute, name, content) => {
   tag.setAttribute("content", content);
 };
 
-/** "To be: am, is, are" → "To be: am, is, are — Rien English" (no title → the site name). */
-export const pageTitle = (title) => (title ? `${title} — ${SITE_NAME}` : SITE_NAME);
+/** "To be: am, is, are" → "To be: am, is, are — Ollo" (no title → the site name). */
+export const pageTitle = (title) => (title ? `${title} — ${APP_NAME}` : APP_NAME);
 
 /**
  * Sets the tab title, description, link (canonical) and preview tags.

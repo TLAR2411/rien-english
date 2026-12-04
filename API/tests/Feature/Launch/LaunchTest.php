@@ -74,8 +74,8 @@ class LaunchTest extends TestCase
 
         config([
             'app.debug' => false,
-            'app.url' => 'https://api.rien.example', 'app.frontend_url' => 'https://rien.example',
-            'cors.allowed_origins' => ['https://rien.example'],
+            'app.url' => 'https://api.ollo.example', 'app.frontend_url' => 'https://ollo.example',
+            'cors.allowed_origins' => ['https://ollo.example'],
             'mail.default' => 'smtp', 'learning.writing.ai.driver' => 'off',
         ]);
         $this->app['env'] = 'production';

@@ -56,13 +56,21 @@ class CertificateIssuer
             ->values();
     }
 
-    /** e.g. RIEN-A1-7KQ2MX (unique) */
+    /** e.g. OLLO-A1-7KQ2MX (unique). Codes made before keep their old start (RIEN-…). */
     private function newCode(Level $level): string
     {
         do {
-            $code = 'RIEN-'.Str::upper($level->code).'-'.Str::upper(Str::random(6));
+            $code = $this->codeStart().'-'.Str::upper($level->code).'-'.Str::upper(Str::random(6));
         } while (Certificate::where('code', $code)->exists());
 
         return $code;
+    }
+
+    /** The first part of a code, from the site name: "Ollo" → OLLO (letters only, at most 8). */
+    private function codeStart(): string
+    {
+        $letters = preg_replace('/[^A-Z]/', '', Str::upper(Str::ascii((string) config('app.name'))));
+
+        return substr($letters, 0, 8) ?: 'CERT';
     }
 }

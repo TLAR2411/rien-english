@@ -2,6 +2,7 @@
 import I18n from "@core/components/I18n.vue";
 import { themeConfig } from "@themeConfig";
 import BrandLogo from "@/components/site/BrandLogo.vue";
+import { APP_NAME } from "@/utils/brand";
 import { useStudentTabs } from "@/navigation/student/tabs";
 import { studentDashboardRoute } from "@/utils/studentRoutes";
 
@@ -23,7 +24,7 @@ const tabs = useStudentTabs();
       <RouterLink
         :to="studentDashboardRoute()"
         class="student-header__logo"
-        aria-label="Rien English — home"
+        :aria-label="`${APP_NAME} — home`"
       >
         <!-- data-nav-logo: where the logo lands after login (utils/flyLogoToNav.js) -->
         <BrandLogo :height="26" data-nav-logo />

@@ -1,5 +1,6 @@
 <script setup>
 import FightFighter from "@/components/games/typing-fight/FightFighter.vue";
+import { APP_NAME } from "@/utils/brand";
 import { typingFightRoute } from "@/utils/studentRoutes";
 
 /**
@@ -34,7 +35,7 @@ const shareLabel = ref("");
 const link = computed(() => `${window.location.origin}${router.resolve({ ...typingFightRoute(), query: { room: room.value.code } }).fullPath}`);
 
 const share = async () => {
-  const text = t("Fight me in Typing Fight on Rien English! Room code: {code}", { code: room.value.code });
+  const text = t("Fight me in Typing Fight on {name}! Room code: {code}", { name: APP_NAME, code: room.value.code });
   try {
     if (navigator.share) {
       await navigator.share({ title: t("Typing Fight"), text, url: link.value });

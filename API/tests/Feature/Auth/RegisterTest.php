@@ -167,7 +167,7 @@ class RegisterTest extends TestCase
         Cache::put('system_setting_value', collect([
             'default_login_alert_telegram' => '-100123',
             'telegram_bot_token' => 'test-bot-token',
-            'company_name' => 'Rien',
+            'company_name' => 'Ollo',
         ]));
     }
 }

@@ -19,7 +19,7 @@ export const setupGuards = (router) => {
     part.setSystemPart(SYSTEM_PART_SEGMENT_MAP[firstSegment] || 'admin');
 
     // The page's own title, translated (pages without one show the brand name).
-    // Website pages with `meta.seo` (home, lessons): "<title> — Rien English",
+    // Website pages with `meta.seo` (home, lessons): "<title> — <site name>",
     // and Google may list them. All other pages (login, admin, student, 404): never listed.
     const isWebsite = Boolean(to.meta.seo);
     const title = to?.meta?.title ? t(to.meta.title) : null;

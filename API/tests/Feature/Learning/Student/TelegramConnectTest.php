@@ -27,7 +27,7 @@ class TelegramConnectTest extends TestCase
         parent::setUp();
         config([
             'services.telegram_student.token' => '123:TEST-TOKEN',
-            'services.telegram_student.username' => 'RienEnglishBot',
+            'services.telegram_student.username' => 'OlloBot',
             'services.telegram_student.webhook_secret' => self::SECRET,
         ]);
         // A fake Telegram: every call says ok; getUpdates gives $this->updates once
@@ -50,9 +50,9 @@ class TelegramConnectTest extends TestCase
     {
         Passport::actingAs($this->student);
         $url = $this->postJson('/api/web/student/telegram/link')->assertCreated()->json('data.url');
-        $this->assertStringStartsWith('https://t.me/RienEnglishBot?start=', $url);
+        $this->assertStringStartsWith('https://t.me/OlloBot?start=', $url);
 
-        return substr($url, strlen('https://t.me/RienEnglishBot?start='));
+        return substr($url, strlen('https://t.me/OlloBot?start='));
     }
 
     /** Telegram sends a message from a private chat to our webhook. */
@@ -84,7 +84,7 @@ class TelegramConnectTest extends TestCase
     {
         $code = $this->newCode();
         $this->getJson('/api/web/student/telegram')->assertJsonPath('data.connected', false)
-            ->assertJsonPath('data.enabled', true)->assertJsonPath('data.bot_username', 'RienEnglishBot');
+            ->assertJsonPath('data.enabled', true)->assertJsonPath('data.bot_username', 'OlloBot');
 
         $this->telegramSends("/start {$code}")->assertOk()->assertJsonPath('ok', true);
 
@@ -180,6 +180,19 @@ class TelegramConnectTest extends TestCase
         $this->assertBotSaid('ភ្ជាប់ Telegram');
     }
 
+    public function test_the_bot_says_the_site_name_from_app_name(): void
+    {
+        config(['app.name' => 'Ollo & Friends']);
+
+        $this->telegramSends('hello')->assertOk();
+        $this->telegramSends('/start '.$this->newCode())->assertOk();
+
+        // HTML messages: the name is escaped
+        $this->assertBotSaid('open Ollo &amp; Friends → Me → Connect Telegram');
+        $this->assertBotSaid('Ollo &amp; Friends will send you a short reminder');
+        Http::assertNotSent(fn (Request $request) => str_contains((string) $request['text'], 'Rien'));
+    }
+
     public function test_without_a_bot_the_feature_is_off(): void
     {
         config(['services.telegram_student.token' => null]);
@@ -196,11 +209,11 @@ class TelegramConnectTest extends TestCase
         config(['app.url' => 'http://learning-english.test']);
         $this->artisan('telegram:set-webhook')->assertFailed();
 
-        config(['app.url' => 'https://rien.example']);
+        config(['app.url' => 'https://ollo.example']);
         $this->artisan('telegram:set-webhook')->assertSuccessful();
 
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/setWebhook')
-            && $request['url'] === 'https://rien.example/api/telegram/student-bot'
+            && $request['url'] === 'https://ollo.example/api/telegram/student-bot'
             && $request['secret_token'] === self::SECRET);
     }
 

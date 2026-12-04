@@ -89,7 +89,7 @@ class LevelAdminTest extends TestCase
     public function test_a_level_with_certificates_cannot_be_deleted(): void
     {
         $level = Level::factory()->create();
-        Certificate::create(['user_id' => $this->userWithRole('student')->id, 'level_id' => $level->id, 'code' => 'RIEN-QA-1', 'issued_at' => now()]);
+        Certificate::create(['user_id' => $this->userWithRole('student')->id, 'level_id' => $level->id, 'code' => 'OLLO-QA-1', 'issued_at' => now()]);
 
         $this->deleteJson("/api/web/admin/levels/{$level->id}")->assertUnprocessable();
         $this->assertModelExists($level);
