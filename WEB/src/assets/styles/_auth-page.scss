@@ -4,6 +4,19 @@
   max-width: 440px;
 }
 
+// "← Back" link above the title (same look as About / Privacy)
+.auth-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 .auth-page__form {
   display: grid;
   gap: 16px;

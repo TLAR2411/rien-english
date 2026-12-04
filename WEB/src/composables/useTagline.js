@@ -14,5 +14,22 @@ export function useTagline() {
   const parts = (language) => [t("From hello", {}, { locale: language }), t("to fluent.", {}, { locale: language })];
   const full = (language) => parts(language).join(" ");
 
-  return { parts, full };
+  // The first part cut around the word "hello", so the home page can show it as
+  // a bubble. The Khmer «» marks are left out: the bubble already marks the word.
+  //   hello("en") → { before: "From ", word: "hello", after: "" }
+  //   hello("km") → { before: "ពី ", word: "Hello", after: "" }
+  // null when the words are changed and "hello" is not in them any more.
+  const hello = (language) => {
+    const first = parts(language)[0];
+    const match = first.match(/«?(hello)»?/i);
+    if (!match) return null;
+
+    return {
+      before: first.slice(0, match.index),
+      word: match[1],
+      after: first.slice(match.index + match[0].length),
+    };
+  };
+
+  return { parts, full, hello };
 }
