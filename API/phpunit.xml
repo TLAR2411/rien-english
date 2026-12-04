@@ -29,6 +29,8 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <!-- Tests never call the real AI -->
         <env name="WRITING_AI_DRIVER" value="fake"/>
+        <env name="SPEAKING_DRIVER" value="fake"/>
+        <env name="AZURE_SPEECH_KEY" value=""/>
         <env name="ANTHROPIC_API_KEY" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <!-- Live connection (T81): test keys only; tests never connect to a real Reverb server -->

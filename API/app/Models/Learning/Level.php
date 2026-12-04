@@ -20,6 +20,12 @@ class Level extends Model
         return $this->hasMany(Course::class);
     }
 
+    /** Speaking practice sentences of this level (T97). */
+    public function speakingSentences(): HasMany
+    {
+        return $this->hasMany(SpeakingSentence::class);
+    }
+
     public function lessons(): HasManyThrough
     {
         return $this->hasManyThrough(Lesson::class, Course::class);

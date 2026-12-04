@@ -58,4 +58,11 @@ return [
         'key' => env('ANTHROPIC_API_KEY'),
     ],
 
+    // Speaking practice (T97): Azure AI Speech → Pronunciation Assessment
+    'azure_speech' => [
+        'key' => env('AZURE_SPEECH_KEY'),
+        // The region of your Speech resource, e.g. southeastasia (Singapore — closest to Cambodia)
+        'region' => env('AZURE_SPEECH_REGION', 'southeastasia'),
+    ],
+
 ];

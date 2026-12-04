@@ -76,6 +76,8 @@ class PermissionSeeder extends Seeder
         $this->insert('quizzes', self::CRUD, false);
         // Typing Fight topics and their words (T84)
         $this->insert('game-topics', self::CRUD, false);
+        // Speaking practice sentences (T97)
+        $this->insert('speaking', self::CRUD, false);
 
         // Writing Review: read students' writing, give a score + feedback (T34)
         $this->insert('writing', ['view', 'review'], false);

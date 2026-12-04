@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Learning\Student\ProgressController;
 use App\Http\Controllers\Api\Learning\Student\QuizAttemptController;
 use App\Http\Controllers\Api\Learning\Student\QuizController;
 use App\Http\Controllers\Api\Learning\Student\SavedWordController;
+use App\Http\Controllers\Api\Learning\Student\SpeakingController;
 use App\Http\Controllers\Api\Learning\Student\TelegramController;
 use App\Http\Controllers\Api\Learning\Student\TypingFightController;
 use App\Http\Controllers\Api\Learning\Student\WordMatchController;
@@ -63,6 +64,12 @@ Route::post('mistakes', [MistakeController::class, 'check'])
 
 // The Practice tab (T91): what is waiting in each practice (words to review, mistakes, saved words, game)
 Route::get('practice', PracticeController::class);
+
+// Speaking practice (T97): hear a sentence, record it, Laravel gets the scores from Azure and saves them
+Route::get('speaking', [SpeakingController::class, 'index'])->middleware('throttle:60,1,speaking');
+Route::post('speaking/{sentence}', [SpeakingController::class, 'store'])
+    ->whereNumber('sentence')
+    ->middleware('throttle:'.config('learning.speaking.submit_per_minute').',1,speaking-submit');
 
 // My words: lesson words saved with ⭐
 Route::get('words', [SavedWordController::class, 'index']);
