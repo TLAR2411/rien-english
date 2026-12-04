@@ -3161,5 +3161,9 @@
   "You practised a lot today. Come back tomorrow!": "ថ្ងៃនេះអ្នកហាត់បានច្រើនហើយ។ ត្រឡប់មកវិញថ្ងៃស្អែក!",
   "Your best score for this sentence!": "ពិន្ទុល្អបំផុតរបស់អ្នកសម្រាប់ប្រយោគនេះ!",
   "Your best: {score}": "ល្អបំផុត៖ {score}",
-  "{count} sentences practised · average score {score}": "បានហាត់ {count} ប្រយោគ · ពិន្ទុមធ្យម {score}"
+  "{count} sentences practised · average score {score}": "បានហាត់ {count} ប្រយោគ · ពិន្ទុមធ្យម {score}",
+  "Words clear": "ពាក្យច្បាស់",
+  "We heard: “{words}”": "យើងបានឮ៖ “{words}”",
+  "This browser cannot check your speaking. Please open this page in Chrome, Edge or Safari.": "កម្មវិធីរុករកនេះមិនអាចពិនិត្យការនិយាយរបស់អ្នកបានទេ។ សូមបើកទំព័រនេះនៅក្នុង Chrome, Edge ឬ Safari។",
+  "Listening… tap to stop": "កំពុងស្ដាប់… ចុចដើម្បីបញ្ឈប់"
 }

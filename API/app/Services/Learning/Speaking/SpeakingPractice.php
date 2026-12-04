@@ -17,23 +17,32 @@ class SpeakingPractice
     public function __construct(private readonly PronunciationAssessor $assessor) {}
 
     /**
-     * Can recordings be scored now?
-     *   null         = yes
-     *   "off"        = SPEAKING_DRIVER=off (students only listen)
-     *   "not_set_up" = SPEAKING_DRIVER=azure without AZURE_SPEECH_KEY / AZURE_SPEECH_REGION
+     * How tries are scored (T104), from config learning.speaking.driver:
+     *   azure   = the recording goes to Azure (only when AZURE_SPEECH_KEY + AZURE_SPEECH_REGION are set)
+     *   fake    = the recording gets sample scores (testing)
+     *   browser = the browser's own speech recognition writes down the words; Laravel compares them
+     *             (free, no key; also used when the driver is azure but no key is set)
+     *   null    = off: students only listen
      */
-    public static function notReadyReason(): ?string
+    public static function mode(): ?string
     {
         return match (config('learning.speaking.driver')) {
-            'fake' => null,
-            'azure' => AzurePronunciationAssessor::isSetUp() ? null : SpeakingFailed::NOT_SET_UP,
-            default => 'off',
+            'off' => null,
+            'fake' => 'fake',
+            'azure' => AzurePronunciationAssessor::isSetUp() ? 'azure' : 'browser',
+            default => 'browser',
         };
+    }
+
+    /** Why tries cannot be scored, or null when they can. */
+    public static function notReadyReason(): ?string
+    {
+        return self::mode() === null ? 'off' : null;
     }
 
     public static function isSample(): bool
     {
-        return config('learning.speaking.driver') === 'fake';
+        return self::mode() === 'fake';
     }
 
     /** Levels that have sentences, in order. */
@@ -92,9 +101,29 @@ class SpeakingPractice
      */
     public function record(User $student, SpeakingSentence $sentence, string $wav): array
     {
-        $previousBest = SpeakingAttempt::where('user_id', $student->id)->where('speaking_sentence_id', $sentence->id)->max('score');
+        return $this->save($student, $sentence, $this->assessor->assess($wav, $sentence->text));
+    }
 
-        $result = $this->assessor->assess($wav, $sentence->text);
+    /**
+     * Browser mode (T104): score the words the browser heard and save it.
+     *
+     * @param  array<int, string>  $transcripts  the browser's guesses, best first
+     *
+     * @throws SpeakingFailed when nothing was heard
+     */
+    public function recordHeard(User $student, SpeakingSentence $sentence, array $transcripts): array
+    {
+        $transcripts = array_values(array_filter($transcripts, fn ($t) => TranscriptScorer::heardWords((string) $t) !== []));
+        if (! $transcripts) {
+            throw new SpeakingFailed('No words were heard.', SpeakingFailed::NOT_HEARD);
+        }
+
+        return $this->save($student, $sentence, (new TranscriptScorer)->score($sentence->text, $transcripts));
+    }
+
+    private function save(User $student, SpeakingSentence $sentence, array $result): array
+    {
+        $previousBest = SpeakingAttempt::where('user_id', $student->id)->where('speaking_sentence_id', $sentence->id)->max('score');
 
         $attempt = SpeakingAttempt::create([
             'user_id' => $student->id,
@@ -105,6 +134,7 @@ class SpeakingPractice
             'completeness' => $result['completeness'],
             'words' => $result['words'],
             'is_sample' => $result['is_sample'],
+            'source' => $result['source'] ?? (self::isSample() ? 'fake' : 'azure'),
         ]);
 
         return [

@@ -201,10 +201,12 @@ return [
     'speaking' => [
         // Speaking practice (T97): the student hears a sentence, records it, and gets a score
         // for each word. Laravel sends the recording to the scoring service and saves the result.
-        //   driver: azure = real scoring by Azure Pronunciation Assessment (needs AZURE_SPEECH_KEY
-        //             and AZURE_SPEECH_REGION in .env) · fake = sample scores, free (for testing the
-        //             screens) · off = students can only listen
-        'driver' => env('SPEAKING_DRIVER', 'azure'),
+        //   driver: browser = free (T104): the browser's speech recognition writes down the words and
+        //             Laravel compares them with the sentence (Chrome, Edge, Safari, Android; not Firefox)
+        //           azure = real scoring of each sound by Azure Pronunciation Assessment (needs
+        //             AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in .env; without them it works like browser)
+        //           fake = sample scores, free (for testing the screens) · off = students can only listen
+        'driver' => env('SPEAKING_DRIVER', 'browser'),
         // Language of the sentences (Azure language code)
         'language' => 'en-US',
         // Recordings one student may send per minute, and per day (keeps the Azure cost under control)

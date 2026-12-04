@@ -191,22 +191,111 @@ class SpeakingTest extends TestCase
         $this->send()->assertCreated();
     }
 
-    public function test_without_an_azure_key_students_can_only_listen(): void
+    public function test_without_an_azure_key_the_browser_checks_the_words(): void
     {
         config(['learning.speaking.driver' => 'azure', 'services.azure_speech.key' => null]);
         Http::fake();
 
         $this->getJson(self::URL)
             ->assertOk()
-            ->assertJsonPath('data.ready', false)
-            ->assertJsonPath('data.not_ready_reason', 'not_set_up')
+            ->assertJsonPath('data.ready', true)
+            ->assertJsonPath('data.mode', 'browser')
+            ->assertJsonPath('data.is_sample', false)
             ->assertJsonCount(2, 'data.sentences');
-        $this->send()->assertStatus(503)->assertJsonPath('reason', 'not_set_up');
-
-        config(['learning.speaking.driver' => 'off']);
-        $this->getJson(self::URL)->assertJsonPath('data.ready', false)->assertJsonPath('data.not_ready_reason', 'off');
+        // A recording is not used in browser mode: the page reloads and sends the words it heard
+        $this->send()->assertStatus(409)->assertJsonPath('reason', 'mode_changed')->assertJsonPath('mode', 'browser');
+        $this->heard(['hello my name is Dara'])->assertCreated()->assertJsonPath('data.score', 100);
 
         Http::assertNothingSent();
+        $this->assertSame('browser', SpeakingAttempt::sole()->source);
+    }
+
+    public function test_switched_off_students_can_only_listen(): void
+    {
+        config(['learning.speaking.driver' => 'off']);
+
+        $this->getJson(self::URL)->assertJsonPath('data.ready', false)->assertJsonPath('data.mode', null)->assertJsonPath('data.not_ready_reason', 'off');
+        $this->heard(['hello my name is Dara'])->assertStatus(503)->assertJsonPath('reason', 'off');
+        $this->send()->assertStatus(503)->assertJsonPath('reason', 'off');
+        $this->assertSame(0, SpeakingAttempt::count());
+    }
+
+    private function heard(array $transcripts, ?SpeakingSentence $sentence = null)
+    {
+        return $this->postJson(self::URL.'/'.($sentence ?? $this->sentence)->id.'/heard', ['transcripts' => $transcripts]);
+    }
+
+    private function useBrowser(): void
+    {
+        config(['learning.speaking.driver' => 'browser']);
+    }
+
+    public function test_browser_mode_colors_each_word_by_what_was_heard(): void
+    {
+        $this->useBrowser();
+
+        // "name" heard as "names" (close → yellow), "Dara" not heard (red), an extra "um"
+        $this->heard(['hello um my names is'])
+            ->assertCreated()
+            ->assertJsonPath('data.source', 'browser')
+            ->assertJsonPath('data.fluency', null)
+            ->assertJsonPath('data.completeness', 80)
+            ->assertJsonPath('data.extra_words', ['um'])
+            ->assertJsonPath('data.heard', 'hello um my names is')
+            ->assertJsonPath('data.words.0', ['text' => 'Hello,', 'score' => 100, 'error' => null, 'color' => 'green', 'sounds' => []])
+            ->assertJsonPath('data.words.1.color', 'green')
+            ->assertJsonPath('data.words.2.color', 'yellow')
+            ->assertJsonPath('data.words.2.error', 'mispronounced')
+            ->assertJsonPath('data.words.3.color', 'green')
+            ->assertJsonPath('data.words.4', ['text' => 'Dara.', 'score' => 0, 'error' => 'missed', 'color' => 'red', 'sounds' => []])
+            ->assertJsonPath('data.words.2.score', 71) // 4 of 5 letters alike
+            ->assertJsonPath('data.score', 74); // (100 + 100 + 71 + 100 + 0) / 5
+
+        $attempt = SpeakingAttempt::sole();
+        $this->assertSame('browser', $attempt->source);
+        $this->assertNull($attempt->fluency);
+        $this->assertSame(74, $attempt->score);
+    }
+
+    public function test_browser_mode_keeps_the_best_guess_and_reads_numbers(): void
+    {
+        $this->useBrowser();
+        $sentence = SpeakingSentence::create(['level_id' => $this->a1->id, 'text' => 'I have two cats.']);
+
+        // The second guess fits better; "2" counts as "two"
+        $this->heard(['I have to bats', 'I have 2 cats'], $sentence)
+            ->assertCreated()
+            ->assertJsonPath('data.score', 100)
+            ->assertJsonPath('data.heard', 'I have 2 cats');
+    }
+
+    public function test_browser_mode_with_nothing_heard_asks_to_try_again(): void
+    {
+        $this->useBrowser();
+
+        $this->heard(['', '  '])->assertStatus(422)->assertJsonPath('reason', 'not_heard');
+        $this->heard([])->assertJsonValidationErrors('transcripts');
+        $this->heard([str_repeat('a', 501)])->assertJsonValidationErrors('transcripts.0');
+        $this->assertSame(0, SpeakingAttempt::count());
+    }
+
+    public function test_browser_mode_counts_for_the_daily_limit_and_the_streak(): void
+    {
+        $this->useBrowser();
+        config(['learning.speaking.daily_limit' => 1]);
+
+        $this->heard(['hello my name is Dara'])->assertCreated()->assertJsonPath('data.tries_left_today', 0);
+        $this->heard(['hello my name is Dara'])->assertStatus(429);
+        $this->getJson('/api/web/student/achievements')->assertJsonPath('data.streak.today_done', true);
+    }
+
+    public function test_the_heard_way_is_refused_when_azure_scores_the_recording(): void
+    {
+        $this->useAzure();
+        Http::fake();
+
+        $this->getJson(self::URL)->assertJsonPath('data.mode', 'azure');
+        $this->heard(['hello my name is Dara'])->assertStatus(409)->assertJsonPath('mode', 'azure');
         $this->assertSame(0, SpeakingAttempt::count());
     }
 
