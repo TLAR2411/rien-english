@@ -8,6 +8,10 @@
  *   await listener.start()                       // asks for the microphone the first time
  *   const { transcripts } = await listener.stop() // the browser's guesses, best first
  *   listener.state: idle | recording   listener.heard: the words heard so far (live)
+ *   listener.isListening: true once the microphone is really on — words said before that are lost,
+ *     so the page says "Wait…" until then, then "Speak now"
+ *   onResult(guesses): called on every new result (e.g. to stop early when one word was heard)
+ *   continuous: keep listening through short pauses (used for one-word practice)
  *   listener.error: null | "no_listen" | "denied" | "not_heard" | "network" | "failed"
  */
 const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
@@ -16,8 +20,12 @@ export const canListen = () => !!Recognition;
 
 const MAX_GUESSES = 3;
 
-export function useSpeechListener({ maxSeconds = 15, onEnd = null, lang = "en-US" } = {}) {
+// If the browser never says the microphone is on, count it as on after this long (ms)
+const START_FALLBACK = 1200;
+
+export function useSpeechListener({ maxSeconds = 15, onEnd = null, onResult = null, continuous = false, lang = "en-US" } = {}) {
   const state = ref("idle");
+  const isListening = ref(false);
   const seconds = ref(0);
   const error = ref(null);
   const heard = ref("");
@@ -27,10 +35,13 @@ export function useSpeechListener({ maxSeconds = 15, onEnd = null, lang = "en-US
   let timer = null;
   let ended = null;
   let running = false;
+  let startFallback = null;
 
   const clearTimer = () => {
     clearInterval(timer);
     timer = null;
+    clearTimeout(startFallback);
+    startFallback = null;
   };
 
   /** Each result's guesses joined: guess k = the k-th guess of every part (or its best one). */
@@ -46,6 +57,7 @@ export function useSpeechListener({ maxSeconds = 15, onEnd = null, lang = "en-US
     error.value = null;
     heard.value = "";
     guesses = [];
+    isListening.value = false;
     if (!Recognition) {
       error.value = "no_listen";
       return false;
@@ -55,9 +67,17 @@ export function useSpeechListener({ maxSeconds = 15, onEnd = null, lang = "en-US
     recognition.lang = lang;
     recognition.interimResults = true;
     recognition.maxAlternatives = MAX_GUESSES;
-    recognition.continuous = false; // stops by itself when the student stops speaking
+    // false: stops by itself when the student stops speaking
+    recognition.continuous = continuous;
 
-    recognition.onresult = (event) => collect(event.results);
+    const micOn = () => (isListening.value = true);
+    recognition.onaudiostart = micOn;
+    recognition.onspeechstart = micOn;
+    recognition.onresult = (event) => {
+      micOn();
+      collect(event.results);
+      onResult?.(guesses);
+    };
     recognition.onerror = (event) => {
       error.value =
         {
@@ -72,6 +92,7 @@ export function useSpeechListener({ maxSeconds = 15, onEnd = null, lang = "en-US
     ended = new Promise((resolve) => {
       recognition.onend = () => {
         clearTimer();
+        isListening.value = false;
         const wasRunning = running;
         running = false;
         resolve();
@@ -88,6 +109,7 @@ export function useSpeechListener({ maxSeconds = 15, onEnd = null, lang = "en-US
     }
     running = true;
     state.value = "recording";
+    startFallback = setTimeout(() => (isListening.value = true), START_FALLBACK);
     seconds.value = 0;
     const startedAt = Date.now();
     timer = setInterval(() => {
@@ -123,9 +145,10 @@ export function useSpeechListener({ maxSeconds = 15, onEnd = null, lang = "en-US
     recognition?.abort();
     recognition = null;
     state.value = "idle";
+    isListening.value = false;
   };
 
   onBeforeUnmount(cancel);
 
-  return { state, seconds, error, heard, start, stop, cancel, maxSeconds };
+  return { state, seconds, error, heard, isListening, start, stop, cancel, maxSeconds };
 }

@@ -3160,5 +3160,9 @@
   "Say this word": "Say this word",
   "Yes! That word was clear.": "Yes! That word was clear.",
   "We heard “{words}”. Listen, then try again.": "We heard “{words}”. Listen, then try again.",
-  "Say the word now…": "Say the word now…"
+  "Say the word now…": "Say the word now…",
+  "Speak now: say the word.": "Speak now: say the word.",
+  "Wait… the microphone is starting.": "Wait… the microphone is starting.",
+  "We could not hear the word. Tap the mic, wait for “Speak now”, then say it clearly.": "We could not hear the word. Tap the mic, wait for “Speak now”, then say it clearly.",
+  "Speak now… tap to stop": "Speak now… tap to stop"
 }

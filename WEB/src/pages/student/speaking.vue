@@ -176,9 +176,35 @@ onBeforeUnmount(() => clearTimeout(celebrateTimer));
 // ---- Practise one word on its own (browser mode): say it, the browser checks it at once.
 // Just practice: nothing is sent or saved.
 const wordTry = ref(null); // { i, state: listening | ok | again, heard }
-const wordListener = useSpeechListener({ maxSeconds: 5, onEnd: () => finishWord() });
+// Keeps listening through short pauses, for up to 8 seconds, and stops as soon as the word is heard
+const wordListener = useSpeechListener({
+  maxSeconds: 8,
+  continuous: true,
+  onEnd: () => finishWord(),
+  onResult: (guesses) => wordTry.value && guesses.some((g) => matchesWord(g, wordTarget.value)) && finishWord(),
+});
 const plainWord = (text) => text.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9']/g, "");
 const canPractiseWords = computed(() => isBrowserMode.value && canListen());
+const wordTarget = computed(() => plainWord(result.value?.words?.[wordTry.value?.i]?.text ?? ""));
+
+/** Letters alike, 0–1 (1 = the same word). */
+const likeness = (a, b) => {
+  if (a === b) return 1;
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) rows[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return 1 - rows[a.length][b.length] / Math.max(a.length, b.length, 1);
+};
+
+/** Heard the word? The word itself, a very close word ("mothers"), or the word written in two parts. */
+const matchesWord = (guess, target) => {
+  if (!target) return false;
+  const words = guess.split(/\s+/).map(plainWord).filter(Boolean);
+  if (words.join("") === target) return true;
+  return words.some((w) => w === target || (target.length >= 4 && likeness(w, target) >= 0.75));
+};
 
 const sayWord = async (word) => {
   if (wordTry.value?.state === "listening") return;
@@ -190,11 +216,10 @@ const sayWord = async (word) => {
 async function finishWord() {
   const asked = wordTry.value;
   if (!asked || asked.state !== "listening") return;
+  wordTry.value = { ...asked, state: "checking" };
   const heard = await wordListener.stop();
-  const word = result.value?.words?.[asked.i];
-  const target = plainWord(word?.text ?? "");
   const guesses = heard?.transcripts ?? [];
-  const ok = guesses.some((g) => g.split(/\s+/).map(plainWord).includes(target));
+  const ok = guesses.some((g) => matchesWord(g, wordTarget.value || plainWord(result.value?.words?.[asked.i]?.text ?? "")));
   wordTry.value = { i: asked.i, state: ok ? "ok" : "again", heard: guesses[0] ?? "" };
   if (ok) sounds.play("right");
 }
@@ -275,7 +300,10 @@ const problemText = computed(() => (problem.value ? t(PROBLEMS[problem.value] ??
 
 const recordLabel = computed(() => {
   if (isSending.value || recorder.value.state.value === "working") return t("Checking…");
-  if (recorder.value.state.value === "recording") return isBrowserMode.value ? t("Listening… tap to stop") : t("Recording… tap to stop");
+  if (recorder.value.state.value === "recording") {
+    if (!isBrowserMode.value) return t("Recording… tap to stop");
+    return speechListener.isListening.value ? t("Speak now… tap to stop") : t("Wait… the microphone is starting.");
+  }
   return result.value ? t("Tap to try again") : t("Tap and say the sentence");
 });
 
@@ -491,10 +519,12 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
               </button>
               <span v-else class="speak-score" :class="`speak-score--${word.color}`">{{ word.score }}</span>
             </li>
-            <li v-if="wordTry && wordTry.state !== 'listening'" class="speak-fix__result" :class="`speak-fix__result--${wordTry.state}`" aria-live="polite">
-              {{ wordTry.state === "ok" ? $t("Yes! That word was clear.") : wordTry.heard ? $t("We heard “{words}”. Listen, then try again.", { words: wordTry.heard }) : $t("We could not hear you. Speak a little louder and try again.") }}
+            <li v-if="wordTry && !['listening', 'checking'].includes(wordTry.state)" class="speak-fix__result" :class="`speak-fix__result--${wordTry.state}`" aria-live="polite">
+              {{ wordTry.state === "ok" ? $t("Yes! That word was clear.") : wordTry.heard ? $t("We heard “{words}”. Listen, then try again.", { words: wordTry.heard }) : $t("We could not hear the word. Tap the mic, wait for “Speak now”, then say it clearly.") }}
             </li>
-            <li v-else-if="wordTry" class="speak-fix__result" aria-live="polite">{{ $t("Say the word now…") }}</li>
+            <li v-else-if="wordTry" class="speak-fix__result" :class="{ 'speak-fix__result--wait': !wordListener.isListening.value }" aria-live="polite">
+              {{ wordListener.isListening.value ? $t("Speak now: say the word.") : $t("Wait… the microphone is starting.") }}
+            </li>
           </ul>
         </div>
         <p v-else class="speak-result__all-good">{{ $t("Every word was clear. Well done!") }}</p>
@@ -719,6 +749,10 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
     background: var(--brand-green-soft);
     color: var(--brand-green-text);
   }
+}
+
+.speak-fix__result--wait {
+  color: var(--brand-grey);
 }
 
 .speak-fix__result {

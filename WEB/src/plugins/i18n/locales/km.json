@@ -3174,5 +3174,9 @@
   "Say this word": "និយាយពាក្យនេះ",
   "Yes! That word was clear.": "ត្រូវហើយ! ពាក្យនោះច្បាស់។",
   "We heard “{words}”. Listen, then try again.": "យើងបានឮ “{words}”។ ស្ដាប់ រួចសាកម្ដងទៀត។",
-  "Say the word now…": "និយាយពាក្យនោះឥឡូវនេះ…"
+  "Say the word now…": "និយាយពាក្យនោះឥឡូវនេះ…",
+  "Speak now: say the word.": "និយាយឥឡូវនេះ៖ និយាយពាក្យនោះ។",
+  "Wait… the microphone is starting.": "សូមរង់ចាំ… មីក្រូហ្វូនកំពុងបើក។",
+  "We could not hear the word. Tap the mic, wait for “Speak now”, then say it clearly.": "យើងមិនឮពាក្យនោះទេ។ ចុចមីក្រូហ្វូន រង់ចាំ “និយាយឥឡូវនេះ” រួចនិយាយឱ្យច្បាស់។",
+  "Speak now… tap to stop": "និយាយឥឡូវនេះ… ចុចដើម្បីបញ្ឈប់"
 }
