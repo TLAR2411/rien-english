@@ -2,9 +2,11 @@
 import StudentHeader from "@/layouts/components/student/StudentHeader.vue";
 import StudentTabBar from "@/layouts/components/student/StudentTabBar.vue";
 import "@/assets/styles/site.scss";
+import "@/assets/styles/site-bold.scss";
 
 /**
- * Layout of the student system: the same clean look as the public website.
+ * Layout of the student system: the same bold look as the public website
+ * (`site--bold`, assets/styles/site-bold.scss — T100).
  * Computer: top bar with the 5 tabs. Phone: bottom bar with the 5 tabs.
  * A page with `meta.focus` (a lesson, a quiz) fills the screen: no tabs.
  * A page uses it with definePage({ meta: { layout: "student", requiresAuth: true } }).
@@ -17,7 +19,7 @@ const isFocus = computed(() => Boolean(route.meta.focus));
 
 <template>
   <div
-    class="site student-app"
+    class="site site--bold student-app"
     :class="{ 'site--km': locale === 'km', 'student-app--focus': isFocus }"
   >
     <StudentHeader :focus="isFocus" />

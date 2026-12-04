@@ -202,221 +202,7 @@
     border-block-start: 1.5px solid var(--brand-ink);
   }
 
-  // ── Home page (pages/index.vue) ──
-  .landing-hero::before {
-    background-image: radial-gradient(rgba(29, 29, 31, 0.14) 1.2px, transparent 1.2px);
-  }
-
-  .landing-badge {
-    border: var(--bold-line);
-    background: #fff;
-    color: var(--brand-ink);
-    box-shadow: 2px 2px 0 var(--brand-ink);
-  }
-
-  .landing-badge__free {
-    background: var(--brand-orange);
-    color: var(--brand-ink);
-  }
-
-  .landing-hero__mark path {
-    stroke-width: 7;
-  }
-
-  // the "hello" chat bubble: a hard shadow that follows the tail too
-  .hello {
-    filter: drop-shadow(0.05em 0.05em 0 var(--brand-ink));
-  }
-
-  .landing-hero__actions .site-btn {
-    box-shadow: 5px 5px 0 var(--brand-ink);
-
-    &:hover {
-      box-shadow: 7px 7px 0 var(--brand-ink);
-    }
-  }
-
-  .landing-eyebrow {
-    color: var(--brand-orange-text) !important;
-  }
-
-  // Lesson preview: a dashed ring instead of the soft blue circle
-  .demo::before {
-    border: 2px dashed rgba(29, 29, 31, 0.35);
-    background: none;
-  }
-
-  .demo__phone {
-    border: var(--bold-line);
-    box-shadow: 10px 10px 0 var(--brand-orange), 10px 10px 0 2px var(--brand-ink);
-  }
-
-  .demo__bar {
-    height: 8px;
-    border: 1.5px solid var(--brand-ink);
-    background: #fff;
-  }
-
-  .demo__msg {
-    border: 1.5px solid var(--brand-ink);
-  }
-
-  .demo__tip {
-    border: 1.5px solid var(--brand-ink);
-  }
-
-  .demo__btn {
-    border: var(--bold-line);
-    box-shadow: 3px 3px 0 var(--brand-ink);
-  }
-
-  .demo__float {
-    border: var(--bold-line);
-    box-shadow: var(--bold-shadow);
-  }
-
-  .demo__check {
-    border: 1.5px solid var(--brand-ink);
-  }
-
-  @media (max-width: 899px) {
-    .demo__phone {
-      border: 0;
-      box-shadow: none;
-    }
-
-    .demo__screen {
-      border: var(--bold-line);
-      box-shadow: var(--bold-shadow-big);
-    }
-  }
-
-  .landing-section--alt {
-    border-block: var(--bold-line);
-  }
-
-  .skills__card {
-    border: var(--bold-line);
-    background: #fff;
-    box-shadow: var(--bold-shadow);
-
-    &:is(a):hover {
-      border-color: var(--brand-ink);
-      transform: translate(-3px, -3px);
-      box-shadow: 7px 7px 0 var(--brand-ink);
-    }
-
-    &--soon {
-      border-style: dashed;
-      box-shadow: none;
-    }
-  }
-
-  .skills__count {
-    color: var(--brand-ink);
-    font-weight: 700;
-
-    &--soon {
-      color: var(--brand-grey);
-      font-weight: 500;
-    }
-  }
-
-  // Level path: a dashed road between round "level" buttons
-  .path::before {
-    border-color: var(--brand-ink);
-    border-style: dashed;
-  }
-
-  .path__dot {
-    border: 2.5px solid var(--brand-ink);
-    background: #fff;
-    color: var(--brand-ink);
-    transition: transform 0.15s, box-shadow 0.15s;
-
-    &--open {
-      background: var(--brand-blue);
-      color: #fff;
-      box-shadow: 3px 3px 0 var(--brand-ink);
-    }
-
-    &--skeleton {
-      border: 0;
-      background: var(--brand-line);
-    }
-  }
-
-  .path__link:hover .path__dot--open {
-    transform: translate(-2px, -2px);
-    box-shadow: 5px 5px 0 var(--brand-ink);
-  }
-
-  // Latest lessons: one card with rows
-  .latest {
-    overflow: hidden;
-    border: var(--bold-line);
-    border-radius: var(--brand-radius);
-    background: #fff;
-    box-shadow: var(--bold-shadow);
-  }
-
-  .latest > li:last-child .latest__row {
-    border-block-end: 0;
-  }
-
-  .latest__row {
-    padding-inline: 20px;
-    border-block-end: 1.5px solid var(--brand-ink);
-    transition: background-color 0.15s;
-
-    &:hover {
-      background: var(--brand-orange-soft);
-    }
-  }
-
-  .latest__level {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    padding: 2px 8px;
-    border: 1.5px solid var(--brand-ink);
-    border-radius: 8px;
-    background: var(--brand-blue);
-    color: #fff;
-    font-size: 14px;
-  }
-
-  .latest__arrow {
-    color: var(--brand-ink);
-  }
-
-  // Test yourself
-  .test__card {
-    border: var(--bold-line);
-    box-shadow: var(--bold-shadow-big);
-  }
-
-  .test__option {
-    border: var(--bold-line);
-    box-shadow: 3px 3px 0 var(--brand-ink);
-    font-weight: 600;
-    transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
-
-    &:hover {
-      border-color: var(--brand-ink);
-      transform: translate(-2px, -2px);
-      box-shadow: 5px 5px 0 var(--brand-ink);
-    }
-
-    &--picked,
-    &--picked:hover {
-      border-color: var(--brand-ink);
-      background: var(--brand-blue);
-      color: #fff;
-    }
-  }
+  // Home page (pages/index.vue): its own bold styles, in the page itself
 
   // ── Lessons list (pages/lessons/index.vue) ──
   .lessons-hero {
@@ -521,15 +307,113 @@
   }
 }
 
+// ── Student app (layouts/student.vue, T100) ──
+.site.site--bold.student-app {
+  // Top bar
+  .student-header {
+    border-block-end: var(--bold-line);
+    background: var(--brand-bg);
+    backdrop-filter: none;
+  }
+
+  .student-header__tab {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    color: var(--brand-ink) !important;
+    font-weight: 600;
+
+    &.is-active {
+      border-color: var(--brand-ink);
+      background: var(--brand-orange);
+      box-shadow: 2px 2px 0 var(--brand-ink);
+      color: var(--brand-ink) !important;
+      font-weight: 800;
+    }
+  }
+
+  // Bottom bar on phones: the open tab's icon sits in an orange pill
+  .student-tabbar {
+    border-block-start: var(--bold-line);
+    background: var(--brand-bg);
+    backdrop-filter: none;
+  }
+
+  .student-tabbar__tab {
+    color: var(--brand-grey) !important;
+    font-weight: 700;
+
+    .v-icon {
+      box-sizing: content-box;
+      padding: 2px 14px;
+      border: 2px solid transparent;
+      border-radius: 12px;
+    }
+
+    &.is-active {
+      color: var(--brand-ink) !important;
+      font-weight: 800;
+
+      .v-icon {
+        border-color: var(--brand-ink);
+        background: var(--brand-orange);
+      }
+    }
+  }
+
+  // Vuetify cards and buttons on student pages: outline + hard shadow
+  .v-card:not(.v-card--flat) {
+    border: var(--bold-line);
+    border-radius: var(--brand-radius) !important;
+    box-shadow: var(--bold-shadow) !important;
+  }
+
+  .v-btn.bg-primary,
+  .v-btn--variant-outlined {
+    border: var(--bold-line);
+    border-radius: 12px;
+    box-shadow: 3px 3px 0 var(--brand-ink);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .v-btn--variant-outlined {
+    background: #fff;
+    color: var(--brand-ink) !important;
+  }
+
+  .v-progress-linear {
+    border: 1.5px solid var(--brand-ink);
+    border-radius: 999px;
+  }
+
+  // Typing Fight card (Home)
+  .fight-card {
+    border: var(--bold-line);
+    border-radius: 20px;
+    box-shadow: 5px 5px 0 var(--brand-orange), 5px 5px 0 2px var(--brand-ink);
+  }
+
+  .fight-card__art {
+    border-block-end: var(--bold-line);
+  }
+
+  .fight-card__play {
+    border: var(--bold-line);
+    border-radius: 12px;
+    background: var(--brand-orange);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+    color: var(--brand-ink) !important;
+    font-weight: 800;
+  }
+}
+
 // People who turn off motion: no lifting / pressing
 @media (prefers-reduced-motion: reduce) {
   .site.site--bold {
     .site-btn,
     .site-speak,
-    .lesson-card,
-    .skills__card,
-    .path__dot,
-    .test__option {
+    .lesson-card {
       transition: none;
 
       &:hover,

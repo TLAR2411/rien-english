@@ -4,9 +4,10 @@ import { getLearningPath, searchLessons } from "@/services/site";
 import { meRoute, studentLessonRoute } from "@/utils/studentRoutes";
 
 /**
- * The Learn tab: the lessons of one level as a path, in learning order —
- * ✓ done (with the best quiz score), ▶ the lesson to do now (big card with
- * "Continue"), then the next ones (numbered; any lesson can be opened).
+ * The Learn tab: the lessons of one level as a winding map (T101, bold look),
+ * in learning order — ✓ done (with the best quiz score), ▶ the lesson to do now
+ * (big orange circle, "Start"), then the next ones (numbered; any lesson can
+ * be opened, nothing is locked), and the level certificate at the end.
  * The student's level by default; ?level=A2 shows another level that has lessons.
  *
  * T92: skill buttons filter the path (?skill=listening; lesson numbers stay the same), and the
@@ -42,6 +43,10 @@ watch(() => route.query.level, load, { immediate: true });
 const isKhmer = computed(() => locale.value === "km");
 const levelName = (level) => (isKhmer.value && level?.name_km ? level.name_km : level?.name);
 const skillTitle = (value) => findOption(SKILLS, value)?.title ?? value;
+// Winding map: each step moves left or right (times --map-step in the CSS)
+const MAP_WAVE = [0, -1, -1.4, -1, 0, 1, 1.4, 1];
+const mapOffset = (index) => MAP_WAVE[index % MAP_WAVE.length];
+
 const percent = computed(() => (path.value?.total ? Math.round((path.value.done / path.value.total) * 100) : 0));
 
 // ---- Skill buttons + search (T92). Kept in the address, so "Back" returns to the same list ----
@@ -208,7 +213,10 @@ watch(
       <!-- The level and how far along it the student is -->
       <section class="learn__level">
         <div class="learn__level-row">
-          <span class="learn__level-name">{{ $t("Level {code}", { code: path.level.code }) }} · {{ levelName(path.level) }}</span>
+          <div>
+            <p class="learn__level-code">{{ $t("Level {code}", { code: path.level.code }) }}</p>
+            <p class="learn__level-name">{{ levelName(path.level) }}</p>
+          </div>
           <RouterLink :to="meRoute()" class="learn__change">{{ $t("Change") }}</RouterLink>
         </div>
         <span class="learn__bar" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
@@ -232,40 +240,41 @@ watch(
         </button>
       </nav>
 
-      <!-- The path -->
-      <ol class="path" :class="{ 'path--loading': isLoading }">
-        <li v-for="lesson in lessons" :key="lesson.id" class="path__item" :class="`path__item--${lesson.state}`">
-          <span class="path__dot" aria-hidden="true">
-            <VIcon v-if="lesson.state === 'done'" icon="tabler-check" size="20" />
-            <VIcon v-else-if="lesson.state === 'current'" icon="tabler-player-play-filled" size="16" />
-            <template v-else>{{ lesson.number }}</template>
+      <!-- The map: one circle per lesson, winding left and right -->
+      <ol class="map" :class="{ 'path--loading': isLoading }">
+        <li
+          v-for="(lesson, index) in lessons"
+          :key="lesson.id"
+          class="map__step"
+          :class="`map__step--${lesson.state}`"
+          :style="{ '--x': mapOffset(index) }"
+        >
+          <RouterLink :to="studentLessonRoute(lesson.slug)" class="map__link">
+            <span v-if="lesson.state === 'current'" class="map__start" aria-hidden="true">{{ $t("Start") }}</span>
+            <span class="map__dot" aria-hidden="true">
+              <VIcon v-if="lesson.state === 'done'" icon="tabler-check" size="30" />
+              <VIcon v-else-if="lesson.state === 'current'" icon="tabler-player-play-filled" size="34" />
+              <template v-else>{{ lesson.number }}</template>
+            </span>
+            <span class="map__name">
+              <span v-if="lesson.state === 'current'" class="visually-hidden">{{ $t("Now · Lesson {n}", { n: lesson.number }) }}:</span>
+              {{ lesson.title_en }}
+            </span>
+            <span v-if="isKhmer && lesson.title_km" class="map__km site-km">{{ lesson.title_km }}</span>
+            <span class="map__meta">
+              {{ $t(skillTitle(lesson.skill)) }}
+              <template v-if="lesson.best_percent !== null"> · {{ lesson.best_percent }}%</template>
+            </span>
+            <span v-if="lesson.state === 'done'" class="visually-hidden">{{ $t("Done") }}</span>
+          </RouterLink>
+        </li>
+
+        <!-- The prize at the end of the level -->
+        <li v-if="!skill && lessons.length" class="map__step map__step--prize" :style="{ '--x': mapOffset(lessons.length) }">
+          <span class="map__link">
+            <span class="map__dot" aria-hidden="true"><VIcon icon="tabler-certificate" size="34" /></span>
+            <span class="map__name">{{ $t("Certificate") }} · {{ path.level.code }}</span>
           </span>
-
-          <!-- The lesson to do now: a big card -->
-          <RouterLink v-if="lesson.state === 'current'" :to="studentLessonRoute(lesson.slug)" class="path__current">
-            <span class="path__now">{{ $t("Now · Lesson {n}", { n: lesson.number }) }}</span>
-            <span class="path__text">
-              <span class="path__name">{{ lesson.title_en }}</span>
-              <span v-if="isKhmer && lesson.title_km" class="path__km site-km">{{ lesson.title_km }}</span>
-              <span class="path__meta">{{ $t(skillTitle(lesson.skill)) }}</span>
-            </span>
-            <span class="site-btn path__go">
-              {{ $t("Start lesson") }}
-              <VIcon icon="tabler-arrow-right" size="18" />
-            </span>
-          </RouterLink>
-
-          <RouterLink v-else :to="studentLessonRoute(lesson.slug)" class="path__row">
-            <span class="path__text">
-              <span class="path__name">{{ lesson.title_en }}</span>
-              <span class="path__meta">
-                {{ $t(skillTitle(lesson.skill)) }}
-                <template v-if="lesson.best_percent !== null"> · {{ lesson.best_percent }}%</template>
-              </span>
-              <span class="visually-hidden">{{ lesson.state === "done" ? $t("Done") : "" }}</span>
-            </span>
-            <VIcon icon="tabler-chevron-right" size="20" class="path__chevron" />
-          </RouterLink>
         </li>
       </ol>
 
@@ -292,58 +301,79 @@ watch(
 }
 
 .learn__title {
-  font-size: clamp(28px, 4vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
+// The level: a blue banner
 .learn__level {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--brand-bg-alt);
+  gap: 10px;
+  padding: 18px;
+  border: 2.5px solid var(--brand-ink);
+  border-radius: 20px;
+  background: var(--brand-blue);
+  box-shadow: 5px 5px 0 var(--brand-ink);
+  color: #fff;
 }
 
 .learn__level-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+.learn__level-code {
+  color: #ffd2ae;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .learn__level-name {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.25;
 }
 
 .learn__change {
-  color: var(--brand-blue) !important;
-  font-size: 15px;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: var(--bold-line);
+  border-radius: 12px;
+  background: var(--brand-bg);
+  color: var(--brand-ink) !important;
+  font-size: 14px;
+  font-weight: 800;
   text-decoration: none;
 }
 
 .learn__bar {
   display: block;
-  height: 6px;
+  height: 12px;
   overflow: hidden;
-  border-radius: 3px;
-  background: var(--brand-line);
+  border: var(--bold-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
 
   span {
     display: block;
     height: 100%;
-    border-radius: 3px;
-    background: var(--brand-blue);
+    background: var(--brand-orange);
     transition: width 0.3s;
   }
 }
 
 .learn__count {
-  color: var(--brand-grey);
+  color: #e4e9fb;
   font-size: 14px;
+  font-weight: 600;
 }
 
 .learn__levels {
@@ -354,21 +384,21 @@ watch(
 
 .learn__level-chip {
   min-width: 56px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
-  border: 1.5px solid var(--brand-line);
-  border-radius: 999px;
+  border: var(--bold-line);
+  border-radius: 12px;
   background: #fff;
   color: var(--brand-ink);
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 800;
   cursor: pointer;
 
   &.is-on {
-    border-color: var(--brand-blue);
-    background: var(--brand-blue-soft);
-    color: var(--brand-blue);
+    background: var(--brand-ink);
+    box-shadow: 3px 3px 0 var(--brand-orange);
+    color: #fff;
   }
 }
 
@@ -397,9 +427,10 @@ watch(
   width: 100%;
   min-height: 48px;
   padding: 0 44px;
-  border: 1.5px solid var(--brand-line);
+  border: var(--bold-line);
   border-radius: 14px;
-  background: var(--brand-bg-alt);
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--brand-ink);
   color: var(--brand-ink);
   font: inherit;
   font-size: 16px; // 16px: phones do not zoom in when it gets focus
@@ -412,8 +443,7 @@ watch(
   }
 
   &:focus {
-    border-color: var(--brand-blue);
-    background: #fff;
+    box-shadow: 3px 3px 0 var(--brand-blue);
     outline: none;
   }
 
@@ -466,15 +496,15 @@ watch(
   flex: none;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 42px;
   padding: 0 14px;
-  border: 1.5px solid var(--brand-line);
-  border-radius: 999px;
+  border: var(--bold-line);
+  border-radius: 12px;
   background: #fff;
   color: var(--brand-ink);
   font: inherit;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 
@@ -483,12 +513,12 @@ watch(
   }
 
   &.is-on {
-    border-color: var(--brand-blue);
-    background: var(--brand-blue-soft);
-    color: var(--brand-blue);
+    background: var(--brand-orange);
+    box-shadow: 2px 2px 0 var(--brand-ink);
+    color: var(--brand-ink);
 
     .v-icon {
-      color: var(--brand-blue);
+      color: var(--brand-ink);
     }
   }
 
@@ -561,106 +591,161 @@ watch(
   cursor: pointer;
 }
 
-// ── The path: dots joined by a line ──
-.path {
-  position: relative;
+// Search results fade while a new answer loads
+.path--loading {
+  opacity: 0.6;
+}
+
+// ── The map (T101): circles winding left and right ──
+.map {
+  --map-step: 56px;
+
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
   transition: opacity 0.15s;
 
-  &::before {
-    position: absolute;
-    inset-block: 28px;
-    inset-inline-start: 17px;
-    width: 2px;
-    background: var(--brand-line);
-    content: "";
-  }
-
-  &--loading {
-    opacity: 0.5;
+  @media (min-width: 600px) {
+    --map-step: 88px;
   }
 }
 
-.path__item {
+.map__step {
+  width: 168px;
+  transform: translateX(calc(var(--x, 0) * var(--map-step)));
+}
+
+.map__link {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 2px;
+  color: var(--brand-ink) !important;
+  text-align: center;
+  text-decoration: none;
+
+  &:is(a):hover .map__dot {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--brand-ink);
+  }
 }
 
-.path__dot {
+.map__dot {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 2px solid var(--brand-line);
+  width: 72px;
+  height: 72px;
+  margin-block-end: 6px;
+  border: 2.5px dashed var(--brand-ink);
   border-radius: 50%;
+  background: var(--brand-bg);
+  color: var(--brand-ink);
+  font-size: 22px;
+  font-weight: 800;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.map__step--done .map__dot {
+  border-style: solid;
   background: #fff;
-  color: var(--brand-grey);
-  font-size: 14px;
-  font-weight: 600;
+  box-shadow: 4px 4px 0 var(--brand-ink);
+  color: var(--brand-green-text);
 }
 
-.path__item--done .path__dot {
-  border-color: var(--brand-green);
-  background: var(--brand-green);
+.map__step--current .map__dot {
+  width: 96px;
+  height: 96px;
+  border: 3px solid var(--brand-ink);
+  background: var(--brand-orange);
+  box-shadow: 5px 5px 0 var(--brand-ink), 0 0 0 9px rgba(255, 138, 61, 0.3);
+}
+
+.map__step--current .map__link:hover .map__dot {
+  box-shadow: 7px 7px 0 var(--brand-ink), 0 0 0 9px rgba(255, 138, 61, 0.3);
+}
+
+.map__step--prize .map__dot {
+  width: 84px;
+  height: 84px;
+  border: 2.5px solid var(--brand-ink);
+  border-radius: 22px;
+  background: var(--brand-ink);
+  color: var(--brand-orange);
+  transform: rotate(-6deg);
+}
+
+// "Start" bubble above the lesson to do now
+.map__start {
+  position: relative;
+  margin-block-end: 10px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--brand-ink);
   color: #fff;
-}
-
-.path__item--current {
-  align-items: flex-start;
-  padding-block: 4px;
-
-  .path__dot {
-    margin-block-start: 18px;
-    border-color: var(--brand-blue);
-    background: var(--brand-blue);
-    color: #fff;
-    box-shadow: 0 0 0 5px var(--brand-blue-soft);
-  }
-}
-
-.path__row {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  min-height: 64px;
-  color: var(--brand-ink) !important;
-  text-decoration: none;
-
-  &:hover .path__name {
-    color: var(--brand-blue);
-  }
-}
-
-.path__current {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--brand-blue-soft);
-  color: var(--brand-ink) !important;
-  text-decoration: none;
-}
-
-.path__now {
-  color: var(--brand-blue-dark);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  animation: map-bob 1.6s ease-in-out infinite;
+
+  &::after {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 50%;
+    border: 6px solid transparent;
+    border-block-start-color: var(--brand-ink);
+    content: "";
+    transform: translateX(-50%);
+  }
+}
+
+.map__name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.map__step--current .map__name {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.map__km {
+  color: var(--brand-grey);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.map__meta {
+  color: var(--brand-grey);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@keyframes map-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__start {
+    animation: none;
+  }
+
+  .map__dot {
+    transition: none;
+  }
+
+  .map__link:is(a):hover .map__dot {
+    transform: none;
+  }
 }
 
 .path__text {
@@ -677,11 +762,6 @@ watch(
   transition: color 0.15s;
 }
 
-.path__current .path__name {
-  font-size: 18px;
-  font-weight: 700;
-}
-
 .path__km {
   color: #3a3a3c;
   font-size: 15px;
@@ -690,11 +770,6 @@ watch(
 .path__meta {
   color: var(--brand-grey);
   font-size: 14px;
-}
-
-.path__go {
-  min-height: 48px;
-  border-radius: 12px;
 }
 
 .path__chevron {

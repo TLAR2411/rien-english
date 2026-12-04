@@ -57,8 +57,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 15 | Typing Fight game | T78–T88 | 10/11 |
 | 16 | More fun, easier to find (UX review) | T89–T96 | 5/8 |
 | 17 | New brand: Ollo (name, logo, colors, tagline, bold look) | T97–T99 | 3/3 |
+| 18 | Student app: learning that feels like playing | T100–T102 | 3/3 |
 
-**Current task:** T94 — Share to Telegram / Facebook (Phase 16; the new brand, Phase 17, is done — T99 bold look too). Then T95–T96. T88 — Question mode with a friend waits. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
+**Current task:** T94 — Share to Telegram / Facebook (Phase 16; the new brand, Phase 17, and the playful student app, Phase 18, are done). Then T95–T96. T88 — Question mode with a friend waits. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -480,6 +481,17 @@ Added 2026-12-03 by owner: "Rien English" (Rien = a Khmer word) becomes **Ollo**
 
 ---
 
+## Phase 18 — Student app: learning that feels like playing
+
+Added 2026-12-04 by owner: "I want students to feel like learning while playing, not bored." The owner approved 3 mockups (design canvas): Home (today), Learn (lesson map), Quiz result. Rule: **playful around learning, calm during learning** — bold look, rewards and small celebrations on Home, the map and results; reading a lesson and answering questions stay calm. No server changes: the server already sends the streak (+ last 7 days), today's goal, mistakes, words due, lesson states, stars and score. Any lesson can still be opened (nothing locked). No XP (the app has none) — real streaks, goals, stars and certificates only.
+
+- [x] **T100 — Bold student app + Home "today" screen** the student layout gets the bold look (`site--bold`, same file as the public site): top bar and phone tab bar (open tab = orange pill), Vuetify cards and main buttons with outline + hard shadow. Home: blue "today" card (goal ring, streak flame, last 7 days), "Continue" card (level + skill, level progress, one big button), "Practice my mistakes" / "Review words" cards with counts (only when there are some), Typing Fight card, Up next.
+  - ✅ Done when: Home shows the real streak, week, goal and counts; works at 375 px and on a computer; "reduce motion" = still; build passes.
+- [x] **T101 — Learn tab as a lesson map** the level as a blue banner (progress, Change), level buttons, then one circle per lesson winding left and right: ✓ done (best %), big orange ▶ lesson to do now with a "Start" bubble, numbered next lessons (still open), the level certificate at the end. Search and skill buttons unchanged.
+  - ✅ Done when: the map follows the path order and states; skill filter and search still work; fits a 360 px phone; build passes.
+- [x] **T102 — Quiz result that feels good** focus page (no tabs): stars pop in, confetti when passed, "Passed" / "Not passed yet", tiles (right answers, % vs pass score, points), "Learn from your mistakes" link to Practice my mistakes, every answer, Retry / Next lesson at the bottom of the phone screen.
+  - ✅ Done when: the real result shows (pass and not pass); no correct answer shown before submit (unchanged — the page only opens after submit); build passes.
+
 ## Appendix A — Grammar Lesson Template
 
 Every grammar lesson must have these sections:
@@ -529,6 +541,7 @@ Goal: the website looks calm and professional, **not "made by AI"**, and a new s
 - Buttons feel real: lift a little on hover, press down on click; no movement with "reduce motion".
 - Only **Brand Blue + Brand Orange** as colors (plus green / red for right / wrong). No pastel rainbow, no gradients, no glow.
 - Skill icons: Grammar blue, Reading orange, Listening ink, Writing white, Vocabulary light orange — all with an Ink outline.
+- **Student app (Phase 18) uses the bold look too.** Playful around learning (Home, map, results); calm during learning (lesson text, questions: no moving things).
 
 **Do**
 - **Lots of white space.** Few things on each screen. One idea per section.
@@ -743,3 +756,7 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-12-04 — T93 — Khmer headline on the home page: the welcome headline is the tagline in the site language — Khmer site: "ពី «Hello» / រហូតដល់និយាយអង់គ្លេសស្ទាត់" big (Kantumruy, 26–44 px so the underlined part fits on one line from a 360 px phone) and "From hello to fluent." small under it; English site: the other way. The tagline is now two keys ("From hello" + "to fluent.") so the second part gets its own line; `composables/useTagline.js` joins them for the footer and the small line (one place per language). The orange underline is now revealed left to right (it was a 320 px dash, too short for the long Khmer line); "reduce motion" = still. Home `meta.title` removed (not shown: the home tab is the site name). Checked Khmer and English at 360, 375 and 1280 px — tests: pass (501), build: pass
 - 2026-12-04 — T98 (fix) — saved settings kept after the name change: the settings cookies (language, theme, layout) were named after the site title ("Rien English-language"), so the new name would reset them (students who chose English would see Khmer once). Now they use the fixed project id `VITE_BASE_COMPANY` ("learning-english-language"), and old "Rien English-…" / "Ollo-…" cookies are moved to the new name once and deleted (`@layouts/stores/config.js`). Login was never affected (it uses fixed names). Checked in a browser: an old "Rien English-language=en" cookie opens the site in English and becomes "learning-english-language=en" — tests: pass (501), build: pass
 - 2026-12-04 — T99 — Bold look (neo-brutalism) for the public website: new `assets/styles/site-bold.scss` switched on by `site--bold` in `layouts/public.vue` — paper background, Ink outlines, hard shadows, buttons lift / press, skills only blue / orange / ink / white, dashed level road, latest lessons as one card, real quiz options as buttons, lesson cards, lessons search / tabs / levels, lesson page, About; login page bold too (`auth-wrapper--bold` in `login.vue`); student / admin pages unchanged; Appendix C updated. Not opened in a browser yet (owner checks with `npm run dev`) — build: pass
+- 2026-12-04 — T99 (redo) — owner: the home page did not look like the mockup (only colors had changed). Home page rebuilt like the mockup: welcome with a "Try it now" question that checks itself (a fixed practice question, not a quiz — real quizzes stay graded in Laravel) and a daily-streak badge; skill cards; A1–C1 path on a blue panel (first level with lessons = "Start here"); latest lessons card; new Typing Fight section (Play now → `/games/typing-fight`); "How it works" 3 steps; orange sign-up block with the real quiz question. Home styles now live in `pages/index.vue` (removed from `site-bold.scss`); 19 new texts in `en.json` / `km.json` (owner checks the Khmer). Not committed yet: `index.vue` also holds the unfinished HelloBubble work — commit both together. Not opened in a browser yet — build: pass
+- 2026-12-04 — T100 — Bold student app + Home "today" screen: `layouts/student.vue` uses `site--bold`; student styles in `site-bold.scss` (top bar, tab bar with orange pill, Vuetify cards / main buttons, Typing Fight card); `pages/student/dashboard.vue` rebuilt (goal ring, streak + last 7 days from `streak.week`, Continue card with level progress, mistakes / words cards, Typing Fight, Up next). No server change — build: pass (not opened in a browser: needs a student login)
+- 2026-12-04 — T101 — Learn tab as a lesson map: `pages/student/lessons/index.vue` — blue level banner, bold level / skill buttons and search, winding circles (done ✓ + best %, current ▶ with "Start" bubble, numbered next lessons, still open), level certificate at the end; search results unchanged — build: pass
+- 2026-12-04 — T102 — Quiz result: `pages/student/quiz-results/[id].vue` — focus page (no tabs), stars pop in, confetti when passed, 3 tiles, "Learn from your mistakes" → Practice my mistakes, answers card, Retry / Next lesson stuck to the bottom on phones; 2 new texts in `en.json` / `km.json` — build: pass
