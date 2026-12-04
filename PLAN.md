@@ -56,9 +56,9 @@ A website where Cambodian students learn English: **Grammar, Reading, Listening,
 | 14 | Website extras | T74–T77 | 4/4 |
 | 15 | Typing Fight game | T78–T88 | 10/11 |
 | 16 | More fun, easier to find (UX review) | T89–T96 | 5/8 |
-| 17 | New brand: Ollo (name, logo, colors, tagline) | T97–T98 | 2/2 |
+| 17 | New brand: Ollo (name, logo, colors, tagline, bold look) | T97–T99 | 3/3 |
 
-**Current task:** T94 — Share to Telegram / Facebook (Phase 16; the new brand, Phase 17, is done). Then T95–T96. T88 — Question mode with a friend waits. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
+**Current task:** T94 — Share to Telegram / Facebook (Phase 16; the new brand, Phase 17, is done — T99 bold look too). Then T95–T96. T88 — Question mode with a friend waits. T42 — Launch checklist still waits for the real server. Phase 9 (paid courses) only when the owner asks.
 
 ---
 
@@ -475,6 +475,9 @@ Added 2026-12-03 by owner: "Rien English" (Rien = a Khmer word) becomes **Ollo**
   - ✅ Done when: no visible "Rien" is left (search the code); Feature test: the Telegram message and the certificate use the app name; tests and build pass.
   - ⚠️ Owner does (outside the code): set `APP_NAME=Ollo` and the `VITE_APP_*` names in the real `.env` files on the server; the Telegram bot name and photo; the Google sign-in app name and logo (Google Cloud console); the web address; the Facebook page; (optional) the GitHub repo name `rien-english`.
 
+- [x] **T99 — Bold look (neo-brutalism) for the public website** owner asked 2026-12-04 (from a redesign mockup; "the old colors look like AI"): warm paper background, black ink outlines, hard shadows with no blur, only blue + orange (no pastel colors). Public pages only: home, top bar, footer, lessons list, lesson cards, one lesson, About, Privacy, sign-up / forgot password, and the login page. Student and admin pages keep the calm look. One style file `assets/styles/site-bold.scss`, switched on by the class `site--bold` in `layouts/public.vue` (remove the class = old look back); the login page has its own small block (`auth-wrapper--bold`). Appendix C updated.
+  - ✅ Done when: the public pages use the bold look on phone and computer; student / admin pages unchanged; "reduce motion" = no lifting buttons; build passes.
+
 ---
 
 ## Appendix A — Grammar Lesson Template
@@ -495,7 +498,7 @@ Every grammar lesson must have these sections:
 - **A2:** Past Simple (regular) · Past Simple (irregular) · Past Continuous · will · going to · comparatives · superlatives · countable/uncountable · some/any · much/many/a lot of · adverbs of frequency · must/have to · should · object pronouns · possessive 's
 - **B1:** Present Perfect · Present Perfect vs Past Simple · Present Perfect Continuous · first conditional · second conditional · passive voice · relative clauses · gerund vs infinitive · reported speech · used to · modals of possibility · linking words
 
-## Appendix C — Design rules (clean, simple, Apple-style)
+## Appendix C — Design rules (clean, simple — bold look on the public website)
 
 Goal: the website looks calm and professional, **not "made by AI"**, and a new student understands it in 5 seconds.
 
@@ -518,6 +521,14 @@ Goal: the website looks calm and professional, **not "made by AI"**, and a new s
 | Wrong answer | Red | `#DC2626` |
 | Stars / streak only | Amber | `#F59E0B` |
 | Warm accent — the logo's orange bubble and small touches only (badge, headline underline, tip box), never buttons, never white text on it | Brand Orange / text / soft | `#FF8A3D` / `#B4541A` / `#FFF4EA` |
+
+**Bold look — public website only (T99, owner's choice 2026-12-04)**
+- Style name: **neo-brutalism** (soft / playful). Code: `assets/styles/site-bold.scss`, class `site--bold` on the public layout. Student and admin pages keep the calm look below.
+- **Paper** background `#FBF7F0`, darker paper sections `#F3ECE0`, white cards. Text Ink `#1D1D1F`, second text warm grey `#57534E`.
+- **Black outlines** (2 px Ink) on buttons, cards, inputs, badges. **Hard shadows**: Ink, moved right and down (3–8 px), **never blurred**.
+- Buttons feel real: lift a little on hover, press down on click; no movement with "reduce motion".
+- Only **Brand Blue + Brand Orange** as colors (plus green / red for right / wrong). No pastel rainbow, no gradients, no glow.
+- Skill icons: Grammar blue, Reading orange, Listening ink, Writing white, Vocabulary light orange — all with an Ink outline.
 
 **Do**
 - **Lots of white space.** Few things on each screen. One idea per section.
@@ -731,3 +742,4 @@ _(One line per finished task: date — task — what changed — tests result)_
 - 2026-12-04 — T98 — Ollo name and tagline everywhere: the name now comes only from `.env` — website: new `utils/brand.js` (`APP_NAME` from `VITE_APP_NAME`, `APP_DESCRIPTION` from new `VITE_APP_DESCRIPTION`) used by page titles and link previews (`seo.js`, `index.html`, quiz result and certificate tabs), the logo label, top bars, footer (© Ollo + tagline), About and Privacy texts (privacy date 2026-12-04) and the Typing Fight invite ("…on {name}!"); Laravel: Telegram bot + daily reminder texts use `:app` = `config('app.name')` (HTML-escaped), new certificate codes start with the site name's letters (OLLO-A1-…; old RIEN-… codes keep working); `APP_NAME=Ollo` in `API/.env.example`, Ollo names in `WEB/.env.example`, phone app name and description. Tagline "From hello to fluent." / "ពី «Hello» រហូតដល់និយាយអង់គ្លេសស្ទាត់": home headline (English big, Khmer under it from `km.json`), footer, About intro, link preview description. Kept: saved-setting keys `rien.*`, old migration comments, the village "Sala Rien". 3 new Feature tests (bot and reminder say the name from APP_NAME, escaped; certificate code from the name); test data renamed. Checked home (1280 + 375 px), About (375 px), tab title "Ollo", footer in a browser — tests: pass (501), build: pass
 - 2026-12-04 — T93 — Khmer headline on the home page: the welcome headline is the tagline in the site language — Khmer site: "ពី «Hello» / រហូតដល់និយាយអង់គ្លេសស្ទាត់" big (Kantumruy, 26–44 px so the underlined part fits on one line from a 360 px phone) and "From hello to fluent." small under it; English site: the other way. The tagline is now two keys ("From hello" + "to fluent.") so the second part gets its own line; `composables/useTagline.js` joins them for the footer and the small line (one place per language). The orange underline is now revealed left to right (it was a 320 px dash, too short for the long Khmer line); "reduce motion" = still. Home `meta.title` removed (not shown: the home tab is the site name). Checked Khmer and English at 360, 375 and 1280 px — tests: pass (501), build: pass
 - 2026-12-04 — T98 (fix) — saved settings kept after the name change: the settings cookies (language, theme, layout) were named after the site title ("Rien English-language"), so the new name would reset them (students who chose English would see Khmer once). Now they use the fixed project id `VITE_BASE_COMPANY` ("learning-english-language"), and old "Rien English-…" / "Ollo-…" cookies are moved to the new name once and deleted (`@layouts/stores/config.js`). Login was never affected (it uses fixed names). Checked in a browser: an old "Rien English-language=en" cookie opens the site in English and becomes "learning-english-language=en" — tests: pass (501), build: pass
+- 2026-12-04 — T99 — Bold look (neo-brutalism) for the public website: new `assets/styles/site-bold.scss` switched on by `site--bold` in `layouts/public.vue` — paper background, Ink outlines, hard shadows, buttons lift / press, skills only blue / orange / ink / white, dashed level road, latest lessons as one card, real quiz options as buttons, lesson cards, lessons search / tabs / levels, lesson page, About; login page bold too (`auth-wrapper--bold` in `login.vue`); student / admin pages unchanged; Appendix C updated. Not opened in a browser yet (owner checks with `npm run dev`) — build: pass

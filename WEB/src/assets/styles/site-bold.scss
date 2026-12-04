@@ -1,0 +1,541 @@
+/*
+ * Bold look (neo-brutalism) for the PUBLIC website only — PLAN.md Appendix C.
+ * layouts/public.vue adds the class `site--bold`; the student and admin pages
+ * do not have it, so they keep their calm look.
+ *
+ * The idea: warm paper background, black ink outlines, hard shadows (no blur),
+ * only the brand blue + orange. Things you can press look like real buttons:
+ * they lift a little on hover and press down on click.
+ *
+ * Every rule starts with `.site.site--bold` so it wins over the pages' own
+ * (scoped) styles. To go back to the calm look: remove `site--bold` in
+ * layouts/public.vue.
+ */
+
+.site.site--bold {
+  --brand-bg: #fbf7f0; // paper
+  --brand-bg-alt: #f3ece0; // darker paper (sections)
+  --brand-ink: #1d1d1f;
+  --brand-grey: #57534e; // warm grey: 7 : 1 on paper
+  --brand-line: #e4dccd; // soft lines (skeletons, small dividers)
+  --brand-radius: 16px;
+  --bold-line: 2px solid var(--brand-ink);
+  --bold-shadow: 4px 4px 0 var(--brand-ink);
+  --bold-shadow-hover: 6px 6px 0 var(--brand-ink);
+  --bold-shadow-big: 8px 8px 0 var(--brand-ink);
+
+  background: var(--brand-bg);
+
+  // ── Shared pieces (site.scss) ──
+  .site-btn {
+    border: var(--bold-line);
+    border-radius: 14px;
+    box-shadow: var(--bold-shadow);
+    font-weight: 700;
+    transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--bold-shadow-hover);
+    }
+
+    &:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--brand-ink);
+    }
+
+    &--small {
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--brand-ink);
+    }
+  }
+
+  .site-link {
+    font-weight: 700;
+  }
+
+  .site-tag {
+    border: 1.5px solid var(--brand-ink);
+    background: #fff;
+    color: var(--brand-ink);
+    font-weight: 600;
+
+    &--level {
+      background: var(--brand-blue);
+      color: #fff;
+    }
+  }
+
+  .site-speak {
+    border: var(--bold-line);
+    background: #fff;
+    box-shadow: 2px 2px 0 var(--brand-ink);
+    transition: transform 0.12s, box-shadow 0.12s;
+
+    &:hover {
+      background: var(--brand-orange);
+      color: var(--brand-ink);
+    }
+
+    &:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+  }
+
+  // Skills: only blue, orange, ink and white (no pastel rainbow).
+  // --skill = text color (readable on white), fill/on = the icon square.
+  .skill-tone {
+    --skill: var(--brand-blue);
+    --skill-fill: var(--brand-blue);
+    --skill-on: #fff;
+
+    &--reading {
+      --skill: var(--brand-orange-text);
+      --skill-fill: var(--brand-orange);
+      --skill-on: var(--brand-ink);
+    }
+
+    &--listening {
+      --skill: var(--brand-ink);
+      --skill-fill: var(--brand-ink);
+      --skill-on: #fff;
+    }
+
+    &--writing {
+      --skill: var(--brand-ink);
+      --skill-fill: #fff;
+      --skill-on: var(--brand-ink);
+    }
+
+    &--vocabulary {
+      --skill: var(--brand-orange-text);
+      --skill-fill: var(--brand-orange-soft);
+      --skill-on: var(--brand-ink);
+    }
+  }
+
+  .skill-icon {
+    border: var(--bold-line);
+    background: var(--skill-fill, var(--brand-blue));
+    color: var(--skill-on, #fff);
+
+    &--small {
+      border-width: 1.5px;
+    }
+  }
+
+  .site-skeleton {
+    background: var(--brand-line);
+  }
+
+  // Vuetify text boxes (sign-up, forgot password): black outline, white inside
+  .v-field {
+    --v-field-border-opacity: 1;
+    --v-field-border-width: 2px;
+
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .v-field__outline {
+    color: var(--brand-ink);
+  }
+
+  .v-field--focused .v-field__outline {
+    color: var(--brand-blue);
+  }
+
+  // ── Top bar ──
+  .site-header,
+  .site-header--raised {
+    border-block-end: var(--bold-line);
+    background: var(--brand-bg);
+    backdrop-filter: none;
+  }
+
+  .site-header__divider {
+    width: 2px;
+    background: var(--brand-ink);
+  }
+
+  .site-header__link {
+    font-weight: 600;
+  }
+
+  .site-header__panel {
+    border-block-start: var(--bold-line);
+    background: var(--brand-bg);
+  }
+
+  .site-header__panel-link {
+    border-block-end: 1.5px solid var(--brand-ink);
+    font-weight: 600;
+  }
+
+  // ── Footer ──
+  .site-footer {
+    border-block-start: var(--bold-line);
+    background: var(--brand-bg-alt);
+  }
+
+  // ── Lesson card (lessons list) ──
+  .lesson-card {
+    border: var(--bold-line);
+    background: #fff;
+    box-shadow: var(--bold-shadow);
+    transition: transform 0.15s, box-shadow 0.15s;
+
+    &:hover {
+      border-color: var(--brand-ink);
+      transform: translate(-3px, -3px);
+      box-shadow: 7px 7px 0 var(--brand-ink);
+    }
+  }
+
+  .lesson-card__level {
+    border: 1.5px solid var(--brand-ink);
+    background: #fff;
+  }
+
+  .lesson-card__foot {
+    border-block-start: 1.5px solid var(--brand-ink);
+  }
+
+  // ── Home page (pages/index.vue) ──
+  .landing-hero::before {
+    background-image: radial-gradient(rgba(29, 29, 31, 0.14) 1.2px, transparent 1.2px);
+  }
+
+  .landing-badge {
+    border: var(--bold-line);
+    background: #fff;
+    color: var(--brand-ink);
+    box-shadow: 2px 2px 0 var(--brand-ink);
+  }
+
+  .landing-badge__free {
+    background: var(--brand-orange);
+    color: var(--brand-ink);
+  }
+
+  .landing-hero__mark path {
+    stroke-width: 7;
+  }
+
+  // the "hello" chat bubble: a hard shadow that follows the tail too
+  .hello {
+    filter: drop-shadow(0.05em 0.05em 0 var(--brand-ink));
+  }
+
+  .landing-hero__actions .site-btn {
+    box-shadow: 5px 5px 0 var(--brand-ink);
+
+    &:hover {
+      box-shadow: 7px 7px 0 var(--brand-ink);
+    }
+  }
+
+  .landing-eyebrow {
+    color: var(--brand-orange-text) !important;
+  }
+
+  // Lesson preview: a dashed ring instead of the soft blue circle
+  .demo::before {
+    border: 2px dashed rgba(29, 29, 31, 0.35);
+    background: none;
+  }
+
+  .demo__phone {
+    border: var(--bold-line);
+    box-shadow: 10px 10px 0 var(--brand-orange), 10px 10px 0 2px var(--brand-ink);
+  }
+
+  .demo__bar {
+    height: 8px;
+    border: 1.5px solid var(--brand-ink);
+    background: #fff;
+  }
+
+  .demo__msg {
+    border: 1.5px solid var(--brand-ink);
+  }
+
+  .demo__tip {
+    border: 1.5px solid var(--brand-ink);
+  }
+
+  .demo__btn {
+    border: var(--bold-line);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+  }
+
+  .demo__float {
+    border: var(--bold-line);
+    box-shadow: var(--bold-shadow);
+  }
+
+  .demo__check {
+    border: 1.5px solid var(--brand-ink);
+  }
+
+  @media (max-width: 899px) {
+    .demo__phone {
+      border: 0;
+      box-shadow: none;
+    }
+
+    .demo__screen {
+      border: var(--bold-line);
+      box-shadow: var(--bold-shadow-big);
+    }
+  }
+
+  .landing-section--alt {
+    border-block: var(--bold-line);
+  }
+
+  .skills__card {
+    border: var(--bold-line);
+    background: #fff;
+    box-shadow: var(--bold-shadow);
+
+    &:is(a):hover {
+      border-color: var(--brand-ink);
+      transform: translate(-3px, -3px);
+      box-shadow: 7px 7px 0 var(--brand-ink);
+    }
+
+    &--soon {
+      border-style: dashed;
+      box-shadow: none;
+    }
+  }
+
+  .skills__count {
+    color: var(--brand-ink);
+    font-weight: 700;
+
+    &--soon {
+      color: var(--brand-grey);
+      font-weight: 500;
+    }
+  }
+
+  // Level path: a dashed road between round "level" buttons
+  .path::before {
+    border-color: var(--brand-ink);
+    border-style: dashed;
+  }
+
+  .path__dot {
+    border: 2.5px solid var(--brand-ink);
+    background: #fff;
+    color: var(--brand-ink);
+    transition: transform 0.15s, box-shadow 0.15s;
+
+    &--open {
+      background: var(--brand-blue);
+      color: #fff;
+      box-shadow: 3px 3px 0 var(--brand-ink);
+    }
+
+    &--skeleton {
+      border: 0;
+      background: var(--brand-line);
+    }
+  }
+
+  .path__link:hover .path__dot--open {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--brand-ink);
+  }
+
+  // Latest lessons: one card with rows
+  .latest {
+    overflow: hidden;
+    border: var(--bold-line);
+    border-radius: var(--brand-radius);
+    background: #fff;
+    box-shadow: var(--bold-shadow);
+  }
+
+  .latest > li:last-child .latest__row {
+    border-block-end: 0;
+  }
+
+  .latest__row {
+    padding-inline: 20px;
+    border-block-end: 1.5px solid var(--brand-ink);
+    transition: background-color 0.15s;
+
+    &:hover {
+      background: var(--brand-orange-soft);
+    }
+  }
+
+  .latest__level {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    padding: 2px 8px;
+    border: 1.5px solid var(--brand-ink);
+    border-radius: 8px;
+    background: var(--brand-blue);
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .latest__arrow {
+    color: var(--brand-ink);
+  }
+
+  // Test yourself
+  .test__card {
+    border: var(--bold-line);
+    box-shadow: var(--bold-shadow-big);
+  }
+
+  .test__option {
+    border: var(--bold-line);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+    font-weight: 600;
+    transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
+
+    &:hover {
+      border-color: var(--brand-ink);
+      transform: translate(-2px, -2px);
+      box-shadow: 5px 5px 0 var(--brand-ink);
+    }
+
+    &--picked,
+    &--picked:hover {
+      border-color: var(--brand-ink);
+      background: var(--brand-blue);
+      color: #fff;
+    }
+  }
+
+  // ── Lessons list (pages/lessons/index.vue) ──
+  .lessons-hero {
+    border-block-end: var(--bold-line);
+    background-color: var(--brand-bg-alt);
+    background-image: radial-gradient(rgba(29, 29, 31, 0.12) 1.2px, transparent 1.2px);
+  }
+
+  .lessons-search {
+    border: var(--bold-line);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+
+    &:focus-within {
+      border-color: var(--brand-ink);
+      box-shadow: 3px 3px 0 var(--brand-blue);
+    }
+  }
+
+  .lessons-tabs {
+    margin-block-end: -2px;
+  }
+
+  .lessons-tabs__tab {
+    border-width: 2px;
+    font-weight: 600;
+
+    &.is-on {
+      border-color: var(--brand-ink);
+      background: var(--brand-bg);
+      box-shadow: inset 0 -4px 0 var(--brand-orange);
+    }
+  }
+
+  .lessons-levels__chip {
+    border: var(--bold-line);
+    font-weight: 600;
+
+    &.is-on {
+      box-shadow: 3px 3px 0 var(--brand-orange);
+    }
+  }
+
+  .lessons-skeleton {
+    border: 2px solid var(--brand-line);
+  }
+
+  .lessons-empty {
+    border: 2px dashed var(--brand-ink);
+    background: #fff;
+  }
+
+  .lessons-cta {
+    border: 2.5px solid var(--brand-ink);
+    box-shadow: var(--bold-shadow-big);
+  }
+
+  .lessons-cta__btn {
+    border: var(--bold-line);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+    font-weight: 700;
+
+    &:hover {
+      background: var(--brand-orange);
+    }
+  }
+
+  // ── One lesson (pages/lessons/[slug].vue) ──
+  .lesson-page__lang {
+    border: var(--bold-line);
+    background: #fff;
+
+    button[aria-pressed="true"],
+    .is-on {
+      background: var(--brand-ink);
+      color: #fff;
+      box-shadow: none;
+    }
+  }
+
+  .lesson-quiz {
+    border: var(--bold-line);
+    box-shadow: var(--bold-shadow-big);
+  }
+
+  .lesson-write__topic {
+    border: var(--bold-line);
+    background: #fff;
+  }
+
+  // ── About ──
+  .about-page__photo {
+    border: 2.5px solid var(--brand-ink);
+    box-shadow: var(--bold-shadow);
+  }
+
+  .about-page__list > li {
+    border-inline-start-color: var(--brand-ink);
+  }
+
+  .privacy-page__footer {
+    border-block-start: var(--bold-line);
+  }
+}
+
+// People who turn off motion: no lifting / pressing
+@media (prefers-reduced-motion: reduce) {
+  .site.site--bold {
+    .site-btn,
+    .site-speak,
+    .lesson-card,
+    .skills__card,
+    .path__dot,
+    .test__option {
+      transition: none;
+
+      &:hover,
+      &:active {
+        transform: none;
+      }
+    }
+  }
+}

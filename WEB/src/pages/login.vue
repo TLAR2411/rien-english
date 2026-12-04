@@ -109,7 +109,7 @@ const forgotPasswordLink = computed(() =>
   <!-- Logo animation after a good login (stays until the next page opens) -->
   <LoginLogoScreen v-if="showLogoScreen" />
 
-  <div class="auth-wrapper d-flex align-center justify-center">
+  <div class="auth-wrapper auth-wrapper--bold d-flex align-center justify-center">
     <div class="position-relative my-sm-16">
       <!-- 👉 Top shape -->
       <VNodeRenderer
@@ -217,5 +217,72 @@ const forgotPasswordLink = computed(() =>
 .auth-card {
   width: 350px !important;
   max-width: 90vw !important;
+}
+
+// Bold look like the public website (assets/styles/site-bold.scss):
+// paper background, black outline and a hard shadow, no corner shapes
+.auth-wrapper--bold {
+  background-color: #fbf7f0;
+  background-image: radial-gradient(rgba(29, 29, 31, 0.14) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+
+  .auth-v1-top-shape,
+  .auth-v1-bottom-shape {
+    display: none !important;
+  }
+
+  .auth-card {
+    border: 2px solid #1d1d1f;
+    border-radius: 18px !important;
+    box-shadow: 8px 8px 0 #1d1d1f !important;
+  }
+
+  .v-divider {
+    border-color: #1d1d1f;
+    opacity: 1;
+  }
+
+  .v-field {
+    --v-field-border-opacity: 1;
+    --v-field-border-width: 2px;
+
+    border-radius: 12px;
+  }
+
+  .v-field__outline {
+    color: #1d1d1f;
+  }
+
+  .v-field--focused .v-field__outline {
+    color: rgb(var(--v-theme-primary));
+  }
+
+  .v-btn[type="submit"] {
+    min-height: 46px;
+    border: 2px solid #1d1d1f;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 #1d1d1f;
+    font-weight: 700;
+    transition: transform 0.12s, box-shadow 0.12s;
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 #1d1d1f;
+    }
+
+    &:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 #1d1d1f;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &:hover,
+      &:active {
+        transform: none;
+      }
+    }
+  }
 }
 </style>
