@@ -78,7 +78,17 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
             {{ $t("Lessons explained in Khmer") }}
           </p>
 
-          <h1 class="landing-hero__title">
+          <!-- The big headline is in the website language; the other language is the small line under it -->
+          <h1 v-if="isKhmer" class="landing-hero__title landing-hero__title--km site-km">
+            រៀនអង់គ្លេស<br>
+            <span class="landing-hero__mark">
+              មួយជំហានម្តងៗ
+              <svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M3 10 C 70 4, 170 2, 297 7" />
+              </svg>
+            </span>
+          </h1>
+          <h1 v-else class="landing-hero__title">
             Learn English,<br>
             <span class="landing-hero__mark">
               step by step.
@@ -87,7 +97,8 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
               </svg>
             </span>
           </h1>
-          <p class="landing-hero__km site-km">រៀនអង់គ្លេស មួយជំហានម្តងៗ</p>
+          <p v-if="isKhmer" class="landing-hero__sub" lang="en">Learn English, step by step.</p>
+          <p v-else class="landing-hero__sub site-km" lang="km">រៀនអង់គ្លេស មួយជំហានម្តងៗ</p>
 
           <p class="site-lead landing-hero__lead">
             {{ $t("Short lessons in grammar, reading, listening, writing and vocabulary — with every rule explained in Khmer. Read any lesson, no account needed.") }}
@@ -455,7 +466,20 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   }
 }
 
-.landing-hero__km {
+// Khmer letters sit above and below the line: more line height, no tight letter spacing
+.landing-hero__title--km {
+  font-size: clamp(36px, 5.6vw, 60px);
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0;
+
+  .landing-hero__mark svg {
+    inset-block-end: 0.02em;
+  }
+}
+
+// The small line under the headline, in the other language
+.landing-hero__sub {
   margin-block-start: 18px !important;
   color: var(--rien-blue);
   font-size: clamp(19px, 2.4vw, 22px);
@@ -805,11 +829,6 @@ const totalLessons = computed(() => skills.value.reduce((sum, skill) => sum + sk
   .demo__float {
     animation: none;
   }
-}
-
-// Khmer mode: the headline stays English; lighter Khmer headings
-.site--km .landing-hero__km {
-  font-weight: 500;
 }
 
 // ── Choose a skill ──
