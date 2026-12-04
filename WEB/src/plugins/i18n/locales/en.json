@@ -3151,5 +3151,14 @@
   "Words clear": "Words clear",
   "We heard: “{words}”": "We heard: “{words}”",
   "This browser cannot check your speaking. Please open this page in Chrome, Edge or Safari.": "This browser cannot check your speaking. Please open this page in Chrome, Edge or Safari.",
-  "Listening… tap to stop": "Listening… tap to stop"
+  "Listening… tap to stop": "Listening… tap to stop",
+  "Test mode: this score is random. It did not listen to your voice. To check real speaking, set SPEAKING_DRIVER=browser in API/.env.": "Test mode: this score is random. It did not listen to your voice. To check real speaking, set SPEAKING_DRIVER=browser in API/.env.",
+  "{done} of {total} sentences said well": "{done} of {total} sentences said well",
+  "{n} of 3 stars": "{n} of 3 stars",
+  "Slow": "Slow",
+  "You said": "You said",
+  "Say this word": "Say this word",
+  "Yes! That word was clear.": "Yes! That word was clear.",
+  "We heard “{words}”. Listen, then try again.": "We heard “{words}”. Listen, then try again.",
+  "Say the word now…": "Say the word now…"
 }

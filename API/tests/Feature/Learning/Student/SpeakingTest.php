@@ -257,6 +257,31 @@ class SpeakingTest extends TestCase
         $this->assertSame(74, $attempt->score);
     }
 
+    public function test_browser_mode_gives_a_wrong_sentence_a_low_score(): void
+    {
+        $this->useBrowser();
+        $sentence = SpeakingSentence::where('text', 'I am a student.')->sole();
+
+        // The owner's test: "Hello world" for "I am a student." → every word red, score 0
+        $this->heard(['Hello world', 'hello word'], $sentence)
+            ->assertCreated()
+            ->assertJsonPath('data.score', 0)
+            ->assertJsonPath('data.completeness', 0)
+            ->assertJsonPath('data.is_sample', false)
+            ->assertJsonPath('data.words.*.color', ['red', 'red', 'red', 'red']);
+
+        // Half right: only "I am" said → the missing words stay red
+        $this->heard(['I am'], $sentence)->assertCreated()->assertJsonPath('data.score', 50);
+    }
+
+    public function test_test_mode_says_its_scores_are_samples(): void
+    {
+        config(['learning.speaking.driver' => 'fake']);
+
+        $this->getJson(self::URL)->assertJsonPath('data.mode', 'fake')->assertJsonPath('data.is_sample', true);
+        $this->send()->assertCreated()->assertJsonPath('data.is_sample', true)->assertJsonPath('data.source', 'fake');
+    }
+
     public function test_browser_mode_keeps_the_best_guess_and_reads_numbers(): void
     {
         $this->useBrowser();
