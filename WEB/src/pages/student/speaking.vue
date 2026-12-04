@@ -214,6 +214,8 @@ const PROBLEMS = {
   network: "No internet connection. Please check it and try again.",
   daily_limit: "You practised a lot today. Come back tomorrow!",
 };
+// SPEAKING_DRIVER=fake: random sample scores that never listen — say so clearly (owner testing only)
+const TEST_MODE = "Test mode: this score is random. It did not listen to your voice. To check real speaking, set SPEAKING_DRIVER=browser in API/.env.";
 const problemText = computed(() => (problem.value ? t(PROBLEMS[problem.value] ?? PROBLEMS.failed) : null));
 
 const recordLabel = computed(() => {
@@ -250,6 +252,11 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
         <span>{{ $t(PROBLEMS[data.not_ready_reason] ?? PROBLEMS.off) }}</span>
       </p>
 
+      <p v-if="data.is_sample && isReady" class="speak__note speak__note--test" role="status">
+        <VIcon icon="tabler-alert-triangle" size="20" />
+        <span>{{ $t(TEST_MODE) }}</span>
+      </p>
+
       <div v-if="data.levels.length > 1" class="speak__levels" role="group" :aria-label="$t('Level')">
         <button
           v-for="level in data.levels"
@@ -282,7 +289,7 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
         </li>
       </ol>
 
-      <p v-if="data.is_sample && isReady" class="speak__sample">{{ $t("Test mode: the scores are samples, not a real check yet.") }}</p>
+
     </template>
 
     <!-- ===== Practise one sentence ===== -->
@@ -344,6 +351,10 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
 
       <!-- Result -->
       <div v-if="result" class="speak-result">
+        <p v-if="result.is_sample" class="speak__note speak__note--test" role="status">
+          <VIcon icon="tabler-alert-triangle" size="20" />
+          <span>{{ $t(TEST_MODE) }}</span>
+        </p>
         <div class="speak-result__top">
           <span class="speak-result__score" :class="`speak-result__score--${scoreColor(result.score)}`">
             {{ result.score }}
@@ -391,7 +402,6 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
         <p v-else-if="result.extra_words?.length" class="speak-result__extra">
           {{ $t("You also said: {words}", { words: result.extra_words.join(", ") }) }}
         </p>
-        <p v-if="result.is_sample" class="speak__sample">{{ $t("Test mode: the scores are samples, not a real check yet.") }}</p>
       </div>
 
       <div class="speak__actions">
@@ -468,6 +478,14 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
     flex: none;
     margin-block-start: 2px;
     color: var(--brand-blue);
+  }
+}
+
+.speak__note--test {
+  background: var(--brand-orange-soft, #fff4ea);
+
+  .v-icon {
+    color: var(--brand-orange-text, #b4541a);
   }
 }
 
@@ -932,8 +950,7 @@ const timeLeft = computed(() => Math.max(0, MAX_SECONDS - recorder.value.seconds
   font-weight: 600;
 }
 
-.speak-result__extra,
-.speak__sample {
+.speak-result__extra {
   color: var(--brand-grey);
   font-size: 14px;
 }

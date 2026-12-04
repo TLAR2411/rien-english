@@ -3165,5 +3165,6 @@
   "Words clear": "ពាក្យច្បាស់",
   "We heard: “{words}”": "យើងបានឮ៖ “{words}”",
   "This browser cannot check your speaking. Please open this page in Chrome, Edge or Safari.": "កម្មវិធីរុករកនេះមិនអាចពិនិត្យការនិយាយរបស់អ្នកបានទេ។ សូមបើកទំព័រនេះនៅក្នុង Chrome, Edge ឬ Safari។",
-  "Listening… tap to stop": "កំពុងស្ដាប់… ចុចដើម្បីបញ្ឈប់"
+  "Listening… tap to stop": "កំពុងស្ដាប់… ចុចដើម្បីបញ្ឈប់",
+  "Test mode: this score is random. It did not listen to your voice. To check real speaking, set SPEAKING_DRIVER=browser in API/.env.": "របៀបសាកល្បង៖ ពិន្ទុនេះចៃដន្យ។ វាមិនបានស្ដាប់សំឡេងរបស់អ្នកទេ។ ដើម្បីពិនិត្យការនិយាយពិត សូមកំណត់ SPEAKING_DRIVER=browser នៅក្នុង API/.env។"
 }
