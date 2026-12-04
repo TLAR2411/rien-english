@@ -1,7 +1,8 @@
 <script setup>
 import I18n from "@core/components/I18n.vue";
 import { themeConfig } from "@themeConfig";
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
+import { APP_NAME } from "@/utils/brand";
 import { useAuthStore } from "@/stores/authStore";
 import { homePathFor } from "@/utils/homePath";
 import {
@@ -9,9 +10,10 @@ import {
   lessonsRoute,
   loginRoute,
   signUpRoute,
+  typingFightGuestRoute,
 } from "@/utils/siteRoutes";
 
-/** Top bar of the public website: logo, Lessons, language, Log in, Sign up. */
+/** Top bar of the public website: logo, Lessons, Typing Fight, language, Log in, Sign up. */
 const auth = useAuthStore();
 const route = useRoute();
 
@@ -44,9 +46,9 @@ watch(
       <RouterLink
         :to="homeRoute()"
         class="site-header__logo"
-        aria-label="Rien English — home"
+        :aria-label="`${APP_NAME} — home`"
       >
-        <RienLogo :height="28" />
+        <BrandLogo :height="28" />
       </RouterLink>
 
       <div class="site-header__actions">
@@ -67,6 +69,11 @@ watch(
           }}</RouterLink>
         </template>
         <template v-else>
+          <RouterLink
+            :to="typingFightGuestRoute()"
+            class="site-header__link site-header__desktop"
+            >{{ $t("Typing Fight") }}</RouterLink
+          >
           <RouterLink
             :to="loginRoute(redirect)"
             class="site-header__link site-header__desktop"
@@ -97,6 +104,9 @@ watch(
         <div class="site-container">
           <RouterLink :to="lessonsRoute()" class="site-header__panel-link">{{
             $t("Lessons")
+          }}</RouterLink>
+          <RouterLink :to="typingFightGuestRoute()" class="site-header__panel-link">{{
+            $t("Typing Fight")
           }}</RouterLink>
           <template v-if="!isLoggedIn">
             <RouterLink
@@ -135,7 +145,7 @@ watch(
 
   // After scrolling: a thin line and a light see-through white
   &--raised {
-    border-block-end-color: var(--rien-line);
+    border-block-end-color: var(--brand-line);
     background: rgba(255, 255, 255, 0.9);
     backdrop-filter: saturate(180%) blur(14px);
   }
@@ -144,7 +154,7 @@ watch(
 .site-header__bar {
   display: flex;
   align-items: center;
-  height: var(--rien-header-height);
+  height: var(--brand-header-height);
 }
 
 .site-header__logo {
@@ -164,7 +174,7 @@ watch(
   width: 1px;
   height: 20px;
   margin-inline: -4px;
-  background: var(--rien-line);
+  background: var(--brand-line);
 }
 
 .site-header__link {
@@ -174,7 +184,7 @@ watch(
   padding: 0;
   border: 0;
   background: none;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 15px;
   font-weight: 500;
@@ -183,7 +193,7 @@ watch(
 
   &:hover,
   &.router-link-active {
-    color: var(--rien-blue);
+    color: var(--brand-blue);
   }
 }
 
@@ -196,12 +206,12 @@ watch(
   margin-inline-end: -10px;
   border: 0;
   background: none;
-  color: var(--rien-ink);
+  color: var(--brand-ink);
   cursor: pointer;
 }
 
 .site-header__panel {
-  border-block-start: 1px solid var(--rien-line);
+  border-block-start: 1px solid var(--brand-line);
   background: #fff;
   padding-block: 8px 20px;
 
@@ -218,7 +228,7 @@ watch(
   min-height: 52px;
   padding: 0;
   border: 0;
-  border-block-end: 1px solid var(--rien-line);
+  border-block-end: 1px solid var(--brand-line);
   background: none;
   color: inherit;
   font: inherit;

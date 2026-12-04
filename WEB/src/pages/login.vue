@@ -2,15 +2,16 @@
 import authV1BottomShape from "@images/svg/auth-v1-bottom-shape.svg?raw";
 import authV1TopShape from "@images/svg/auth-v1-top-shape.svg?raw";
 import { VNodeRenderer } from "@layouts/components/VNodeRenderer";
-import { themeConfig } from "@themeConfig";
 import { useAuthStore } from "@/stores/authStore";
-import { api } from "@/utils/api";
 import { debounce } from "lodash";
 
 import AppTextField from "@/@core/components/app-form-elements/AppTextField.vue";
 import { requiredValidator } from "@/@core/utils/validators";
 import { usePwaInstall } from "@/composables/usePwaInstall";
 import { forgotPasswordRoute, signUpRoute } from "@/utils/siteRoutes";
+import { startLogoFlight } from "@/utils/flyLogoToNav";
+import LoginLogoScreen from "@/components/site/LoginLogoScreen.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 
 const { canInstall, needsIosInstructions } = usePwaInstall();
 const showInstallRow = computed(
@@ -25,31 +26,33 @@ definePage({
   },
 });
 
-const company = import.meta.env.VITE_BASE_COMPANY;
-const MainLogo = `/logo/${company}/logo-64.png`;
-
-// Stays empty until loaded, so the built-in name doesn't flash first.
-const appName = ref("");
-
-const loadAppName = async () => {
-  try {
-    const res = await api.get("app-name");
-    appName.value = res.data.data || themeConfig.app.mainTitle;
-  } catch {
-    appName.value = themeConfig.app.mainTitle;
-  }
-};
-
-onMounted(loadAppName);
-
 const route = useRoute();
 const refForm = ref();
 const isLoading = ref(false);
 const isPasswordVisible = ref(false);
 
+// After a good login, just before the next page opens: show the logo screen,
+// wait until the book has opened and the logo has drawn (see
+// LoginLogoScreen.vue), then fly the logo into the top bar.
+const LOGO_SHOW_MS = 2000;
+const showLogoScreen = ref(false);
+
+const playLogoAnimation = async () => {
+  showLogoScreen.value = true;
+  await new Promise((resolve) => setTimeout(resolve, LOGO_SHOW_MS));
+  startLogoFlight(document.querySelector(".login-logo-screen .brand-logo"));
+};
+
+// Dev-only autofill. The values live in WEB/.env.development.local
+// (gitignored, and never loaded by `npm run build`), so they are
+// never shipped to visitors.
+const devLogin = import.meta.env.DEV
+  ? { username: import.meta.env.VITE_LOGIN_USERNAME, password: import.meta.env.VITE_LOGIN_PASSWORD }
+  : {};
+
 const form = ref({
-  username: import.meta.env.VITE_LOGIN_USERNAME || null,
-  password: import.meta.env.VITE_LOGIN_PASSWORD || null,
+  username: devLogin.username || null,
+  password: devLogin.password || null,
   remember: false,
 });
 
@@ -81,11 +84,14 @@ const submit = async () => {
 
   isLoading.value = true;
   try {
-    await useAuthStore().login({
-      ...form.value,
-      latitude: coords.value.latitude,
-      longitude: coords.value.longitude,
-    });
+    await useAuthStore().login(
+      {
+        ...form.value,
+        latitude: coords.value.latitude,
+        longitude: coords.value.longitude,
+      },
+      { beforeRedirect: playLogoAnimation },
+    );
   } finally {
     isLoading.value = false;
   }
@@ -100,7 +106,10 @@ const forgotPasswordLink = computed(() =>
 </script>
 
 <template>
-  <div class="auth-wrapper d-flex align-center justify-center">
+  <!-- Logo animation after a good login (stays until the next page opens) -->
+  <LoginLogoScreen v-if="showLogoScreen" />
+
+  <div class="auth-wrapper auth-wrapper--bold d-flex align-center justify-center">
     <div class="position-relative my-sm-16">
       <!-- 👉 Top shape -->
       <VNodeRenderer
@@ -117,23 +126,11 @@ const forgotPasswordLink = computed(() =>
       <!-- 👉 Auth Card -->
       <VCard class="auth-card" width="350" max-width="90vw">
         <VCardItem class="justify-center text-center pb-2">
-          <!-- Logo Container -->
-          <div class="logo-wrapper mx-auto mb-1">
-            <img
-              class="app-logo-img"
-              :src="MainLogo"
-              alt="App Logo"
-              style="width: 50px !important"
-            />
+          <!-- Logo (hover it: the globe spins) -->
+          <div class="d-flex justify-center mb-2">
+            <BrandLogo :height="44" />
           </div>
 
-          <!-- App Title -->
-          <VCardTitle
-            class="text-primary font-weight-bold"
-            style="font-family: moul; font-size: 16px !important"
-          >
-            {{ appName || '\u00A0' }}
-          </VCardTitle>
           <VCardSubtitle
             class="text-medium-emphasis mt-1"
             style="font-size: 13px !important"
@@ -220,5 +217,72 @@ const forgotPasswordLink = computed(() =>
 .auth-card {
   width: 350px !important;
   max-width: 90vw !important;
+}
+
+// Bold look like the public website (assets/styles/site-bold.scss):
+// paper background, black outline and a hard shadow, no corner shapes
+.auth-wrapper--bold {
+  background-color: #fbf7f0;
+  background-image: radial-gradient(rgba(29, 29, 31, 0.14) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+
+  .auth-v1-top-shape,
+  .auth-v1-bottom-shape {
+    display: none !important;
+  }
+
+  .auth-card {
+    border: 2px solid #1d1d1f;
+    border-radius: 18px !important;
+    box-shadow: 8px 8px 0 #1d1d1f !important;
+  }
+
+  .v-divider {
+    border-color: #1d1d1f;
+    opacity: 1;
+  }
+
+  .v-field {
+    --v-field-border-opacity: 1;
+    --v-field-border-width: 2px;
+
+    border-radius: 12px;
+  }
+
+  .v-field__outline {
+    color: #1d1d1f;
+  }
+
+  .v-field--focused .v-field__outline {
+    color: rgb(var(--v-theme-primary));
+  }
+
+  .v-btn[type="submit"] {
+    min-height: 46px;
+    border: 2px solid #1d1d1f;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 #1d1d1f;
+    font-weight: 700;
+    transition: transform 0.12s, box-shadow 0.12s;
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 #1d1d1f;
+    }
+
+    &:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 #1d1d1f;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &:hover,
+      &:active {
+        transform: none;
+      }
+    }
+  }
 }
 </style>

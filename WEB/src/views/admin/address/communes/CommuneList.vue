@@ -19,7 +19,7 @@ const filter = ref({
   search: null,
 });
 
-const headers = [
+const headers = computed(() => [
   // { title: t("ID"), sortable: false, key: "id" },
   { title: t("Code"), key: "code", visible: true },
   { title: t("Name Khmer"), key: "name_kh", visible: true },
@@ -27,7 +27,7 @@ const headers = [
   { title: t("District"), key: "district.name_kh", visible: true },
   { title: t("Province"), key: "district.province.name_kh", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 const onDelete = async (item) => {
   try {

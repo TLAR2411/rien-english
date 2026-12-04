@@ -13,6 +13,7 @@ import svgLoader from 'vite-svg-loader'
 import Layouts from 'vite-plugin-vue-layouts'
 import { VitePWA } from 'vite-plugin-pwa' // Import the plugin
 import packageJson from './package.json'
+import seoFiles from './build/seoFiles'
 
 const buildVersion = new Date().getTime()
 
@@ -44,6 +45,7 @@ export default defineConfig(mode => {
       VueDevTools(),
       vueJsx(),
       Layouts(), // <--- Ensure it's used here
+      seoFiles(env), // robots meta + robots.txt (VITE_ALLOW_INDEXING)
 
       VitePWA({
         registerType: 'autoUpdate',        // check & install updates in bg
@@ -51,14 +53,14 @@ export default defineConfig(mode => {
         includeAssets: [`/logo/${env.VITE_BASE_COMPANY}/favicon.ico`, 'robots.txt'],
         selfDestroying: true,
         manifest: {
-          name: env.VITE_APP_TITLE_NAME || 'Learning English',
-          short_name: env.VITE_APP_SHORT_NAME || 'Learning English',
-          description: env.VITE_APP_TITLE_NAME || 'Learning English',
+          name: env.VITE_APP_TITLE_NAME || 'Ollo',
+          short_name: env.VITE_APP_SHORT_NAME || 'Ollo',
+          description: env.VITE_APP_DESCRIPTION || '',
           start_url: '/',                  // important for scope
           scope: '/',                      // make SW control whole app
           display: 'standalone',
           background_color: '#ffffff',
-          theme_color: env.VITE_PRIMARY_COLOR || '#2563EB',
+          theme_color: env.VITE_PRIMARY_COLOR || '#2A5BD7',
           icons: [
             { src: `/logo/${env.VITE_BASE_COMPANY}/logo-192.png`, sizes: '192x192', type: 'image/png' },
             { src: `/logo/${env.VITE_BASE_COMPANY}/logo-512.png`, sizes: '512x512', type: 'image/png' },

@@ -27,6 +27,7 @@ class LessonResource extends JsonResource
             'content' => $this->whenHas('content'),
             'content_km' => $this->whenHas('content_km'),
             'transcript' => $this->whenHas('transcript'),
+            'writing_prompt' => $this->whenHas('writing_prompt'),
             'checklist' => $this->whenHas('checklist'),
             'min_words' => $this->whenHas('min_words'),
             'max_words' => $this->whenHas('max_words'),
@@ -36,6 +37,9 @@ class LessonResource extends JsonResource
             'sort_order' => $this->sort_order,
             'status' => $this->status,
             'examples_count' => $this->whenCounted('examples'),
+            'words_count' => $this->whenCounted('words'),
+            // The lesson builder (show): how many quiz questions there are (0 = no quiz yet)
+            'questions_count' => $this->when($this->resource->relationLoaded('quiz'), fn () => $this->quiz?->questions_count ?? 0),
             'updated_at' => $this->updated_at,
         ];
     }

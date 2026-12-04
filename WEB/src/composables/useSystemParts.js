@@ -2,7 +2,6 @@ import { computed, unref } from "vue";
 import { usePartStore } from "@/stores/partStore";
 import DefaultNavItems from "@/navigation/vertical/index";
 import { useAdminNavigation } from "@/navigation/vertical/admin";
-import { useStudentNavigation } from "@/navigation/vertical/student";
 
 // The normalized `system_part` value for each part — what
 // usePartStore().system_part holds once router/guards.js applies
@@ -70,11 +69,11 @@ export function useSystemParts() {
 // Student system (/student/...): students only use this part, so it is not
 // in the switch menu. No permission here — the student API itself allows only
 // the `student` role (API/config/roles.php → groups.student_area).
+// No sidebar: it has its own layout with 4 tabs (layouts/student.vue).
 const HIDDEN_SYSTEM_PARTS = [
   {
     part: "student",
     matchValue: SYSTEM_PART.STUDENT,
-    navItems: useStudentNavigation,
   },
 ];
 

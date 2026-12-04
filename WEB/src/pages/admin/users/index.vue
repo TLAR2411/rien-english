@@ -54,23 +54,23 @@ const filter = ref({
   last_login: null,
 });
 
-const statusOptions = [
+const statusOptions = computed(() => [
   { title: t("Active"), value: "1" },
   { title: t("Inactive"), value: "0" },
-];
-const genderOptions = [
+]);
+const genderOptions = computed(() => [
   { title: t("Male"), value: "male" },
   { title: t("Female"), value: "female" },
-];
-const lastLoginOptions = [
+]);
+const lastLoginOptions = computed(() => [
   { title: t("Today"), value: "today" },
   { title: t("Last 7 days"), value: "7" },
   { title: t("Last 30 days"), value: "30" },
   { title: t("Not logged in for 30 days"), value: "inactive_30" },
   { title: t("Never logged in"), value: "never" },
-];
+]);
 
-const headers = [
+const headers = computed(() => [
   {
     title: t("User"),
     key: "code",
@@ -137,7 +137,7 @@ const headers = [
     visible: true,
     fixed: true,
   },
-];
+]);
 
 const onDelete = async (item) => {
   try {
@@ -249,7 +249,7 @@ const onUpdatePermission = async (data, callback) => {
 
 <template>
   <VSnackbar v-model="isSnackbarTopVisible" location="top">
-    <VIcon>tabler-copy</VIcon> Copied to clipboard!
+    <VIcon>tabler-copy</VIcon> {{ $t("Copied to clipboard!") }}
   </VSnackbar>
 
   <PasswordDialog

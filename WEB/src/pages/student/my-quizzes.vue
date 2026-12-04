@@ -7,7 +7,7 @@ import { quizResultRoute, studentLessonsRoute } from "@/utils/studentRoutes";
 definePage({
   meta: {
     title: "My Quizzes",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });

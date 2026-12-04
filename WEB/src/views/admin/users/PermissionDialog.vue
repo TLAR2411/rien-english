@@ -182,7 +182,7 @@ const unselectAllGlobal = () => {
 
 <template>
   <AppAddEditDialog
-    title="User Permission"
+    :title="$t('User Permission')"
     icon="tabler-shield"
     :is-dialog-visible="isDialogVisible"
     :is-update="itemDataCopy.id != null ? true : false"
@@ -197,10 +197,10 @@ const unselectAllGlobal = () => {
           <VCol>
             <VRow>
               <VBtn size="x-small" color="success" @click="selectAllGlobal()">
-                Selected All
+                {{ $t("Select All") }}
               </VBtn>
               <VBtn size="x-small" color="error" @click="unselectAllGlobal()">
-                Unselected All
+                {{ $t("Unselect All") }}
               </VBtn>
             </VRow>
           </VCol>
@@ -224,7 +224,7 @@ const unselectAllGlobal = () => {
                     @click="selectAll(group)"
                     class="mr-2 mb-2"
                   >
-                    Select All
+                    {{ $t("Select All") }}
                   </VBtn>
                   <VBtn
                     size="x-small"
@@ -232,7 +232,7 @@ const unselectAllGlobal = () => {
                     @click="unselectAll(group)"
                     class="mr-2 mb-2"
                   >
-                    Unselect All
+                    {{ $t("Unselect All") }}
                   </VBtn>
                   <template v-for="item in groupPermissions" :key="item.id">
                     <!-- 

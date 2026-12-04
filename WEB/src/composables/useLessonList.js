@@ -37,30 +37,49 @@ export function useLessonList(makeRoute, { fixedLevel = null } = {}) {
   const lessons = ref([]);
   const meta = ref(null);
   const isLoading = ref(true);
+  // true when the last load failed (offline, server down): the page shows
+  // "couldn't load" + Try again, not the "no lessons yet" message
+  const hasError = ref(false);
 
+  // Only the newest load may change the list: an older one that finishes
+  // late (or is cancelled by a newer one) is ignored
+  let loadId = 0;
   const load = async () => {
+    const id = ++loadId;
     isLoading.value = true;
+    hasError.value = false;
     try {
       const { search, ...rest } = filters.value;
       const result = await getSiteLessons({ ...rest, search: search || null });
+      if (id !== loadId) return;
       lessons.value = result.data;
       meta.value = result.meta;
     } catch {
+      if (id !== loadId) return;
       lessons.value = [];
       meta.value = null;
+      hasError.value = true;
     } finally {
-      isLoading.value = false;
+      if (id === loadId) isLoading.value = false;
     }
   };
 
-  watch(filters, load, { immediate: true, deep: true });
-  onMounted(async () => {
+  const loadLevels = async () => {
     try {
       levels.value = await getSiteLevels();
     } catch {
       levels.value = [];
     }
-  });
+  };
+
+  /** "Try again": load the list (and the level switch, if it failed too) again. */
+  const reload = () => {
+    if (!levels.value.length) loadLevels();
+    return load();
+  };
+
+  watch(filters, load, { immediate: true, deep: true });
+  onMounted(loadLevels);
 
   // Search box: type freely, the list follows after a short pause
   const searchText = ref(filters.value.search);
@@ -82,5 +101,5 @@ export function useLessonList(makeRoute, { fixedLevel = null } = {}) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  return { filters, setFilters, levels, lessons, meta, isLoading, searchText, applySearch, hasFilters, clearFilters, levelName, goToPage };
+  return { filters, setFilters, levels, lessons, meta, isLoading, hasError, reload, searchText, applySearch, hasFilters, clearFilters, levelName, goToPage };
 }

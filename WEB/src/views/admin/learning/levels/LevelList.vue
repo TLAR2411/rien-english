@@ -14,13 +14,13 @@ const { isSaving, save, remove, move } = useCrud("admin/levels", {
   onDone: () => tableRef.value?.reload(),
 });
 
-const headers = [
+const headers = computed(() => [
   { title: t("Code"), key: "code", visible: true },
   { title: t("Name English"), key: "name", visible: true },
   { title: t("Name Khmer"), key: "name_km", visible: true },
   { title: t("Courses"), key: "courses_count", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 // "New" opens an empty form
 watch(isDialogVisible, (open) => {

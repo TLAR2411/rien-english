@@ -1,8 +1,12 @@
 <script setup>
+import ReportMistake from "@/components/learning/student/ReportMistake.vue";
+
 /**
  * One question on the result page: ✓ / ✗, the question, the student's answer,
  * the correct answer and the explanation. `question` = one item of the API's
  * QuizResultResource.questions. `language` ("en" / "km") picks the explanation.
+ * A flag button reports a mistake in the question (e.g. the correct answer is wrong).
+ * Default slot: extra lines under the explanation (e.g. the lesson the question is from).
  */
 const props = defineProps({
   question: { type: Object, required: true },
@@ -46,7 +50,10 @@ const prompt = computed(() =>
         class="flex-shrink-0 mt-1"
       />
       <div class="flex-grow-1 min-w-0">
-        <p class="result-question__number">{{ $t("Question {number}", { number }) }}</p>
+        <div class="d-flex align-center justify-space-between gap-2">
+          <p class="result-question__number">{{ $t("Question {number}", { number }) }}</p>
+          <ReportMistake :question-id="question.id" icon-only class="my-n2" />
+        </div>
         <p class="result-question__prompt">
           <template v-if="question.type === 'find_error'">{{ $t("Find the mistake in this sentence:") }} </template>
           {{ prompt }}
@@ -66,6 +73,7 @@ const prompt = computed(() =>
         </dl>
 
         <p v-if="explanation" class="result-question__explanation">{{ explanation }}</p>
+        <slot />
       </div>
     </div>
   </li>

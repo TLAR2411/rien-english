@@ -1,7 +1,7 @@
 <script setup>
 import AppTextField from "@/@core/components/app-form-elements/AppTextField.vue";
 import { useAuthStore } from "@/stores/authStore";
-import { loginRoute } from "@/utils/siteRoutes";
+import { homeRoute, loginRoute, privacyRoute } from "@/utils/siteRoutes";
 import { debounce } from "lodash";
 
 /**
@@ -20,6 +20,13 @@ definePage({
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
+
+// Back to the page the student came from; Home when they opened this link directly
+const goBack = () => {
+  if (window.history.state?.back) router.back();
+  else router.push(homeRoute());
+};
 
 const refForm = ref();
 const isLoading = ref(false);
@@ -96,6 +103,11 @@ const onSubmit = debounce(submit, 400, { leading: true, trailing: false });
 <template>
   <div class="site-section">
     <div class="site-container auth-page">
+      <button type="button" class="site-link auth-page__back" @click="goBack">
+        <VIcon icon="tabler-arrow-left" size="18" />
+        {{ $t("Back") }}
+      </button>
+
       <h1 class="site-h2">{{ $t("Create your free account") }}</h1>
       <p class="site-lead">{{ $t("Take quizzes and keep your progress. Reading lessons stays free.") }}</p>
 
@@ -158,6 +170,10 @@ const onSubmit = debounce(submit, 400, { leading: true, trailing: false });
         <button type="submit" class="site-btn auth-page__btn" :disabled="isLoading">
           {{ isLoading ? $t("Creating your account...") : $t("Sign up free") }}
         </button>
+        <p class="signup__privacy">
+          {{ $t("By signing up, you agree to our") }}
+          <RouterLink :to="privacyRoute()" target="_blank" class="site-link">{{ $t("Privacy policy") }}</RouterLink>
+        </p>
       </VForm>
 
       <p class="auth-page__switch">
@@ -172,6 +188,13 @@ const onSubmit = debounce(submit, 400, { leading: true, trailing: false });
 @use "@/assets/styles/auth-page";
 
 // Off screen, not display:none — some bots skip fields that are display:none
+.signup__privacy {
+  margin: 12px 0 0;
+  color: var(--brand-grey);
+  font-size: 14px;
+  text-align: center;
+}
+
 .signup__trap {
   position: absolute;
   inset-inline-start: -10000px;

@@ -1,10 +1,14 @@
 <script setup>
-import RienLogo from "@/components/site/RienLogo.vue";
+import BrandLogo from "@/components/site/BrandLogo.vue";
+import { APP_NAME } from "@/utils/brand";
 import { useAuthStore } from "@/stores/authStore";
-import { lessonsRoute, loginRoute, signUpRoute } from "@/utils/siteRoutes";
+import { ABOUT_PERSON } from "@/constants/aboutPage";
+import { aboutRoute, lessonsRoute, loginRoute, privacyRoute, signUpRoute, typingFightGuestRoute } from "@/utils/siteRoutes";
 
 const auth = useAuthStore();
 const isLoggedIn = computed(() => auth.isAuthenticated && Boolean(auth.user));
+
+const { full: tagline } = useTagline();
 
 const year = new Date().getFullYear();
 </script>
@@ -13,30 +17,36 @@ const year = new Date().getFullYear();
   <footer class="site-footer">
     <div class="site-container site-footer__inner">
       <div>
-        <RienLogo :height="24" />
-        <p class="site-footer__tagline">{{ $t("Learn English, step by step.") }}</p>
+        <BrandLogo :height="24" />
+        <p class="site-footer__tagline">{{ tagline() }}</p>
       </div>
 
       <nav class="site-footer__links" :aria-label="$t('Footer')">
         <RouterLink :to="lessonsRoute()">{{ $t("Lessons") }}</RouterLink>
+        <RouterLink :to="typingFightGuestRoute()">{{ $t("Typing Fight") }}</RouterLink>
         <template v-if="!isLoggedIn">
           <RouterLink :to="signUpRoute()">{{ $t("Sign up free") }}</RouterLink>
           <RouterLink :to="loginRoute()">{{ $t("Log in") }}</RouterLink>
         </template>
+        <RouterLink :to="aboutRoute()">{{ $t("About") }}</RouterLink>
+        <RouterLink :to="privacyRoute()">{{ $t("Privacy policy") }}</RouterLink>
       </nav>
     </div>
     <div class="site-container">
-      <p class="site-footer__copy">© {{ year }} Rien English</p>
+      <p class="site-footer__copy">
+        © {{ year }} {{ APP_NAME }} ·
+        <RouterLink :to="aboutRoute()">{{ $t("Made by {name}", { name: ABOUT_PERSON.name }) }}</RouterLink>
+      </p>
     </div>
   </footer>
 </template>
 
 <style lang="scss" scoped>
 .site-footer {
-  border-block-start: 1px solid var(--rien-line);
-  background: var(--rien-bg-alt);
+  border-block-start: 1px solid var(--brand-line);
+  background: var(--brand-bg-alt);
   padding-block: 40px 28px;
-  color: var(--rien-grey);
+  color: var(--brand-grey);
   font-size: 15px;
 }
 
@@ -63,7 +73,7 @@ const year = new Date().getFullYear();
     text-decoration: none;
 
     &:hover {
-      color: var(--rien-blue);
+      color: var(--brand-blue);
     }
   }
 }
@@ -71,5 +81,14 @@ const year = new Date().getFullYear();
 .site-footer__copy {
   margin-block-start: 24px;
   font-size: 13px;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--brand-blue);
+    }
+  }
 }
 </style>

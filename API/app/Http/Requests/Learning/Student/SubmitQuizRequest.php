@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests\Learning\Student;
 
-use App\Enums\QuestionType;
-use App\Models\Learning\Question;
 use App\Models\Learning\Quiz;
+use App\Services\Learning\AnswerChecker;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 
 /**
@@ -31,8 +32,20 @@ class SubmitQuizRequest extends FormRequest
             'answers.*.question_id' => ['required', 'integer', 'distinct'],
             'answers.*.answer' => ['nullable'],
             'answers.*.answer.*' => ['string', 'max:255'],
-            'started_at' => ['nullable', 'date', 'before_or_equal:now'],
+            // The phone's clock: it can be a few minutes fast, so a later time is not refused (see startedAt())
+            'started_at' => ['nullable', 'date'],
         ];
+    }
+
+    /**
+     * When the student opened the quiz, in the app's time zone (the browser sends UTC, "…Z"),
+     * and never later than now: a phone clock that runs fast must not block the submit.
+     */
+    public function startedAt(): ?CarbonInterface
+    {
+        $sent = $this->validated('started_at');
+
+        return $sent ? Carbon::parse($sent)->setTimezone(config('app.timezone'))->min(now()) : null;
     }
 
     public function withValidator(Validator $validator): void
@@ -49,7 +62,7 @@ class SubmitQuizRequest extends FormRequest
 
                 if (! $question) {
                     $validator->errors()->add("answers.{$index}.question_id", 'This question is not in this quiz.');
-                } elseif (! $this->fitsQuestion($question, $row['answer'] ?? null)) {
+                } elseif (! app(AnswerChecker::class)->fits($question, $row['answer'] ?? null)) {
                     $validator->errors()->add("answers.{$index}.answer", 'This answer is not valid.');
                 }
             }
@@ -66,23 +79,5 @@ class SubmitQuizRequest extends FormRequest
     public function answers(): array
     {
         return collect($this->validated('answers'))->pluck('answer', 'question_id')->all();
-    }
-
-    /** Right shape for the question type: an option of this question, a short text, or a list of words. */
-    private function fitsQuestion(Question $question, mixed $answer): bool
-    {
-        if ($answer === null) {
-            return true;
-        }
-
-        if ($question->type->isChoice()) {
-            return is_numeric($answer) && $question->options->contains('id', (int) $answer);
-        }
-
-        if ($question->type === QuestionType::WordOrder) {
-            return is_array($answer) && array_is_list($answer);
-        }
-
-        return is_string($answer) && mb_strlen($answer) <= 255;
     }
 }

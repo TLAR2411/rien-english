@@ -1,0 +1,425 @@
+/*
+ * Bold look (neo-brutalism) for the PUBLIC website only — PLAN.md Appendix C.
+ * layouts/public.vue adds the class `site--bold`; the student and admin pages
+ * do not have it, so they keep their calm look.
+ *
+ * The idea: warm paper background, black ink outlines, hard shadows (no blur),
+ * only the brand blue + orange. Things you can press look like real buttons:
+ * they lift a little on hover and press down on click.
+ *
+ * Every rule starts with `.site.site--bold` so it wins over the pages' own
+ * (scoped) styles. To go back to the calm look: remove `site--bold` in
+ * layouts/public.vue.
+ */
+
+.site.site--bold {
+  --brand-bg: #fbf7f0; // paper
+  --brand-bg-alt: #f3ece0; // darker paper (sections)
+  --brand-ink: #1d1d1f;
+  --brand-grey: #57534e; // warm grey: 7 : 1 on paper
+  --brand-line: #e4dccd; // soft lines (skeletons, small dividers)
+  --brand-radius: 16px;
+  --bold-line: 2px solid var(--brand-ink);
+  --bold-shadow: 4px 4px 0 var(--brand-ink);
+  --bold-shadow-hover: 6px 6px 0 var(--brand-ink);
+  --bold-shadow-big: 8px 8px 0 var(--brand-ink);
+
+  background: var(--brand-bg);
+
+  // ── Shared pieces (site.scss) ──
+  .site-btn {
+    border: var(--bold-line);
+    border-radius: 14px;
+    box-shadow: var(--bold-shadow);
+    font-weight: 700;
+    transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--bold-shadow-hover);
+    }
+
+    &:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--brand-ink);
+    }
+
+    &--small {
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--brand-ink);
+    }
+  }
+
+  .site-link {
+    font-weight: 700;
+  }
+
+  .site-tag {
+    border: 1.5px solid var(--brand-ink);
+    background: #fff;
+    color: var(--brand-ink);
+    font-weight: 600;
+
+    &--level {
+      background: var(--brand-blue);
+      color: #fff;
+    }
+  }
+
+  .site-speak {
+    border: var(--bold-line);
+    background: #fff;
+    box-shadow: 2px 2px 0 var(--brand-ink);
+    transition: transform 0.12s, box-shadow 0.12s;
+
+    &:hover {
+      background: var(--brand-orange);
+      color: var(--brand-ink);
+    }
+
+    &:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+  }
+
+  // Skills: only blue, orange, ink and white (no pastel rainbow).
+  // --skill = text color (readable on white), fill/on = the icon square.
+  .skill-tone {
+    --skill: var(--brand-blue);
+    --skill-fill: var(--brand-blue);
+    --skill-on: #fff;
+
+    &--reading {
+      --skill: var(--brand-orange-text);
+      --skill-fill: var(--brand-orange);
+      --skill-on: var(--brand-ink);
+    }
+
+    &--listening {
+      --skill: var(--brand-ink);
+      --skill-fill: var(--brand-ink);
+      --skill-on: #fff;
+    }
+
+    &--writing {
+      --skill: var(--brand-ink);
+      --skill-fill: #fff;
+      --skill-on: var(--brand-ink);
+    }
+
+    &--vocabulary {
+      --skill: var(--brand-orange-text);
+      --skill-fill: var(--brand-orange-soft);
+      --skill-on: var(--brand-ink);
+    }
+  }
+
+  .skill-icon {
+    border: var(--bold-line);
+    background: var(--skill-fill, var(--brand-blue));
+    color: var(--skill-on, #fff);
+
+    &--small {
+      border-width: 1.5px;
+    }
+  }
+
+  .site-skeleton {
+    background: var(--brand-line);
+  }
+
+  // Vuetify text boxes (sign-up, forgot password): black outline, white inside
+  .v-field {
+    --v-field-border-opacity: 1;
+    --v-field-border-width: 2px;
+
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .v-field__outline {
+    color: var(--brand-ink);
+  }
+
+  .v-field--focused .v-field__outline {
+    color: var(--brand-blue);
+  }
+
+  // ── Top bar ──
+  .site-header,
+  .site-header--raised {
+    border-block-end: var(--bold-line);
+    background: var(--brand-bg);
+    backdrop-filter: none;
+  }
+
+  .site-header__divider {
+    width: 2px;
+    background: var(--brand-ink);
+  }
+
+  .site-header__link {
+    font-weight: 600;
+  }
+
+  .site-header__panel {
+    border-block-start: var(--bold-line);
+    background: var(--brand-bg);
+  }
+
+  .site-header__panel-link {
+    border-block-end: 1.5px solid var(--brand-ink);
+    font-weight: 600;
+  }
+
+  // ── Footer ──
+  .site-footer {
+    border-block-start: var(--bold-line);
+    background: var(--brand-bg-alt);
+  }
+
+  // ── Lesson card (lessons list) ──
+  .lesson-card {
+    border: var(--bold-line);
+    background: #fff;
+    box-shadow: var(--bold-shadow);
+    transition: transform 0.15s, box-shadow 0.15s;
+
+    &:hover {
+      border-color: var(--brand-ink);
+      transform: translate(-3px, -3px);
+      box-shadow: 7px 7px 0 var(--brand-ink);
+    }
+  }
+
+  .lesson-card__level {
+    border: 1.5px solid var(--brand-ink);
+    background: #fff;
+  }
+
+  .lesson-card__foot {
+    border-block-start: 1.5px solid var(--brand-ink);
+  }
+
+  // Home page (pages/index.vue): its own bold styles, in the page itself
+
+  // ── Lessons list (pages/lessons/index.vue) ──
+  .lessons-hero {
+    border-block-end: var(--bold-line);
+    background-color: var(--brand-bg-alt);
+    background-image: radial-gradient(rgba(29, 29, 31, 0.12) 1.2px, transparent 1.2px);
+  }
+
+  .lessons-search {
+    border: var(--bold-line);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+
+    &:focus-within {
+      border-color: var(--brand-ink);
+      box-shadow: 3px 3px 0 var(--brand-blue);
+    }
+  }
+
+  .lessons-tabs {
+    margin-block-end: -2px;
+  }
+
+  .lessons-tabs__tab {
+    border-width: 2px;
+    font-weight: 600;
+
+    &.is-on {
+      border-color: var(--brand-ink);
+      background: var(--brand-bg);
+      box-shadow: inset 0 -4px 0 var(--brand-orange);
+    }
+  }
+
+  .lessons-levels__chip {
+    border: var(--bold-line);
+    font-weight: 600;
+
+    &.is-on {
+      box-shadow: 3px 3px 0 var(--brand-orange);
+    }
+  }
+
+  .lessons-skeleton {
+    border: 2px solid var(--brand-line);
+  }
+
+  .lessons-empty {
+    border: 2px dashed var(--brand-ink);
+    background: #fff;
+  }
+
+  .lessons-cta {
+    border: 2.5px solid var(--brand-ink);
+    box-shadow: var(--bold-shadow-big);
+  }
+
+  .lessons-cta__btn {
+    border: var(--bold-line);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+    font-weight: 700;
+
+    &:hover {
+      background: var(--brand-orange);
+    }
+  }
+
+  // ── One lesson (pages/lessons/[slug].vue) ──
+  .lesson-page__lang {
+    border: var(--bold-line);
+    background: #fff;
+
+    button[aria-pressed="true"],
+    .is-on {
+      background: var(--brand-ink);
+      color: #fff;
+      box-shadow: none;
+    }
+  }
+
+  .lesson-quiz {
+    border: var(--bold-line);
+    box-shadow: var(--bold-shadow-big);
+  }
+
+  .lesson-write__topic {
+    border: var(--bold-line);
+    background: #fff;
+  }
+
+  // ── About ──
+  .about-page__photo {
+    border: 2.5px solid var(--brand-ink);
+    box-shadow: var(--bold-shadow);
+  }
+
+  .about-page__list > li {
+    border-inline-start-color: var(--brand-ink);
+  }
+
+  .privacy-page__footer {
+    border-block-start: var(--bold-line);
+  }
+}
+
+// ── Student app (layouts/student.vue, T100) ──
+.site.site--bold.student-app {
+  // Top bar
+  .student-header {
+    border-block-end: var(--bold-line);
+    background: var(--brand-bg);
+    backdrop-filter: none;
+  }
+
+  .student-header__tab {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    color: var(--brand-ink) !important;
+    font-weight: 600;
+
+    &.is-active {
+      border-color: var(--brand-ink);
+      background: var(--brand-orange);
+      box-shadow: 2px 2px 0 var(--brand-ink);
+      color: var(--brand-ink) !important;
+      font-weight: 800;
+    }
+  }
+
+  // Bottom bar on phones: the open tab's icon sits in an orange pill
+  .student-tabbar {
+    border-block-start: var(--bold-line);
+    background: var(--brand-bg);
+    backdrop-filter: none;
+  }
+
+  .student-tabbar__tab {
+    color: var(--brand-grey) !important;
+    font-weight: 700;
+
+    .v-icon {
+      box-sizing: content-box;
+      padding: 2px 14px;
+      border: 2px solid transparent;
+      border-radius: 12px;
+    }
+
+    &.is-active {
+      color: var(--brand-ink) !important;
+      font-weight: 800;
+
+      .v-icon {
+        border-color: var(--brand-ink);
+        background: var(--brand-orange);
+      }
+    }
+  }
+
+  // Vuetify cards and buttons on student pages: outline + hard shadow
+  .v-card:not(.v-card--flat) {
+    border: var(--bold-line);
+    border-radius: var(--brand-radius) !important;
+    box-shadow: var(--bold-shadow) !important;
+  }
+
+  .v-btn.bg-primary,
+  .v-btn--variant-outlined {
+    border: var(--bold-line);
+    border-radius: 12px;
+    box-shadow: 3px 3px 0 var(--brand-ink);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .v-btn--variant-outlined {
+    background: #fff;
+    color: var(--brand-ink) !important;
+  }
+
+  .v-progress-linear {
+    border: 1.5px solid var(--brand-ink);
+    border-radius: 999px;
+  }
+
+  // Typing Fight card (Home)
+  .fight-card {
+    border: var(--bold-line);
+    border-radius: 20px;
+    box-shadow: 5px 5px 0 var(--brand-orange), 5px 5px 0 2px var(--brand-ink);
+  }
+
+  .fight-card__art {
+    border-block-end: var(--bold-line);
+  }
+
+  .fight-card__play {
+    border: var(--bold-line);
+    border-radius: 12px;
+    background: var(--brand-orange);
+    box-shadow: 3px 3px 0 var(--brand-ink);
+    color: var(--brand-ink) !important;
+    font-weight: 800;
+  }
+}
+
+// People who turn off motion: no lifting / pressing
+@media (prefers-reduced-motion: reduce) {
+  .site.site--bold {
+    .site-btn,
+    .site-speak,
+    .lesson-card {
+      transition: none;
+
+      &:hover,
+      &:active {
+        transform: none;
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Learning;
 
+use App\Enums\PublishStatus;
 use App\Enums\QuestionType;
 use App\Models\Learning\Course;
 use App\Models\Learning\Lesson;
@@ -20,7 +21,8 @@ use RuntimeException;
  * teacher has checked them and set them to Published.
  *
  * Safe to run again: lessons are matched by slug and their examples / quiz
- * are replaced — except a quiz students already took, which is left alone.
+ * are replaced — except a published lesson or a quiz students already took,
+ * which are left alone.
  *
  * File format (see a1-1-to-be.php; a reading lesson: a1-5-my-family.php):
  *   course       course slug, e.g. "english-for-beginners" (from LevelSeeder)
@@ -29,7 +31,7 @@ use RuntimeException;
  *   words        optional new words: [[word, English meaning, Khmer meaning, example sentence], …]
  *   audio        optional audio file in ./sample-media (listening), copied to the uploads disk
  *   quiz         optional: ['title' => …, 'questions' => [question, …]]
- *   writing      (writing lessons) is part of `lesson`: checklist, min_words, max_words, sample_answer
+ *   writing      (writing lessons) is part of `lesson`: writing_prompt (the topic), checklist, min_words, max_words, sample_answer
  *   question     type, prompt, explanation, explanation_km, and its answer:
  *                  multiple_choice / find_error → 'options' => ['text' => is correct?]
  *                  true_false                   → 'correct' => true | false
@@ -48,6 +50,10 @@ class SampleLessonSeeder extends Seeder
     {
         $course = Course::where('slug', $data['course'])->first()
             ?? throw new RuntimeException("Course [{$data['course']}] not found. Run LevelSeeder first.");
+
+        if (Lesson::where('slug', $data['lesson']['slug'])->where('status', PublishStatus::Published)->exists()) {
+            return; // a published lesson belongs to the teachers now — keep their changes
+        }
 
         $lesson = Lesson::updateOrCreate(
             ['slug' => $data['lesson']['slug']],
@@ -91,7 +97,7 @@ class SampleLessonSeeder extends Seeder
                 'points' => $item['points'] ?? 1,
             ]);
 
-            foreach ($this->optionsFor($item) as $position => [$text, $isCorrect]) {
+            foreach (self::optionsFor($item) as $position => [$text, $isCorrect]) {
                 $question->options()->create(['text' => $text, 'is_correct' => $isCorrect, 'sort_order' => $position + 1]);
             }
         }
@@ -109,8 +115,12 @@ class SampleLessonSeeder extends Seeder
         return $path;
     }
 
-    /** @return list<array{0: string, 1: bool}> */
-    private function optionsFor(array $item): array
+    /**
+     * The options of a question written in the file format above (also used by PlacementTestSeeder).
+     *
+     * @return list<array{0: string, 1: bool}>
+     */
+    public static function optionsFor(array $item): array
     {
         return match (QuestionType::from($item['type'])) {
             QuestionType::TrueFalse => [['True', $item['correct']], ['False', ! $item['correct']]],

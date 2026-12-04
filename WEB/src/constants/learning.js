@@ -15,13 +15,31 @@ export const WRITING_STATUSES = [
   { value: "reviewed", title: "Reviewed", short: "Reviewed", color: "success", icon: "tabler-circle-check-filled" },
 ];
 
+// API/app/Enums/ReportReason.php — "Report a mistake". `question`: only for a quiz question.
+export const REPORT_REASONS = [
+  { value: "wrong_answer", title: "The correct answer is wrong", question: true },
+  { value: "spelling", title: "Spelling or grammar mistake" },
+  { value: "translation", title: "The Khmer translation is wrong" },
+  { value: "media", title: "Sound, picture or video does not work" },
+  { value: "other", title: "Something else" },
+];
+
+// API/app/Enums/ReportStatus.php — a mistake report in the admin Reports inbox
+export const REPORT_STATUSES = [
+  { value: "open", title: "To check", color: "warning", icon: "tabler-flag" },
+  { value: "fixed", title: "Fixed", color: "success", icon: "tabler-circle-check-filled" },
+  { value: "ignored", title: "Ignored", color: "secondary", icon: "tabler-circle-minus" },
+];
+
 // API/app/Enums/LessonSkill.php
+// `title_km`: shown under the English name on the public site (always Khmer,
+// whatever the page language). Colors: `.skill-tone--{value}` in site.scss.
 export const SKILLS = [
-  { value: "grammar", title: "Grammar", icon: "tabler-abc" },
-  { value: "reading", title: "Reading", icon: "tabler-book" },
-  { value: "listening", title: "Listening", icon: "tabler-headphones" },
-  { value: "writing", title: "Writing", icon: "tabler-pencil" },
-  { value: "vocabulary", title: "Vocabulary", icon: "tabler-vocabulary" },
+  { value: "grammar", title: "Grammar", title_km: "វេយ្យាករណ៍", icon: "tabler-abc" },
+  { value: "reading", title: "Reading", title_km: "ការអាន", icon: "tabler-book" },
+  { value: "listening", title: "Listening", title_km: "ការស្តាប់", icon: "tabler-headphones" },
+  { value: "writing", title: "Writing", title_km: "ការសរសេរ", icon: "tabler-pencil" },
+  { value: "vocabulary", title: "Vocabulary", title_km: "វាក្យសព្ទ", icon: "tabler-vocabulary" },
 ];
 
 // API/app/Enums/QuestionType.php — `limits` = optionLimits() there.
@@ -76,7 +94,7 @@ export const QUESTION_TYPES = [
     answer: "choice",
     limits: [2, 10],
     promptHint: "He are my brother.",
-    help: "Split the sentence into parts and mark the wrong part.",
+    help: "Write the sentence, then tap the wrong word.",
     newOptions: () => [],
   },
 ];
@@ -101,12 +119,3 @@ export const RECOMMENDED_VOCABULARY_WORDS = { min: 8, max: 15 };
 
 // Speeds of the listening player (PLAN.md T32)
 export const LISTENING_SPEEDS = [0.75, 1];
-
-// Tabs of the lesson page next to "Lesson". Each part saves on its own,
-// so they open once the lesson is saved. `skills`: only for lessons of these skills.
-export const LESSON_TABS = [
-  { value: "words", title: "Words", icon: "tabler-vocabulary", skills: ["reading", "listening", "vocabulary"] },
-  { value: "examples", title: "Examples", icon: "tabler-message-2" },
-  { value: "quiz", title: "Quiz", icon: "tabler-checklist" },
-  { value: "preview", title: "Preview", icon: "tabler-eye" },
-];

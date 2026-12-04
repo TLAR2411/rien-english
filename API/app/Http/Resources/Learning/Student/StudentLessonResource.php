@@ -25,8 +25,9 @@ class StudentLessonResource extends JsonResource
             'content_km' => $this->content_km,
             // Listening: the page keeps it hidden until "Show transcript" or the quiz is done
             'transcript' => $this->transcript,
-            // Writing: the task's checklist and word target. Never the sample answer —
+            // Writing: the topic, checklist and word target. Never the sample answer —
             // the student gets it only after sending their own writing (T33).
+            'writing_prompt' => $this->writing_prompt,
             'checklist' => $this->checklist ?? [],
             'min_words' => $this->min_words,
             'max_words' => $this->max_words,

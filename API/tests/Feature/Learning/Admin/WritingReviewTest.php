@@ -25,6 +25,7 @@ class WritingReviewTest extends TestCase
         $this->student = $this->userWithRole('student');
         $this->lesson = Lesson::factory()->create([
             'skill' => 'writing', 'slug' => 'about-my-family', 'title_en' => 'Writing: About my family',
+            'writing_prompt' => 'Write about your family.',
             'checklist' => ['Use is / are.'], 'min_words' => 5, 'max_words' => 50,
             'sample_answer' => '<p>Sample.</p>',
         ]);
@@ -86,6 +87,7 @@ class WritingReviewTest extends TestCase
         $this->getJson("/api/web/admin/writings/{$writing->id}")
             ->assertOk()
             ->assertJsonPath('data.text', 'There are four people in my family.')
+            ->assertJsonPath('data.lesson.writing_prompt', 'Write about your family.')
             ->assertJsonPath('data.lesson.checklist', ['Use is / are.'])
             ->assertJsonPath('data.lesson.sample_answer', '<p>Sample.</p>')
             ->assertJsonPath('data.earlier.0.id', $earlier->id)
@@ -136,6 +138,7 @@ class WritingReviewTest extends TestCase
         $this->getJson("/api/web/student/writings/{$writing->id}")
             ->assertOk()
             ->assertJsonPath('data.feedback', 'Good work!')
+            ->assertJsonPath('data.task.writing_prompt', 'Write about your family.')
             ->assertJsonPath('data.task.sample_answer', '<p>Sample.</p>')
             ->assertJsonPath('data.task.is_open', true);
 
@@ -152,5 +155,42 @@ class WritingReviewTest extends TestCase
 
         $this->getJson("/api/web/student/writings/{$writing->id}")->assertNotFound();
         $this->getJson('/api/web/student/writings')->assertJsonPath('data.meta.total', 0);
+    }
+
+    public function test_teacher_sees_the_ai_check_and_keeps_the_final_score(): void
+    {
+        $writing = $this->writing(['ai_status' => 'done', 'ai_score' => 70, 'ai_result' => ['score' => 70, 'mistakes' => []]]);
+        Passport::actingAs($this->userWithRole('teacher'));
+
+        $this->getJson("/api/web/admin/writings/{$writing->id}")
+            ->assertJsonPath('data.ai_score', 70)
+            ->assertJsonPath('data.ai_result.score', 70);
+
+        $this->putJson("/api/web/admin/writings/{$writing->id}/review", ['score' => 85, 'feedback' => 'Good work.'])->assertOk();
+
+        $this->assertSame(85, $writing->fresh()->score);
+        $this->assertSame(70, $writing->fresh()->ai_score);
+    }
+
+    public function test_teacher_can_run_the_ai_check_again(): void
+    {
+        $writing = $this->writing(['ai_status' => 'failed']);
+        Passport::actingAs($this->userWithRole('teacher'));
+
+        $this->postJson("/api/web/admin/writings/{$writing->id}/ai-check")
+            ->assertOk()
+            ->assertJsonPath('data.ai_status', 'checking');
+
+        // The job ran right away (sync queue + fake checker in tests)
+        $this->assertSame(\App\Enums\WritingAiStatus::Done, $writing->fresh()->ai_status);
+        $this->assertNull($writing->fresh()->score);
+    }
+
+    public function test_students_cannot_run_the_ai_check(): void
+    {
+        $writing = $this->writing();
+        Passport::actingAs($this->student);
+
+        $this->postJson("/api/web/admin/writings/{$writing->id}/ai-check")->assertForbidden();
     }
 }

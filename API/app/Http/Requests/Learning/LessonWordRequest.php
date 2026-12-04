@@ -13,7 +13,7 @@ class LessonWordRequest extends FormRequest
             'meaning_en' => ['nullable', 'string', 'max:255'],
             'meaning_km' => ['nullable', 'string', 'max:255'],
             'example' => ['nullable', 'string', 'max:255'],
-            'audio_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'audio_url' => ['nullable', 'url:http,https', 'max:255'], // the column is 255 long
         ];
     }
 }

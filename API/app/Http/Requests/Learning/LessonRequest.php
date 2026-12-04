@@ -15,9 +15,11 @@ class LessonRequest extends FormRequest
     {
         $maxHtml = 'max:'.config('learning.lesson_max_length');
 
-        // A listening lesson can be saved as a draft first; it needs its audio to be published
-        $needsAudio = $this->input('skill') === LessonSkill::Listening->value
-            && $this->input('status') === PublishStatus::Published->value;
+        // A lesson can be saved as a draft first. To be published, a listening lesson
+        // needs its audio and a writing lesson needs its topic.
+        $publishing = $this->input('status') === PublishStatus::Published->value;
+        $needsAudio = $publishing && $this->input('skill') === LessonSkill::Listening->value;
+        $needsTopic = $publishing && $this->input('skill') === LessonSkill::Writing->value;
 
         return [
             'course_id' => ['required', 'integer', 'exists:courses,id'],
@@ -30,15 +32,16 @@ class LessonRequest extends FormRequest
             'content_km' => ['nullable', 'string', $maxHtml],
             'transcript' => ['nullable', 'string', $maxHtml],
             // Writing lessons
+            'writing_prompt' => [Rule::requiredIf($needsTopic), 'nullable', 'string', 'max:1000'],
             'checklist' => ['nullable', 'array', 'max:'.config('learning.writing.checklist_max')],
             'checklist.*' => ['required', 'string', 'max:200', 'distinct'],
             'min_words' => ['nullable', 'integer', 'min:1', 'max:'.config('learning.writing.max_words')],
             'max_words' => [
-                'nullable', 'integer', 'max:'.config('learning.writing.max_words'),
+                'nullable', 'integer', 'min:1', 'max:'.config('learning.writing.max_words'),
                 ...($this->filled('min_words') ? ['gte:min_words'] : []),
             ],
             'sample_answer' => ['nullable', 'string', $maxHtml],
-            'audio_url' => [Rule::requiredIf($needsAudio), 'nullable', 'url:http,https', 'max:2048'],
+            'audio_url' => [Rule::requiredIf($needsAudio), 'nullable', 'url:http,https', 'max:255'], // the column is 255 long
             'video_url' => ['nullable', 'string', 'max:2048', new YouTubeUrl],
             'status' => ['required', Rule::enum(PublishStatus::class)],
         ];
@@ -48,6 +51,7 @@ class LessonRequest extends FormRequest
     {
         return [
             'audio_url.required' => 'Add the audio before you publish a listening lesson.',
+            'writing_prompt.required' => 'Add the topic before you publish a writing lesson.',
         ];
     }
 }

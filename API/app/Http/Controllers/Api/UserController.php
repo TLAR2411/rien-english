@@ -20,6 +20,7 @@ use App\Services\BranchContext;
 use App\Services\TelegramService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -178,7 +179,7 @@ class UserController extends Controller
             $userData['dob'] = Carbon::parse($userData['dob'])->format('Y-m-d');
             $userData['join_date'] = $userData['join_date'] ? Carbon::parse($userData['join_date'])->format('Y-m-d') : null;
             $userData['password'] = Hash::make($defaultPassword);
-            $userData['username'] = 'default';
+            $userData['username'] = (string) Str::uuid(); // placeholder until the id is known (a student may own "default")
             $userData['branch_id'] = $branchId;
 
             $users = User::create($userData);
@@ -328,6 +329,8 @@ class UserController extends Controller
 
     public function delete(Request $request)
     {
+        $this->guardSuperTarget($request);
+
         DB::beginTransaction();
         try {
             User::findOrFail($request->id)->delete();
@@ -350,6 +353,8 @@ class UserController extends Controller
 
     public function disable(Request $request)
     {
+        $this->guardSuperTarget($request);
+
         try {
             $user = User::findOrFail($request->id);
             $user->is_active = $user->is_active == true ? false : true;
@@ -505,6 +510,8 @@ class UserController extends Controller
 
     public function linkUser(Request $request)
     {
+        // A sub-user can switch into its main user (change-user), so only a super user may link to a super user
+        $this->guardSuperTarget($request);
         $this->guardAccessGrant($request, $request->integer('branch_id'), $request->integer('manage_branch'));
 
         DB::beginTransaction();
@@ -551,7 +558,7 @@ class UserController extends Controller
 
             return response()->json([
                 'status' => true,
-                'data' => $insert,
+                'data' => Arr::except($insert, 'password'), // never send a password hash
                 'message' => 'Successful Change Link!',
             ]);
         } catch (\Throwable $th) {

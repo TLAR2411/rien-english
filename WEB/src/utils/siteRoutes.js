@@ -8,11 +8,20 @@ export const homeRoute = () => ({ path: "/" });
 /** The lesson list, optionally filtered: lessonsRoute({ skill: "grammar", level: "A1" }) */
 export const lessonsRoute = (query = {}) => ({ path: "/lessons", query });
 
+/** Privacy policy page */
+export const privacyRoute = () => ({ path: "/privacy" });
+
+/** Typing Fight for visitors, no login (logged-in students are sent to their own game page) */
+export const typingFightGuestRoute = () => ({ path: "/games/typing-fight" });
+
+/** "About" page: who made the website */
+export const aboutRoute = () => ({ path: "/about" });
+
 /** One lesson's page: /lessons/present-simple */
 export const lessonRoute = (slug) => ({ path: `/lessons/${slug}` });
 
-/** A lesson's quiz. Needs login (T25 builds the quiz page). */
-export const quizRoute = (slug) => ({ path: `/student/quiz/${slug}` });
+/** A lesson's quiz (the Practice step of the student lesson page). Needs login. */
+export const quizRoute = (slug) => ({ path: `/student/lessons/${slug}`, query: { step: "practice", part: "quiz" } });
 
 export const loginRoute = (redirect = null) => ({
   name: "login",

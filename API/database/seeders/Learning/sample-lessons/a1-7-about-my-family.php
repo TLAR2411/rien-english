@@ -15,8 +15,7 @@ return [
         'sort_order' => 7,
 
         'content' => <<<'HTML'
-            <h2>Your task</h2>
-            <p>Write about your family. Say who is in your family, what they do, and what they like. Write <strong>50 to 100 words</strong>.</p>
+            <h2>Before you write</h2>
             <p>Read <strong>Reading: My family</strong> first — Sokha's text is a good model.</p>
             <h2>Useful sentences</h2>
             <ul>
@@ -32,6 +31,8 @@ return [
             <p>សរសេរអំពីគ្រួសាររបស់អ្នក៖ មានអ្នកណាខ្លះ ពួកគាត់ធ្វើការអ្វី និងចូលចិត្តអ្វី។ សរសេរពី ៥០ ទៅ ១០០ ពាក្យ។ ប្រើប្រយោគខ្លីៗ និងពាក្យដែលអ្នកបានរៀន។</p>
             <p>បន្ទាប់ពីផ្ញើ អ្នកនឹងឃើញចម្លើយគំរូ ហើយគ្រូនឹងអាន និងផ្តល់មតិយោបល់។</p>
             HTML,
+
+        'writing_prompt' => 'Write about your family. Say who is in your family, what they do, and what they like.',
 
         'checklist' => [
             'Say how many people are in your family.',

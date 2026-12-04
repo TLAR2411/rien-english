@@ -52,6 +52,17 @@ class LessonStatusTest extends TestCase
         $this->assertSame('draft', $lesson->fresh()->getRawOriginal('status'));
     }
 
+    public function test_writing_lesson_needs_a_topic_to_be_published(): void
+    {
+        Passport::actingAs($this->userWithRole('teacher'));
+        $lesson = Lesson::factory()->draft()->create(['skill' => LessonSkill::Writing, 'writing_prompt' => null]);
+
+        $this->switchStatus($lesson, 'published')->assertUnprocessable();
+
+        $lesson->update(['writing_prompt' => 'Write about your family.']);
+        $this->switchStatus($lesson, 'published')->assertOk();
+    }
+
     public function test_student_cannot_switch_status(): void
     {
         Passport::actingAs($this->userWithRole('student'));

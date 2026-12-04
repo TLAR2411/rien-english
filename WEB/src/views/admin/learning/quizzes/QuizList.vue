@@ -22,18 +22,18 @@ const levelCourses = computed(() =>
   filter.value.level_id ? courses.value.filter((c) => c.level_id === filter.value.level_id) : courses.value,
 );
 
-const headers = [
+const headers = computed(() => [
   { title: t("Quiz title"), key: "title", visible: true },
   { title: t("Lesson"), key: "lesson", visible: true },
   { title: t("Questions"), key: "questions_count", visible: true },
   { title: t("Pass score"), key: "pass_score", visible: true },
   { title: t("Lesson status"), key: "status", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 const viewQuiz = (quiz) => router.push({ name: "admin-quizzes-view-id", params: { id: quiz.lesson_id } });
 const openQuiz = (quiz) =>
-  router.push({ name: "admin-lessons-id", params: { id: quiz.lesson_id }, query: { tab: "quiz" } });
+  router.push({ name: "admin-lessons-id", params: { id: quiz.lesson_id }, query: { step: "quiz" } });
 </script>
 
 <template>

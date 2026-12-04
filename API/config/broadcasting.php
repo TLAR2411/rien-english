@@ -43,6 +43,9 @@ return [
             ],
             'client_options' => [
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Do not let a player wait when Reverb is down (T82: the game goes on without it)
+                'connect_timeout' => 2,
+                'timeout' => 3,
             ],
         ],
 

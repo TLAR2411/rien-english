@@ -26,6 +26,7 @@ const headers = computed(() => [
   { title: t("Writing"), key: "excerpt", visible: false },
   { title: t("Words"), key: "word_count", align: "center", visible: true },
   { title: t("Sent"), key: "created_at", visible: true },
+  { title: t("AI score"), key: "ai_score", align: "center", visible: true },
   { title: t("Status"), key: "status", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
 ]);
@@ -97,6 +98,11 @@ const fitsTarget = (item) =>
     </template>
     <template #item.created_at="{ item }">
       <span class="text-no-wrap">{{ date(item.created_at) }}</span>
+    </template>
+    <template #item.ai_score="{ item }">
+      <span v-if="item.ai_status === 'done'">{{ item.ai_score }}</span>
+      <VProgressCircular v-else-if="item.ai_status === 'checking'" indeterminate size="16" width="2" />
+      <span v-else class="text-disabled">—</span>
     </template>
     <template #item.status="{ item }">
       <WritingStatusChip :status="item.status" :score="item.score" />

@@ -42,4 +42,27 @@ return [
         ],
     ],
 
+    // Claude API — AI check of student writing (config/learning.php → writing.ai)
+    // Student Telegram bot (T72): "Connect Telegram" in Me, daily reminders (T73).
+    // Made with @BotFather. Off when the token or the username is empty.
+    'telegram_student' => [
+        'token' => env('TELEGRAM_STUDENT_BOT_TOKEN'),
+        'username' => env('TELEGRAM_STUDENT_BOT_USERNAME'),
+        // Telegram sends this back with every message (header X-Telegram-Bot-Api-Secret-Token)
+        'webhook_secret' => env('TELEGRAM_STUDENT_WEBHOOK_SECRET'),
+        // Minutes a "Connect Telegram" link works
+        'link_minutes' => 15,
+    ],
+
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+    ],
+
+    // Speaking practice (T97): Azure AI Speech → Pronunciation Assessment
+    'azure_speech' => [
+        'key' => env('AZURE_SPEECH_KEY'),
+        // The region of your Speech resource, e.g. southeastasia (Singapore — closest to Cambodia)
+        'region' => env('AZURE_SPEECH_REGION', 'southeastasia'),
+    ],
+
 ];

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\Learning\Admin;
 
+use App\Enums\WritingAiStatus;
 use App\Enums\WritingStatus;
 use App\Http\Requests\Learning\ReviewWritingRequest;
 use App\Http\Resources\Learning\WritingReviewResource;
 use App\Models\Learning\WritingSubmission;
+use App\Services\Learning\WritingAi\WritingAi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +25,7 @@ class WritingReviewController extends AdminController
     {
         return [
             new Middleware('permission:view-writing', only: ['index', 'show']),
-            new Middleware('permission:review-writing', only: ['review']),
+            new Middleware('permission:review-writing', only: ['review', 'aiCheck']),
         ];
     }
 
@@ -86,6 +88,17 @@ class WritingReviewController extends AdminController
             ...(new WritingReviewResource($writing->load(self::WITH)))->withTask()->resolve(),
             'next_pending_id' => $this->nextPending($writing),
         ], 'Saved.');
+    }
+
+    /** Run the AI check (again), e.g. after it failed. The teacher's score is not changed. */
+    public function aiCheck(WritingSubmission $writing): JsonResponse
+    {
+        abort_unless(WritingAi::isOn(), 422, 'The AI check is turned off (WRITING_AI_DRIVER in .env).');
+        abort_if($writing->ai_status === WritingAiStatus::Checking, 422, 'The AI is already checking this writing.');
+
+        WritingAi::start($writing);
+
+        return $this->ok((new WritingReviewResource($writing->load(self::WITH)))->withTask()->resolve(), 'The AI is checking it.');
     }
 
     /** The oldest other writing still waiting. */

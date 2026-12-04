@@ -16,11 +16,13 @@ import { TableHeader } from "@tiptap/extension-table-header";
  * API/config/purify.php → configs.lesson.
  *
  * `uploadImage` (optional): async (file) => url. When set, an image button is shown.
+ * `minHeight` (optional): the empty editor's height (e.g. "140px" for the lesson builder's sections).
  */
 const props = defineProps({
   modelValue: { type: String, default: "" },
   placeholder: { type: String, default: "" },
   uploadImage: { type: Function, default: null },
+  minHeight: { type: String, default: "320px" },
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -52,11 +54,13 @@ watch(
 
 onBeforeUnmount(() => editor.value?.destroy());
 
+const { t } = useI18n();
+
 const chain = () => editor.value.chain().focus();
 
 const setLink = () => {
   const previous = editor.value.getAttributes("link").href || "";
-  const url = window.prompt("Link (https://…)", previous);
+  const url = window.prompt(t("Link (https://…)"), previous);
   if (url === null) return;
   if (url === "") return chain().unsetLink().run();
   chain().extendMarkRange("link").setLink({ href: url }).run();
@@ -119,7 +123,7 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <div class="rich-editor">
+  <div class="rich-editor" :style="{ '--rich-min-height': minHeight }">
     <div v-if="editor" class="rich-editor__toolbar">
       <template v-for="(group, index) in groups" :key="index">
         <VDivider v-if="index" vertical class="mx-1" />
@@ -179,7 +183,7 @@ const groups = computed(() => {
 }
 
 .rich-editor__content :deep(.ProseMirror) {
-  min-height: 320px;
+  min-height: var(--rich-min-height, 320px);
   padding: 16px 20px;
   outline: none;
 }

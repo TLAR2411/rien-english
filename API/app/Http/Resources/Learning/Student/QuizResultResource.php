@@ -58,18 +58,6 @@ class QuizResultResource extends JsonResource
 
     private function question(Question $question, ?AttemptAnswer $answer): array
     {
-        $correct = $question->options->where('is_correct', true);
-
-        return [
-            ...(new StudentQuestionResource($question))->resolve(),
-            'your_answer' => $answer?->answer,
-            'is_correct' => (bool) $answer?->is_correct,
-            // Choice types: the correct option id. Typed types: the accepted answers.
-            'correct_option_id' => $question->type->isChoice() ? $correct->first()?->id : null,
-            'correct_answers' => $question->type->isChoice() ? [] : $correct->pluck('text')->values(),
-            'correct_text' => $correct->first()?->text,
-            'explanation' => $question->explanation,
-            'explanation_km' => $question->explanation_km,
-        ];
+        return (new QuestionResultResource($question, $answer?->answer, (bool) $answer?->is_correct))->resolve();
     }
 }

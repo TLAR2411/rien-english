@@ -1,5 +1,5 @@
 <script setup>
-import LessonEditor from "@/views/admin/learning/lessons/LessonEditor.vue";
+import LessonStart from "@/views/admin/learning/lessons/builder/LessonStart.vue";
 
 definePage({
   meta: {
@@ -13,5 +13,5 @@ definePage({
 </script>
 
 <template>
-  <LessonEditor />
+  <LessonStart />
 </template>

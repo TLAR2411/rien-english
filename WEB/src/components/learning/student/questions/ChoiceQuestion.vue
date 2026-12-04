@@ -5,17 +5,27 @@
  *   list   — big rows with a letter A, B, C … (multiple choice)
  *   pair   — two big buttons side by side (True / False)
  *   inline — sentence parts in one line (Find the error)
+ * `result` (after "Check", T89): the right option turns green, a wrong pick red.
  */
 const props = defineProps({
   question: { type: Object, required: true },
   modelValue: { type: Number, default: null },
   layout: { type: String, default: "list" },
   disabled: { type: Boolean, default: false },
+  result: { type: Object, default: null },
 });
 
 const emit = defineEmits(["update:modelValue"]);
 
 const letter = (index) => String.fromCharCode(65 + index);
+
+// After a check: "right" (the correct option) / "wrong" (the student's wrong pick) / null
+const mark = (option) => {
+  if (!props.result) return null;
+  if (option.id === props.result.correct_option_id) return "right";
+  return option.id === props.modelValue ? "wrong" : null;
+};
+const markIcon = { right: "tabler-circle-check-filled", wrong: "tabler-circle-x-filled" };
 </script>
 
 <template>
@@ -27,14 +37,28 @@ const letter = (index) => String.fromCharCode(65 + index);
       role="radio"
       :aria-checked="modelValue === option.id"
       class="choice__option"
-      :class="{ 'choice__option--picked': modelValue === option.id }"
-      :disabled="disabled"
+      :class="[
+        mark(option) ? `choice__option--${mark(option)}` : { 'choice__option--picked': modelValue === option.id },
+        { 'choice__option--faded': result && !mark(option) },
+      ]"
+      :disabled="disabled || Boolean(result)"
       @click="emit('update:modelValue', option.id)"
     >
-      <span v-if="layout === 'list'" class="choice__letter" aria-hidden="true">{{ letter(index) }}</span>
+      <span
+        v-if="layout === 'list'"
+        class="choice__letter"
+        aria-hidden="true"
+        >{{ letter(index) }}</span
+      >
       <span class="choice__text">{{ $t(option.text) }}</span>
       <VIcon
-        v-if="layout === 'list' && modelValue === option.id"
+        v-if="mark(option)"
+        :icon="markIcon[mark(option)]"
+        :size="layout === 'inline' ? 18 : 24"
+        class="choice__check"
+      />
+      <VIcon
+        v-else-if="layout === 'list' && modelValue === option.id && !result"
         icon="tabler-circle-check"
         size="24"
         class="choice__check"
@@ -67,7 +91,7 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   align-items: center;
   gap: 1rem;
   min-height: 56px;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 1rem;
   border: 1.5px solid $line;
   border-radius: 14px;
   background: rgb(var(--v-theme-surface));
@@ -143,5 +167,45 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
     background: $primary;
     color: rgb(var(--v-theme-on-primary));
   }
+}
+
+// After a check (T89): green = the right answer, red = the student's wrong pick
+.choice__option--right,
+.choice__option--wrong {
+  font-weight: 500;
+
+  .choice__letter {
+    color: #fff;
+  }
+}
+
+.choice__option--right {
+  border-color: var(--brand-green, #16a34a);
+  background: var(--brand-green-soft, #f0fdf4);
+
+  .choice__letter {
+    background: var(--brand-green, #16a34a);
+  }
+
+  .choice__check {
+    color: var(--brand-green, #16a34a);
+  }
+}
+
+.choice__option--wrong {
+  border-color: var(--brand-red, #dc2626);
+  background: var(--brand-red-soft, #fef2f2);
+
+  .choice__letter {
+    background: var(--brand-red, #dc2626);
+  }
+
+  .choice__check {
+    color: var(--brand-red, #dc2626);
+  }
+}
+
+.choice__option--faded {
+  opacity: 0.55;
 }
 </style>

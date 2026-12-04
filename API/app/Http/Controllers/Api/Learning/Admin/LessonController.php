@@ -41,10 +41,13 @@ class LessonController extends AdminController
         return $this->paginated(LessonResource::collection($lessons));
     }
 
-    /** Everything the editor needs. */
+    /** Everything the lesson builder needs, with the counts that tick its steps off. */
     public function show(Lesson $lesson): JsonResponse
     {
-        return $this->ok(new LessonResource($lesson->load('course.level')));
+        $lesson->load(['course.level', 'quiz' => fn ($q) => $q->withCount('questions')])
+            ->loadCount(['examples', 'words']);
+
+        return $this->ok(new LessonResource($lesson));
     }
 
     public function store(LessonRequest $request): JsonResponse
@@ -61,7 +64,7 @@ class LessonController extends AdminController
 
     public function move(MoveRequest $request, Lesson $lesson): JsonResponse
     {
-        $lesson->move($request->validated('direction'));
+        $request->applyTo($lesson);
 
         return $this->ok();
     }
@@ -71,11 +74,10 @@ class LessonController extends AdminController
     {
         $status = $request->enum('status', PublishStatus::class);
 
-        abort_if(
-            $status === PublishStatus::Published && $lesson->skill === LessonSkill::Listening && blank($lesson->audio_url),
-            422,
-            'Add the audio before you publish a listening lesson.',
-        );
+        if ($status === PublishStatus::Published) {
+            abort_if($lesson->skill === LessonSkill::Listening && blank($lesson->audio_url), 422, 'Add the audio before you publish a listening lesson.');
+            abort_if($lesson->skill === LessonSkill::Writing && blank($lesson->writing_prompt), 422, 'Add the topic before you publish a writing lesson.');
+        }
 
         $lesson->update(['status' => $status->value]);
 
@@ -84,8 +86,11 @@ class LessonController extends AdminController
 
     public function destroy(Lesson $lesson): JsonResponse
     {
+        // Deleting a lesson also deletes the students' work on it (cascade), so a used lesson is kept
         $hasAttempts = QuizAttempt::whereRelation('quiz', 'lesson_id', $lesson->id)->exists();
         abort_if($hasAttempts, 422, 'Students have taken this quiz. Set the lesson to Draft instead of deleting it.');
+        $isUsed = $lesson->writingSubmissions()->exists() || $lesson->progress()->exists();
+        abort_if($isUsed, 422, 'Students have used this lesson. Set the lesson to Draft instead of deleting it.');
 
         $lesson->delete();
 

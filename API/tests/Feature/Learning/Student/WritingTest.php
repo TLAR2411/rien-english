@@ -28,6 +28,7 @@ class WritingTest extends TestCase
         $this->lesson = Lesson::factory()->create([
             'skill' => 'writing',
             'slug' => 'about-my-family',
+            'writing_prompt' => 'Write about your family.',
             'checklist' => ['Use is / are correctly.', 'End each sentence with a full stop.'],
             'min_words' => 5,
             'max_words' => 20,
@@ -45,6 +46,7 @@ class WritingTest extends TestCase
         $response = $this->getJson('/api/web/site/lessons/about-my-family')
             ->assertOk()
             ->assertJsonPath('data.skill', 'writing')
+            ->assertJsonPath('data.writing_prompt', 'Write about your family.')
             ->assertJsonPath('data.checklist.0', 'Use is / are correctly.')
             ->assertJsonPath('data.min_words', 5)
             ->assertJsonPath('data.max_words', 20);
@@ -141,12 +143,14 @@ class WritingTest extends TestCase
         Passport::actingAs($this->userWithRole('teacher'));
         $payload = [
             'course_id' => $this->lesson->course_id, 'skill' => 'writing', 'title_en' => 'About my day', 'status' => 'draft',
+            'writing_prompt' => 'Write about your day.',
             'checklist' => ['Use the Present Simple.'], 'min_words' => 60, 'max_words' => 120,
             'sample_answer' => '<p>I get up at six.</p>',
         ];
 
         $id = $this->postJson('/api/web/admin/lessons', $payload)->assertCreated()->json('data.id');
         $this->getJson("/api/web/admin/lessons/{$id}")
+            ->assertJsonPath('data.writing_prompt', 'Write about your day.')
             ->assertJsonPath('data.checklist', ['Use the Present Simple.'])
             ->assertJsonPath('data.max_words', 120)
             ->assertJsonPath('data.sample_answer', '<p>I get up at six.</p>');
@@ -154,5 +158,21 @@ class WritingTest extends TestCase
         $this->postJson('/api/web/admin/lessons', [...$payload, 'min_words' => 150])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('max_words');
+    }
+
+    public function test_a_writing_lesson_needs_a_topic_to_be_published(): void
+    {
+        Passport::actingAs($this->userWithRole('teacher'));
+        $payload = ['course_id' => $this->lesson->course_id, 'skill' => 'writing', 'title_en' => 'About my day'];
+
+        // A draft can wait for its topic
+        $this->postJson('/api/web/admin/lessons', [...$payload, 'status' => 'draft'])->assertCreated();
+
+        $this->postJson('/api/web/admin/lessons', [...$payload, 'status' => 'published'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('writing_prompt');
+
+        $this->postJson('/api/web/admin/lessons', [...$payload, 'status' => 'published', 'writing_prompt' => 'Write about your day.'])
+            ->assertCreated();
     }
 }

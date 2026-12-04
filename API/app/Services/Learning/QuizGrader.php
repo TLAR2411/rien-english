@@ -2,40 +2,42 @@
 
 namespace App\Services\Learning;
 
-use App\Enums\QuestionType;
 use App\Models\Learning\Question;
 use App\Models\Learning\Quiz;
 use App\Models\Learning\QuizAttempt;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Grades a quiz on the server (PLAN.md rule: never in the browser) and saves the attempt.
- *
- * Answers per question type:
- * - choice (multiple choice, true/false, find the error): the picked option id
- * - fill blank: the typed text
- * - word order: the words in the order the student put them
- * Typed answers are compared without caring about capitals, extra spaces or ’ vs '.
+ * How one answer is checked: AnswerChecker. Wrong answers go to the student's
+ * "Practice my mistakes" list (MistakeBook). Answers the student already checked (QuizChecks, T89)
+ * are scored instead of what the browser sends, then cleared.
  */
 class QuizGrader
 {
+    public function __construct(private AnswerChecker $checker, private MistakeBook $mistakes, private QuizChecks $checks) {}
+
     /**
      * @param  array<int, mixed>  $answers  question_id => answer. Questions not in this quiz are ignored.
      */
-    public function submit(User $student, Quiz $quiz, array $answers, ?string $startedAt = null): QuizAttempt
+    public function submit(User $student, Quiz $quiz, array $answers, ?CarbonInterface $startedAt = null): QuizAttempt
     {
         $quiz->loadMissing('questions.options');
 
         return DB::transaction(function () use ($student, $quiz, $answers, $startedAt) {
+            // A checked answer is locked: it wins over the one sent now (same question id key)
+            $answers = $this->checks->answers($student, $quiz) + $answers;
+
             $rows = $quiz->questions->map(function (Question $question) use ($answers) {
-                $answer = $this->clean($question, $answers[$question->id] ?? null);
+                $answer = $this->checker->clean($question, $answers[$question->id] ?? null);
 
                 return [
                     'question_id' => $question->id,
                     'answer' => $answer,
-                    'is_correct' => $this->isCorrect($question, $answer),
+                    'is_correct' => $this->checker->isCorrect($question, $answer),
                     'points' => $question->points,
                 ];
             });
@@ -55,49 +57,10 @@ class QuizGrader
             ]);
 
             $attempt->answers()->createMany($rows->map(fn (array $row) => Arr::except($row, 'points'))->all());
+            $this->mistakes->record($student, $rows->pluck('is_correct', 'question_id')->all());
+            $this->checks->clear($student, $quiz);
 
             return $attempt;
         });
-    }
-
-    public function isCorrect(Question $question, mixed $answer): bool
-    {
-        if ($answer === null) {
-            return false;
-        }
-
-        $correct = $question->options->where('is_correct', true);
-
-        if ($question->type->isChoice()) {
-            return $correct->contains('id', $answer);
-        }
-
-        $given = self::normalize($question->type === QuestionType::WordOrder ? implode(' ', $answer) : $answer);
-
-        return $correct->contains(fn ($option) => self::normalize($option->text) === $given);
-    }
-
-    /** Lower case, one space between words, no spaces at the ends, straight apostrophes. */
-    public static function normalize(string $text): string
-    {
-        $text = str_replace(['’', '‘', '`'], "'", $text);
-
-        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $text)));
-    }
-
-    /** Keeps only an answer of the right shape for the question (anything else = no answer). */
-    private function clean(Question $question, mixed $answer): int|string|array|null
-    {
-        if ($question->type->isChoice()) {
-            return is_numeric($answer) ? (int) $answer : null;
-        }
-
-        if ($question->type === QuestionType::WordOrder) {
-            $words = is_array($answer) ? array_values(array_filter($answer, 'is_string')) : [];
-
-            return $words ?: null;
-        }
-
-        return is_string($answer) && trim($answer) !== '' ? trim($answer) : null;
     }
 }

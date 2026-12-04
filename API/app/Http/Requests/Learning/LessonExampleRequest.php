@@ -11,7 +11,7 @@ class LessonExampleRequest extends FormRequest
         return [
             'sentence' => ['required', 'string', 'max:255'],
             'translation_km' => ['nullable', 'string', 'max:255'],
-            'audio_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'audio_url' => ['nullable', 'url:http,https', 'max:255'], // the column is 255 long
         ];
     }
 }

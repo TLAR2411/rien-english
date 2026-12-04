@@ -1,9 +1,11 @@
+import { getI18n } from "@/plugins/i18n";
+
+/** "male" / "female" → Male / Female in the current screen language. */
 function formatGender(genderValue) {
-    return genderValue === "male"
-        ? "ប្រុស"
-        : genderValue === "female"
-            ? "ស្រី"
-            : "Unknown";
+  const { t } = getI18n().global;
+  if (genderValue === "male") return t("Male");
+  if (genderValue === "female") return t("Female");
+  return t("Unknown");
 }
 
 export default formatGender;

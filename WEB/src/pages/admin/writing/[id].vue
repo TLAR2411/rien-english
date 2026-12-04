@@ -1,6 +1,8 @@
 <script setup>
 import { useI18n } from "vue-i18n";
-import { getWritingReview, saveWritingReview } from "@/services/learningAdmin";
+import { getWritingReview, runWritingAiCheck, saveWritingReview } from "@/services/learningAdmin";
+import { usePollWhile } from "@/composables/usePollWhile";
+import WritingAiResult from "@/components/learning/writing/WritingAiResult.vue";
 import { formatLearningDate } from "@/utils/learningDate";
 import { wordTargetText } from "@/utils/wordCount";
 import hasPermission from "@/utils/hasPermission";
@@ -38,7 +40,8 @@ const load = async () => {
   notFound.value = false;
   try {
     writing.value = await getWritingReview(route.params.id);
-    form.value = { score: writing.value.score, feedback: writing.value.feedback ?? "" };
+    // Not reviewed yet: start from the AI score (the teacher can change it)
+    form.value = { score: writing.value.score ?? writing.value.ai_score, feedback: writing.value.feedback ?? "" };
   } catch {
     notFound.value = true;
   } finally {
@@ -46,6 +49,26 @@ const load = async () => {
   }
 };
 watch(() => route.params.id, load, { immediate: true });
+
+// ---- AI check (T35c) ----
+const isStartingAi = ref(false);
+const aiChanged = (fresh) => {
+  const pickedAiScore = form.value.score === null || form.value.score === writing.value.ai_score;
+  Object.assign(writing.value, { ai_status: fresh.ai_status, ai_score: fresh.ai_score, ai_result: fresh.ai_result });
+  if (!writing.value.score && pickedAiScore && fresh.ai_score !== null) form.value.score = fresh.ai_score;
+};
+const checkWithAi = async () => {
+  isStartingAi.value = true;
+  try {
+    aiChanged(await runWritingAiCheck(writing.value.id));
+  } finally {
+    isStartingAi.value = false;
+  }
+};
+usePollWhile(
+  () => writing.value?.ai_status === "checking",
+  async () => aiChanged(await getWritingReview(writing.value.id)),
+);
 
 const lesson = computed(() => writing.value?.lesson ?? {});
 const student = computed(() => writing.value?.student ?? {});
@@ -145,12 +168,17 @@ const backToList = () => router.push({ name: "admin-writing" });
               </span>
             </div>
 
+            <div v-if="lesson.writing_prompt" class="review-topic">
+              <span class="review-topic__label">{{ t("Topic") }}</span>
+              {{ lesson.writing_prompt }}
+            </div>
+
             <p class="review-text">{{ writing.text }}</p>
           </VCardText>
 
           <!-- The task, to compare with -->
           <VExpansionPanels variant="accordion" class="review-task" multiple>
-            <VExpansionPanel v-if="lesson.content" :title="t('The task')">
+            <VExpansionPanel v-if="lesson.content" :title="t('Lesson text')">
               <VExpansionPanelText>
                 <!-- eslint-disable-next-line vue/no-v-html -->
                 <div class="lesson-content" v-html="lesson.content" />
@@ -174,6 +202,27 @@ const backToList = () => router.push({ name: "admin-writing" });
             </VExpansionPanel>
           </VExpansionPanels>
         </VCard>
+
+        <!-- AI check: a first score + corrections to help the teacher -->
+        <div class="mt-6">
+          <WritingAiResult
+            v-if="writing.ai_status"
+            :status="writing.ai_status"
+            :score="writing.ai_score"
+            :result="writing.ai_result"
+            for-teacher
+          />
+          <VBtn
+            v-if="canReview && writing.ai_status !== 'checking' && writing.ai_status !== 'done'"
+            variant="tonal"
+            prepend-icon="tabler-sparkles"
+            :loading="isStartingAi"
+            :class="{ 'mt-3': writing.ai_status }"
+            @click="checkWithAi"
+          >
+            {{ writing.ai_status === "failed" ? t("Check again with AI") : t("Check with AI") }}
+          </VBtn>
+        </div>
 
         <!-- Earlier writings of this student for this lesson -->
         <VCard v-if="writing.earlier?.length" flat border class="mt-6">
@@ -288,6 +337,24 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   font-size: 1.0625rem;
   line-height: 1.8;
   white-space: pre-line;
+}
+
+.review-topic {
+  margin-block-end: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.review-topic__label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .review-task {

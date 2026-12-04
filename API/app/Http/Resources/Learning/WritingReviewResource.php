@@ -17,7 +17,7 @@ class WritingReviewResource extends JsonResource
 {
     private bool $withTask = false;
 
-    /** Full text + the lesson's task (text, checklist, word target, sample answer). */
+    /** Full text + the lesson's task (text, topic, checklist, word target, sample answer). */
     public function withTask(): static
     {
         $this->withTask = true;
@@ -37,6 +37,9 @@ class WritingReviewResource extends JsonResource
             'word_count' => WordCount::of($this->text),
             'excerpt' => Str::limit(preg_replace('/\s+/u', ' ', $this->text), 120),
             'text' => $this->when($this->withTask, $this->text),
+            'ai_status' => $this->ai_status,
+            'ai_score' => $this->ai_score,
+            'ai_result' => $this->when($this->withTask, $this->ai_result),
             'created_at' => $this->created_at,
             'reviewed_at' => $this->reviewed_at,
             'student' => $this->whenLoaded('user', fn () => $this->user->only(['id', 'name_en', 'name_kh', 'email'])),
@@ -44,7 +47,7 @@ class WritingReviewResource extends JsonResource
             'lesson' => $this->whenLoaded('lesson', fn () => [
                 ...$lesson->only(['id', 'slug', 'title_en', 'title_km', 'min_words', 'max_words']),
                 'level' => $lesson->relationLoaded('course') ? $lesson->course->level?->code : null,
-                ...($this->withTask ? $lesson->only(['content', 'checklist', 'sample_answer']) : []),
+                ...($this->withTask ? $lesson->only(['content', 'writing_prompt', 'checklist', 'sample_answer']) : []),
             ]),
         ];
     }

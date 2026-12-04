@@ -4,12 +4,14 @@ import { formatLearningDate } from "@/utils/learningDate";
 import { myWritingRoute, studentLessonRoute } from "@/utils/studentRoutes";
 import { wordTargetText } from "@/utils/wordCount";
 import WritingStatusChip from "@/components/learning/WritingStatusChip.vue";
+import WritingAiResult from "@/components/learning/writing/WritingAiResult.vue";
+import { usePollWhile } from "@/composables/usePollWhile";
 
-/** One of my writings: the teacher's score + feedback, my text, and the sample answer. */
+/** One of my writings: the teacher's score + feedback, the AI check, my text, and the sample answer. */
 definePage({
   meta: {
     title: "My Writing",
-    layout: "default",
+    layout: "student",
     requiresAuth: true,
   },
 });
@@ -32,6 +34,14 @@ watch(
     }
   },
   { immediate: true },
+);
+
+// The AI check runs in the background: ask again until it is done
+usePollWhile(
+  () => writing.value?.ai_status === "checking",
+  async () => {
+    writing.value = await getMyWritingOne(route.params.id);
+  },
 );
 
 const task = computed(() => writing.value?.task ?? {});
@@ -81,6 +91,21 @@ const date = (value) => formatLearningDate(value, locale.value);
         <strong>{{ $t("Waiting for review") }}</strong> —
         {{ $t("Your teacher will read it and give you a score and feedback.") }}
       </VAlert>
+
+      <!-- AI check (the teacher's score above stays final) -->
+      <WritingAiResult
+        v-if="writing.ai_status"
+        :status="writing.ai_status"
+        :score="writing.ai_score"
+        :result="writing.ai_result"
+        class="mb-8"
+      />
+
+      <!-- The topic -->
+      <template v-if="task.writing_prompt">
+        <h2 class="section-label">{{ $t("Your topic") }}</h2>
+        <p class="my-topic">{{ task.writing_prompt }}</p>
+      </template>
 
       <!-- My text -->
       <h2 class="section-label">
@@ -158,6 +183,16 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.my-topic {
+  margin: 0 0 2rem;
+  padding: 0.875rem 1.25rem;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  font-weight: 500;
+  line-height: 1.7;
+  white-space: pre-line;
 }
 
 .my-text {

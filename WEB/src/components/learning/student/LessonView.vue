@@ -5,6 +5,8 @@ import { SKILLS, findOption } from "@/constants/learning";
 import { youtubeEmbedUrl } from "@/utils/youtube";
 import ListeningPlayer from "@/components/learning/student/ListeningPlayer.vue";
 import Flashcards from "@/components/learning/student/Flashcards.vue";
+import ReportMistake from "@/components/learning/student/ReportMistake.vue";
+import SaveWordButton from "@/components/learning/student/words/SaveWordButton.vue";
 import { wordTargetText } from "@/utils/wordCount";
 
 /**
@@ -22,6 +24,12 @@ import { wordTargetText } from "@/utils/wordCount";
  * the transcript stays closed until "Show transcript" — or `showTranscript`
  * (the page sets it once the student has done the quiz).
  *
+ * `reportable`: a "Report a mistake" button at the end (the website; not the admin preview).
+ *
+ * `savable`: a ⭐ on every new word saves it to "My words" (the website; not the admin preview).
+ *
+ * `compact` (the lesson builder's phone preview): one column, no side outline, whatever the screen size.
+ *
  * The lesson HTML is shown with v-html: that is safe because the API cleans it
  * when it is saved (API/config/purify.php → lesson).
  */
@@ -30,6 +38,9 @@ const props = defineProps({
   language: { type: String, default: null },
   fitScreen: { type: Boolean, default: true },
   showTranscript: { type: Boolean, default: false },
+  reportable: { type: Boolean, default: false },
+  savable: { type: Boolean, default: false },
+  compact: { type: Boolean, default: false },
 });
 
 const slots = useSlots();
@@ -55,7 +66,8 @@ const rawContent = computed(() =>
   isKhmer.value && props.lesson.content_km ? props.lesson.content_km : props.lesson.content,
 );
 
-// Give every <h2> an id so the side outline can jump to it, and count words for the read time
+// Give every <h2> an id so the side outline can jump to it, count words for the read time,
+// and load pictures lazily
 const body = computed(() => {
   const doc = new DOMParser().parseFromString(rawContent.value ?? "", "text/html");
   const sections = [];
@@ -66,6 +78,11 @@ const body = computed(() => {
     sections.push({ id: heading.id, title });
   });
   const words = doc.body.textContent.split(/\s+/).filter(Boolean).length;
+  // Pictures load only when the reader scrolls near them (faster on phones)
+  doc.body.querySelectorAll("img").forEach((img) => {
+    img.setAttribute("loading", "lazy");
+    img.setAttribute("decoding", "async");
+  });
 
   return { html: doc.body.innerHTML, sections, words };
 });
@@ -87,6 +104,7 @@ const words = computed(() =>
   (props.lesson.words ?? []).map((word) => ({
     ...word,
     id: `word-${word.id}`,
+    wordId: word.id,
     sentence: word.word,
     meaning: (isKhmer.value && word.meaning_km) || word.meaning_en,
   })),
@@ -159,11 +177,15 @@ onBeforeUnmount(() => {
   <div
     ref="viewEl"
     class="lesson-view"
-    :class="{ 'lesson-view--no-outline': outline.length < 2, 'lesson-view--flow': !fitScreen }"
+    :class="{
+      'lesson-view--no-outline': outline.length < 2 || compact,
+      'lesson-view--flow': !fitScreen,
+      'lesson-view--compact': compact,
+    }"
     :style="{ '--lesson-view-height': height }"
   >
     <!-- Side outline (big screens only) -->
-    <aside v-if="outline.length >= 2" class="lesson-outline">
+    <aside v-if="outline.length >= 2 && !compact" class="lesson-outline">
       <p class="lesson-outline__label">{{ $t("In this lesson") }}</p>
       <nav>
         <a
@@ -260,7 +282,7 @@ onBeforeUnmount(() => {
         <!-- Vocabulary: flashcards -->
         <section v-if="wordCount && isVocabulary" id="lesson-words" class="lesson-sheet__section">
           <h2 class="lesson-sheet__section-title">{{ $t("Flashcards") }}</h2>
-          <Flashcards :words="lesson.words" :khmer="isKhmer" />
+          <Flashcards :words="lesson.words" :khmer="isKhmer" :savable="savable" :lesson-slug="lesson.slug" />
           <div class="text-center mt-4">
             <VBtn
               variant="text"
@@ -301,6 +323,7 @@ onBeforeUnmount(() => {
               >
                 <VIcon :icon="speech.isPlaying(word) ? 'tabler-player-stop' : 'tabler-volume'" size="22" />
               </VBtn>
+              <SaveWordButton v-if="savable" :word-id="word.wordId" :lesson-slug="lesson.slug" />
             </li>
           </ul>
         </section>
@@ -331,6 +354,11 @@ onBeforeUnmount(() => {
         <section v-if="slots.default" id="lesson-quiz" class="lesson-sheet__section lesson-sheet__quiz">
           <slot />
         </section>
+
+        <footer v-if="reportable" class="lesson-sheet__report">
+          <span>{{ $t("Did you find a mistake?") }}</span>
+          <ReportMistake :lesson-id="lesson.id" />
+        </footer>
       </div>
     </article>
   </div>
@@ -338,6 +366,19 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 $muted: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+
+.lesson-sheet__report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  margin-block-start: 2rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  color: $muted;
+  font-size: 0.875rem;
+}
 $line: rgba(var(--v-border-color), var(--v-border-opacity));
 
 .lesson-view {
@@ -378,7 +419,7 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   // Page scrolls: the outline stays in view below the site top bar
   .lesson-view--flow & {
     position: sticky;
-    inset-block-start: calc(var(--rien-header-height, 64px) + 1.5rem);
+    inset-block-start: calc(var(--brand-header-height, 64px) + 1.5rem);
   }
 
   @media (max-width: 959px) {
@@ -434,6 +475,18 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   border: 1px solid $line;
   border-radius: 4px;
   background: rgb(var(--v-theme-surface));
+}
+
+// Phone preview (lesson builder): phone-size padding on any screen
+.lesson-view--compact {
+  .lesson-sheet {
+    border: 0;
+  }
+
+  .lesson-sheet__header,
+  .lesson-sheet__body {
+    padding-inline: 1rem;
+  }
 }
 
 .lesson-sheet__header {
@@ -519,7 +572,7 @@ $line: rgba(var(--v-border-color), var(--v-border-opacity));
   .lesson-view--flow & :deep(h2),
   .lesson-view--flow & .lesson-video,
   .lesson-view--flow & .lesson-sheet__section {
-    scroll-margin-top: calc(var(--rien-header-height, 64px) + 1.5rem);
+    scroll-margin-top: calc(var(--brand-header-height, 64px) + 1.5rem);
   }
 }
 

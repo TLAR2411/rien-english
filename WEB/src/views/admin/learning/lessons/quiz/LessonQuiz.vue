@@ -78,14 +78,14 @@ const { isSaving, save, remove, move } = useCrud("admin/questions", {
   createUrl: () => `admin/quizzes/${quiz.value.id}/questions`,
 });
 
-const headers = [
+const headers = computed(() => [
   { title: "#", key: "number", visible: true, width: 48 },
   { title: t("Question"), key: "prompt", visible: true },
   { title: t("Question type"), key: "type", visible: true },
   { title: t("Correct answer"), key: "answer", visible: true },
   { title: t("Points"), key: "points", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-].filter((header) => canEdit || header.key !== "actions");
+].filter((header) => canEdit || header.key !== "actions"));
 
 watch(isDialogVisible, (open) => {
   if (!open) editing.value = {};

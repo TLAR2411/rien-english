@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Rien English">
-  <rect width="64" height="64" rx="14" fill="#2563EB"/>
-  <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round">
-    <path d="M21 48V29M21 38c0-5.5 4-9 9.5-9"/>
-    <path d="M42 48V32"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Ollo">
+  <!-- App icon: the two bubbles of the logo on brand blue.
+       Same shapes as src/components/site/BrandLogo.vue (variant "icon") -->
+  <rect width="64" height="64" rx="14" fill="#2A5BD7"/>
+  <g transform="translate(6.59 9.76) scale(0.64)" fill-rule="evenodd" stroke-width="3" stroke-linejoin="round">
+    <path fill="#FFFFFF" stroke="#FFFFFF" d="M16.87 48.1A15 15 0 1 0 7.9 39.13L5.03 50.97ZM18.62 41.25A8 8 0 1 0 14.75 37.38L13.87 42.13Z"/>
+    <path fill="#FF8A3D" stroke="#FF8A3D" transform="translate(37 0)" d="M16.87 48.1A15 15 0 1 0 7.9 39.13L5.03 50.97ZM18.62 41.25A8 8 0 1 0 14.75 37.38L13.87 42.13Z"/>
   </g>
-  <path fill="#fff" d="M40 13h4.4a4.6 4.6 0 0 1 4.6 4.6v1.6a4.6 4.6 0 0 1-4.6 4.6h-2.7l-3.2 3a.5.5 0 0 1-.9-.4v-2.9a4.6 4.6 0 0 1-2.2-3.9v-2a4.6 4.6 0 0 1 4.6-4.6z"/>
 </svg>

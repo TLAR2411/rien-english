@@ -61,17 +61,17 @@ const filter = ref({
   start_date: moment().tz("Asia/Phnom_Penh").format("YYYY-MM-DD"),
 });
 
-const events = [
-  { title: "Created", value: "created" },
-  { title: "Updated", value: "updated" },
-  { title: "Deleted", value: "deleted" },
-];
+const events = computed(() => [
+  { title: t("Created"), value: "created" },
+  { title: t("Updated"), value: "updated" },
+  { title: t("Deleted"), value: "deleted" },
+]);
 
 const subjectTypes = [
   { title: "User", value: "User" },
 ];
 
-const headers = [
+const headers = computed(() => [
   {
     title: t("Users"),
     key: "causer",
@@ -90,7 +90,7 @@ const headers = [
     visible: true,
   },
   { title: t("Action"), key: "actions", align: "center", fixed: true },
-];
+]);
 
 // Handle view action and compute changes
 const onView = (item) => {
@@ -262,13 +262,13 @@ onMounted(async () => {
 
     <template v-slot:item.event="{ item }">
       <VChip color="success" v-if="item.event == 'created'" size="small">
-        Created
+        {{ $t("Created") }}
       </VChip>
       <VChip color="warning" v-if="item.event == 'updated'" size="small">
-        Updated
+        {{ $t("Updated") }}
       </VChip>
       <VChip color="error" v-if="item.event == 'deleted'" size="small">
-        Deleted
+        {{ $t("Deleted") }}
       </VChip>
     </template>
 
@@ -291,7 +291,7 @@ onMounted(async () => {
   <!-- Dialog for showing properties -->
   <VDialog v-model="showDialog" max-width="600px">
     <VCard>
-      <VCardTitle>Record Details</VCardTitle>
+      <VCardTitle>{{ $t("Record Details") }}</VCardTitle>
       <VDivider />
       <VCardText style="padding: 12px">
         <div v-if="selectedItem">
@@ -304,11 +304,11 @@ onMounted(async () => {
                   </VListItemTitle>
                   <VListItemSubtitle class="mt-1">
                     <span style="color: rgb(var(--v-theme-se))"
-                      >old: {{ change.oldValue }} &nbsp;</span
+                      >{{ $t("Old") }}: {{ change.oldValue }} &nbsp;</span
                     >
                     <!-- <VIcon>tabler-arrow-right</VIcon> -->
                     <span style="color: rgb(var(--v-theme-success))"
-                      >new: {{ change.newValue }}</span
+                      >{{ $t("New") }}: {{ change.newValue }}</span
                     >
                   </VListItemSubtitle>
                 </VListItem>

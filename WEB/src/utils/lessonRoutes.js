@@ -1,10 +1,5 @@
-import hasPermission from "@/utils/hasPermission";
-
 /**
- * Where "View" goes for a lesson (and its quiz): editors get the Preview tab
- * of the lesson page, people who can only view get the preview page.
+ * Where "View" goes for a lesson (and its quiz): the preview page, which shows
+ * the lesson as students see it. (The lesson builder also shows a live preview.)
  */
-export const lessonPreviewRoute = (lessonId) =>
-  hasPermission("edit-lessons")
-    ? { name: "admin-lessons-id", params: { id: lessonId }, query: { tab: "preview" } }
-    : { name: "admin-lessons-preview-id", params: { id: lessonId } };
+export const lessonPreviewRoute = (lessonId) => ({ name: "admin-lessons-preview-id", params: { id: lessonId } });

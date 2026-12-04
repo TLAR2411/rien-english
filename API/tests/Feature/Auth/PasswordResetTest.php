@@ -22,7 +22,7 @@ class PasswordResetTest extends TestCase
     {
         parent::setUp();
 
-        config(['app.admin.password' => 'secret-from-env', 'app.frontend_url' => 'https://rien.test']);
+        config(['app.admin.password' => 'secret-from-env', 'app.frontend_url' => 'https://ollo.test']);
         $this->seed(DatabaseSeeder::class);
         Notification::fake();
 
@@ -38,7 +38,7 @@ class PasswordResetTest extends TestCase
         Notification::assertSentTo($this->student, ResetPasswordNotification::class, function ($notification) {
             $mail = $notification->toMail($this->student);
 
-            return str_starts_with($mail->actionUrl, 'https://rien.test/reset-password?token=')
+            return str_starts_with($mail->actionUrl, 'https://ollo.test/reset-password?token=')
                 && str_contains($mail->actionUrl, 'email=sok.dara%40example.test');
         });
     }
@@ -122,6 +122,9 @@ class PasswordResetTest extends TestCase
 
     public function test_old_sessions_are_logged_out_after_reset(): void
     {
+        // createToken() needs a Passport personal access client, and the test database starts empty.
+        $this->artisan('passport:client', ['--personal' => true, '--name' => 'test', '--no-interaction' => true]);
+
         $this->student->createToken('old-session');
         $token = Password::createToken($this->student);
 

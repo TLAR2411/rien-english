@@ -198,8 +198,18 @@ const dialogIcon = computed(() =>
 
 /* ===== Toast API ===== */
 const addToast = (toastTitle, toastIcon, delay) => {
-  const id = ++toastSeq;
   const base = delay > 0 ? delay : 3000;
+
+  // The same message is already on screen (e.g. two calls failed at once):
+  // keep one toast and restart its timer instead of stacking a copy.
+  const same = toasts.value.find((t) => t.icon === toastIcon && t.title === toastTitle);
+  if (same) {
+    clearTimeout(same.timerId);
+    same.timerId = setTimeout(() => removeToast(same.id), base);
+    return;
+  }
+
+  const id = ++toastSeq;
   // small stagger based on stack position so simultaneous toasts don't all
   // expire on the same frame
   const stagger = toasts.value.length * 150;
@@ -549,6 +559,15 @@ defineExpose({ openDialog });
   pointer-events: none;
   width: max-content;
   max-width: calc(100vw - 24px);
+}
+
+/* Phones: toasts sit at the bottom so they never cover the header / logo */
+@media (max-width: 599px) {
+  .toast-stack {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    flex-direction: column-reverse;
+  }
 }
 
 /* Each toast is a plain styled card — no Vuetify overlay involved. */

@@ -4,7 +4,6 @@ import { useLayoutConfigStore } from "@layouts/stores/config";
 // Components
 import Footer from "@/layouts/components/Footer.vue";
 import NavbarBranches from "./NavbarBranches.vue";
-import NavbarStudentLevel from "./NavbarStudentLevel.vue";
 import NavBarI18n from "@core/components/I18n.vue";
 import { themeConfig } from "@themeConfig";
 
@@ -12,12 +11,9 @@ import { themeConfig } from "@themeConfig";
 import { VerticalNavLayout } from "@layouts";
 import { useRoute } from "vue-router";
 import NavbarClearAppDataButton from "./NavbarClearAppDataButton.vue";
-import { usePartStore } from "@/stores/partStore";
-import { SYSTEM_PART } from "@/composables/useSystemParts";
+import BrandLogo from "@/components/site/BrandLogo.vue";
 const currentNavItems = useSystemPartNavItems();
 
-// Students have one branch: they get their level menu instead of the branch select
-const isStudentPart = computed(() => usePartStore().system_part === SYSTEM_PART.STUDENT);
 const configStore = useLayoutConfigStore();
 
 const isMobileNav = ref(window.innerWidth < 1280);
@@ -46,11 +42,20 @@ onUnmounted(() => {
           v-if="isMobileNav"
           id="vertical-nav-toggle-btn"
           class="ms-n3 d-lg-none"
-          aria-label="Open navigation menu"
+          :aria-label="$t('Open navigation menu')"
           @click="toggleVerticalOverlayNavActive(true)"
         >
           <VIcon size="26" icon="tabler-menu-2" />
         </IconBtn>
+
+        <!-- Small screens hide the side menu, so the logo shows here instead.
+             data-nav-logo: where the logo lands after login (utils/flyLogoToNav.js) -->
+        <BrandLogo
+          v-if="isMobileNav"
+          :height="26"
+          class="ms-2"
+          data-nav-logo
+        />
 
         <IconBtn
           v-else
@@ -58,8 +63,8 @@ onUnmounted(() => {
           class="ms-n3"
           :aria-label="
             configStore.isVerticalNavCollapsed
-              ? 'Expand navigation menu'
-              : 'Collapse navigation menu'
+              ? $t('Expand navigation menu')
+              : $t('Collapse navigation menu')
           "
           @click="
             configStore.isVerticalNavCollapsed =
@@ -72,8 +77,7 @@ onUnmounted(() => {
         <VSpacer />
 
         <!-- Branch select shrinks first; the icons keep their size -->
-        <NavbarStudentLevel v-if="isStudentPart" class="me-2" />
-        <NavbarBranches v-else class="me-2" />
+        <NavbarBranches class="me-2" />
         <div class="navbar-actions">
           <NavBarI18n
             v-if="

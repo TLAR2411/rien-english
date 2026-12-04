@@ -2,11 +2,38 @@ import { AppContentLayoutNav, NavbarType } from '@layouts/enums'
 import { injectionKeyIsVerticalNavHovered } from '@layouts/symbols'
 import { _setDirAttr } from '@layouts/utils'
 
+import { parse, serialize } from 'cookie-es'
+
 // ℹ️ We should not import themeConfig here but in urgency we are doing it for now
 import { layoutConfig } from '@themeConfig'
 
-export const namespaceConfig = str => `${layoutConfig.app.title}-${str}`
+// Saved settings (language, theme, layout) are named "<project>-<key>". The
+// project id never changes with the brand, so a new site name keeps everyone's
+// settings (before, the name was the site title: "Rien English-language").
+const SETTINGS_PREFIX = import.meta.env.VITE_BASE_COMPANY || 'learning-english'
+
+// Names used before: their values are moved to the new name once (T98 fix)
+const OLD_PREFIXES = ['Rien English', 'Ollo']
+
+export const namespaceConfig = str => `${SETTINGS_PREFIX}-${str}`
+
+const keepRaw = { decode: value => value, encode: value => value }
+
+const moveOldCookie = key => {
+  const cookies = parse(document.cookie, keepRaw)
+  const name = namespaceConfig(key)
+  const oldNames = OLD_PREFIXES.map(prefix => `${prefix}-${key}`).filter(oldName => oldName in cookies)
+
+  if (!(name in cookies) && oldNames.length)
+    document.cookie = serialize(name, cookies[oldNames[0]], { ...keepRaw, path: '/', maxAge: 60 * 60 * 24 * 30 })
+  oldNames.forEach(oldName => {
+    document.cookie = serialize(oldName, '', { ...keepRaw, path: '/', maxAge: -1 })
+  })
+}
+
 export const cookieRef = (key, defaultValue) => {
+  moveOldCookie(key)
+
   return useCookie(namespaceConfig(key), { default: () => defaultValue })
 }
 export const useLayoutConfigStore = defineStore('layoutConfig', () => {

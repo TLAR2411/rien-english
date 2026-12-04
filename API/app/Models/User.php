@@ -93,6 +93,7 @@ class User extends Authenticatable implements LaratrustUser
         'deleted_by',
         'created_by',
         'updated_by',
+        'telegram_chat_id', // the student's Telegram chat (T72): never sent to the browser
     ];
 
     /**
@@ -102,6 +103,9 @@ class User extends Authenticatable implements LaratrustUser
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'telegram_connected_at' => 'datetime',
+        'telegram_reminders' => 'boolean',
+        'last_reminded_on' => 'date',
     ];
 
     /**
@@ -128,6 +132,7 @@ class User extends Authenticatable implements LaratrustUser
     {
         return LogOptions::defaults()
             ->logAll()                   // Log all attributes
+            ->logExcept(['password', 'remember_token', 'telegram_chat_id']) // never keep secrets in the log
             ->useLogName('users')  // Optional log name
             ->dontSubmitEmptyLogs();     // Avoid empty logs
     }
@@ -262,6 +267,18 @@ class User extends Authenticatable implements LaratrustUser
         return $this->hasMany(QuizAttempt::class);
     }
 
+    /** Level certificates the student earned (one per level). */
+    public function certificates()
+    {
+        return $this->hasMany(\App\Models\Learning\Certificate::class);
+    }
+
+    /** Placement tests the student took (newest = latest()). */
+    public function placementResults()
+    {
+        return $this->hasMany(\App\Models\Learning\PlacementResult::class);
+    }
+
     /** The level a student chose (their lessons follow it). */
     public function level()
     {
@@ -276,6 +293,30 @@ class User extends Authenticatable implements LaratrustUser
     public function writingSubmissions()
     {
         return $this->hasMany(WritingSubmission::class);
+    }
+
+    /** Quiz questions the student got wrong ("Practice my mistakes"). */
+    public function mistakes()
+    {
+        return $this->hasMany(\App\Models\Learning\StudentMistake::class);
+    }
+
+    /** Lesson words the student saved with ⭐ ("My words"). */
+    public function savedWords()
+    {
+        return $this->hasMany(\App\Models\Learning\SavedWord::class);
+    }
+
+    /** Every "I knew it" / "I forgot" in the daily word review. */
+    public function wordReviews()
+    {
+        return $this->hasMany(\App\Models\Learning\WordReview::class);
+    }
+
+    /** Finished "Practice my mistakes" rounds. */
+    public function mistakePractices()
+    {
+        return $this->hasMany(\App\Models\Learning\MistakePractice::class);
     }
 
     public function enrollments()

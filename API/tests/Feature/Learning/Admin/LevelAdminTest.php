@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Learning\Admin;
 
+use App\Models\Learning\Certificate;
 use App\Models\Learning\Course;
 use App\Models\Learning\Level;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -82,5 +83,15 @@ class LevelAdminTest extends TestCase
         Passport::actingAs($this->userWithRole('student'));
 
         $this->postJson('/api/web/admin/levels', ['code' => 'A1', 'name' => 'Beginner'])->assertForbidden();
+    }
+
+    /** QA: students' certificates of a level would be deleted with it (cascade) */
+    public function test_a_level_with_certificates_cannot_be_deleted(): void
+    {
+        $level = Level::factory()->create();
+        Certificate::create(['user_id' => $this->userWithRole('student')->id, 'level_id' => $level->id, 'code' => 'OLLO-QA-1', 'issued_at' => now()]);
+
+        $this->deleteJson("/api/web/admin/levels/{$level->id}")->assertUnprocessable();
+        $this->assertModelExists($level);
     }
 }

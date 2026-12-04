@@ -36,7 +36,7 @@ watch(
   },
 );
 
-const headers = [
+const headers = computed(() => [
   { title: t("Title English"), key: "title_en", visible: true },
   { title: t("Title Khmer"), key: "title_km", visible: true },
   { title: t("Course"), key: "course", visible: true },
@@ -44,7 +44,7 @@ const headers = [
   { title: t("Examples"), key: "examples_count", visible: true },
   { title: t("Status"), key: "status", visible: true },
   { title: t("Action"), key: "actions", align: "center", visible: true },
-];
+]);
 
 const onEdit = (lesson) => router.push({ name: "admin-lessons-id", params: { id: lesson.id } });
 const onView = (lesson) => router.push(lessonPreviewRoute(lesson.id));

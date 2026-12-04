@@ -97,6 +97,76 @@ class QuizBuilderTest extends TestCase
         $this->assertSame(range(1, 10), array_column($saved, 'sort_order'));
     }
 
+    /** "Make questions from examples" (WEB utils/examplesToQuestions.js) sends these shapes. */
+    public function test_questions_made_from_examples_can_be_saved(): void
+    {
+        $quiz = $this->makeQuiz();
+        $drafts = [
+            ['type' => 'fill_blank', 'prompt' => 'She ___ in a bank.', 'explanation' => '', 'explanation_km' => 'នាងធ្វើការនៅធនាគារ។',
+                'points' => 1, 'options' => [['text' => 'works', 'is_correct' => true]]],
+            ['type' => 'word_order', 'prompt' => 'Put the words in order: ពួកគេផឹកកាហ្វេរាល់ថ្ងៃ។', 'explanation' => '', 'explanation_km' => 'ពួកគេផឹកកាហ្វេរាល់ថ្ងៃ។',
+                'points' => 1, 'options' => [['text' => 'They drink coffee every day.', 'is_correct' => true]]],
+        ];
+
+        foreach ($drafts as $draft) {
+            $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", $draft)->assertCreated();
+        }
+
+        $saved = Question::with('options')->orderBy('sort_order')->get();
+        $this->assertSame(['fill_blank', 'word_order'], $saved->pluck('type')->map->value->all());
+        $this->assertSame('works', $saved[0]->options->first()->text);
+        $this->assertSame('នាងធ្វើការនៅធនាគារ។', $saved[0]->explanation_km);
+        $this->assertSame('They drink coffee every day.', $saved[1]->options->first()->text);
+    }
+
+    /** "Paste many" with tags (WEB utils/pasteQuestions.js) sends these shapes: one paste, mixed types. */
+    public function test_pasted_questions_of_every_type_can_be_saved(): void
+    {
+        $quiz = $this->makeQuiz();
+        $q = fn (string $type, string $prompt, array $options, string $explanation = '', string $km = '') => [
+            'type' => $type, 'prompt' => $prompt, 'explanation' => $explanation, 'explanation_km' => $km, 'points' => 1,
+            'options' => array_map(fn ($o) => ['text' => $o[0], 'is_correct' => $o[1]], $options),
+        ];
+        $pasted = [
+            $q('multiple_choice', 'She ___ in a bank.', [['work', false], ['works', true], ['working', false]], 'He, she, it + verb-s.'),
+            $q('true_false', 'She is a teacher.', [['True', true], ['False', false]]),
+            $q('fill_blank', 'She ___ in a bank.', [['works', true], ['is working', true]]),
+            $q('word_order', 'Put the words in order.', [['She works in a bank.', true]]),
+            $q('find_error', 'She go to school every day.', [['She', false], ['go', true], ['to', false], ['school', false], ['every', false], ['day.', false]],
+                'go → goes. He, she, it + verb-s.', 'he, she, it + កិរិយាស័ព្ទ + s'),
+        ];
+
+        foreach ($pasted as $question) {
+            $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", $question)->assertCreated();
+        }
+
+        $saved = Question::with('options')->orderBy('sort_order')->get();
+        $this->assertSame(['multiple_choice', 'true_false', 'fill_blank', 'word_order', 'find_error'], $saved->pluck('type')->map->value->all());
+        $this->assertSame('go', $saved[4]->options->firstWhere('is_correct', true)->text);
+        $this->assertSame('he, she, it + កិរិយាស័ព្ទ + s', $saved[4]->explanation_km);
+    }
+
+    /** Smart types (WEB quiz/smartTypes.js): word order = sentence + hint prompt, find the error = one part per word. */
+    public function test_smart_type_questions_can_be_saved(): void
+    {
+        $quiz = $this->makeQuiz();
+
+        $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", [
+            'type' => 'word_order', 'prompt' => 'Put the words in order.', 'points' => 1,
+            'options' => [['text' => 'Every day I walk to school.', 'is_correct' => true], ['text' => 'I walk to school every day.', 'is_correct' => true]],
+        ])->assertCreated()->assertJsonCount(2, 'data.options');
+
+        $words = ['He', 'are', 'my', 'older', 'brother.'];
+        $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", [
+            'type' => 'find_error', 'prompt' => implode(' ', $words), 'points' => 1,
+            'options' => array_map(fn ($word) => ['text' => $word, 'is_correct' => $word === 'are'], $words),
+        ])->assertCreated();
+
+        $parts = Question::where('type', 'find_error')->first()->options;
+        $this->assertSame($words, $parts->pluck('text')->all());
+        $this->assertSame('are', $parts->firstWhere('is_correct', true)->text);
+    }
+
     public function test_choice_question_needs_exactly_one_correct_answer(): void
     {
         $quiz = $this->makeQuiz();
@@ -126,6 +196,22 @@ class QuizBuilderTest extends TestCase
         $this->assertSame(['True', 'False'], Question::find($id)->options->pluck('text')->all());
     }
 
+    /** Auto-save in the builder (T67) sends the open card again after each pause in typing. */
+    public function test_auto_save_many_times_keeps_one_question_with_the_latest_answers(): void
+    {
+        $quiz = $this->makeQuiz();
+        $question = self::questions()['multiple choice'][0];
+        $id = $this->postJson("/api/web/admin/quizzes/{$quiz->id}/questions", $question)->json('data.id');
+
+        foreach (['She ___ a nurse.', 'She ___ a doctor.', 'She ___ a teacher now.'] as $prompt) {
+            $this->putJson("/api/web/admin/questions/{$id}", [...$question, 'prompt' => $prompt])->assertOk();
+        }
+
+        $this->assertSame(1, Question::count());
+        $this->assertSame('She ___ a teacher now.', Question::find($id)->prompt);
+        $this->assertSame(3, Question::find($id)->options()->count());
+    }
+
     public function test_questions_can_be_reordered_and_deleted(): void
     {
         $quiz = $this->makeQuiz();
@@ -136,6 +222,29 @@ class QuizBuilderTest extends TestCase
 
         $this->deleteJson("/api/web/admin/questions/{$a->id}")->assertOk();
         $this->assertSame(0, $a->options()->count());
+    }
+
+    /** Drag to reorder in the builder (T68): the question goes to a place, the others move along. */
+    public function test_question_can_be_dragged_to_a_place(): void
+    {
+        $quiz = $this->makeQuiz();
+        [$a, $b, $c, $d] = Question::factory()->for($quiz)->withOptions()->count(4)->create()->all();
+
+        $this->patchJson("/api/web/admin/questions/{$d->id}/move", ['position' => 2])->assertOk();
+        $this->assertSame([$a->id, $d->id, $b->id, $c->id], $quiz->questions()->pluck('id')->all());
+
+        $this->patchJson("/api/web/admin/questions/{$a->id}/move", ['position' => 99])->assertOk();
+        $this->assertSame([$d->id, $b->id, $c->id, $a->id], $quiz->questions()->pluck('id')->all());
+        $this->assertSame([1, 2, 3, 4], $quiz->questions()->pluck('sort_order')->all());
+    }
+
+    public function test_move_needs_a_direction_or_a_place(): void
+    {
+        $question = Question::factory()->for($this->makeQuiz())->create();
+
+        $this->patchJson("/api/web/admin/questions/{$question->id}/move", [])->assertUnprocessable();
+        $this->patchJson("/api/web/admin/questions/{$question->id}/move", ['position' => 0])->assertUnprocessable();
+        $this->patchJson("/api/web/admin/questions/{$question->id}/move", ['direction' => 'left'])->assertUnprocessable();
     }
 
     public function test_questions_table_lists_questions_with_answers(): void

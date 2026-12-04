@@ -4,6 +4,7 @@ namespace App\Services\Learning;
 
 use App\Http\Resources\Learning\Site\LessonCardResource;
 use App\Models\Learning\Lesson;
+use App\Models\Learning\Level;
 use App\Models\Learning\QuizAttempt;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,6 +61,112 @@ class StudentProgress
             ->withExists('quiz')
             ->learningOrder()
             ->first();
+    }
+
+    /**
+     * The Learn tab (T51): one level's lessons as a path, in learning order, each with
+     * `completed_at`, `best_percent`, `passed` and `state` (done / current / todo — "current"
+     * is the first lesson not done yet). Only levels that have lessons are listed.
+     * Shown level: the one asked for ($code), else the student's level, else the first
+     * level with lessons. Returns null when there are no lessons at all.
+     *
+     * @return array{levels: \Illuminate\Support\Collection, level: Level, lessons: EloquentCollection, done: int, total: int}|null
+     */
+    public function path(User $student, ?string $code = null): ?array
+    {
+        $levels = Level::ordered()
+            ->withCount(['lessons' => fn (Builder $q) => $q->visible()])
+            ->get(['levels.id', 'code', 'name', 'name_km'])
+            ->filter(fn (Level $level) => $level->lessons_count > 0)
+            ->values();
+
+        $level = ($code ? $levels->firstWhere('code', $code) : null)
+            ?? $levels->firstWhere('id', $student->level_id)
+            ?? $levels->first();
+        if (! $level) {
+            return null;
+        }
+
+        $lessons = Lesson::visible()
+            ->select(LessonCardResource::COLUMNS)
+            ->whereHas('course', fn (Builder $q) => $q->where('level_id', $level->id))
+            ->with('course.level')
+            ->withExists('quiz')
+            ->learningOrder()
+            ->get();
+
+        $done = $this->completedAt($student, $lessons->modelKeys());
+        $scores = $this->bestScores($student, $lessons->modelKeys());
+        $currentId = $lessons->first(fn (Lesson $lesson) => ! $done->has($lesson->id))?->id;
+
+        $lessons->each(function (Lesson $lesson) use ($done, $scores, $currentId) {
+            $lesson->completed_at = $done->get($lesson->id);
+            $lesson->best_percent = $scores->get($lesson->id)?->best_percent;
+            $lesson->passed = $scores->has($lesson->id) ? (bool) $scores->get($lesson->id)->passed : null;
+            $lesson->state = $lesson->completed_at ? 'done' : ($lesson->id === $currentId ? 'current' : 'todo');
+        });
+
+        return [
+            'levels' => $levels,
+            'level' => $level,
+            'lessons' => $lessons,
+            'done' => $done->count(),
+            'total' => $lessons->count(),
+        ];
+    }
+
+    /**
+     * Search in the Learn tab (T92): visible lessons of every level whose title (English or Khmer)
+     * or summary has the text, easiest level first, optionally of one skill. Each lesson gets
+     * `completed_at`, `best_percent` and `passed` for this student. One more than $limit is
+     * loaded, so the caller can tell there are more.
+     */
+    public function search(User $student, string $text, ?string $skill, int $limit): EloquentCollection
+    {
+        $like = '%'.addcslashes($text, '\\%_').'%';
+
+        $lessons = Lesson::visible()
+            ->select(LessonCardResource::COLUMNS)
+            ->with('course.level')
+            ->when($skill, fn (Builder $q) => $q->where('skill', $skill))
+            ->where(fn (Builder $q) => $q->where('title_en', 'like', $like)
+                ->orWhere('title_km', 'like', $like)
+                ->orWhere('summary', 'like', $like))
+            ->learningOrder()
+            ->limit($limit + 1)
+            ->get();
+
+        $done = $this->completedAt($student, $lessons->modelKeys());
+        $scores = $this->bestScores($student, $lessons->modelKeys());
+
+        return $lessons->each(function (Lesson $lesson) use ($done, $scores) {
+            $lesson->completed_at = $done->get($lesson->id);
+            $lesson->best_percent = $scores->get($lesson->id)?->best_percent;
+            $lesson->passed = $scores->has($lesson->id) ? (bool) $scores->get($lesson->id)->passed : null;
+        });
+    }
+
+    /**
+     * "Next lesson" after finishing this one: the first lesson the student has not
+     * finished, after this one in learning order, in the same level; if none is left
+     * after it, the first unfinished one before it. Never this lesson itself.
+     */
+    public function nextAfter(User $student, Lesson $lesson): ?Lesson
+    {
+        $lesson->loadMissing('course:id,level_id');
+        $ids = Lesson::visible()
+            ->whereHas('course', fn (Builder $q) => $q->where('level_id', $lesson->course?->level_id))
+            ->learningOrder()
+            ->pluck('id');
+        $done = $this->completedAt($student, $ids)->keys();
+
+        $position = $ids->search($lesson->id);
+        $ordered = $position === false ? $ids : $ids->slice($position + 1)->concat($ids->take($position));
+        $nextId = $ordered->first(fn (int $id) => $id !== $lesson->id && ! $done->contains($id));
+
+        return $nextId
+            ? Lesson::select(LessonCardResource::COLUMNS)->with('course.level')->withExists('quiz')->find($nextId)
+            : null;
     }
 
     /** The lesson after this one in learning order, with the same skill (e.g. the next grammar lesson). */

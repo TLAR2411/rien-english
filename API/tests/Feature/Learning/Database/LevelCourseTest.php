@@ -12,13 +12,18 @@ class LevelCourseTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_seeder_creates_levels_with_one_free_course_each(): void
+    public function test_seeder_creates_levels_with_a_free_course_each_and_the_ielts_course(): void
     {
         $this->seed(LevelSeeder::class);
         $this->seed(LevelSeeder::class); // safe to run twice
 
         $this->assertSame(['A1', 'A2', 'B1', 'B2', 'C1'], Level::ordered()->pluck('code')->all());
-        $this->assertSame(5, Course::count());
+        $this->assertSame(6, Course::count()); // one per level + IELTS
+
+        $b2 = Level::where('code', 'B2')->first()->courses()->ordered()->get();
+        $this->assertSame(['confident-english', 'ielts-preparation'], $b2->pluck('slug')->all());
+        $this->assertTrue($b2->last()->is_free);
+        $this->assertTrue($b2->last()->isPublished());
 
         $a1 = Level::where('code', 'A1')->first()->courses->sole();
         $this->assertSame('English for Beginners', $a1->title);

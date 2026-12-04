@@ -3,7 +3,7 @@
 namespace App\Http\Resources\Learning\Student;
 
 use App\Enums\QuestionType;
-use App\Models\Learning\Question;
+use App\Models\Learning\Contracts\GradableQuestion;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,7 +13,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * - fill blank:   nothing extra (the student types)
  * - word order:   the words of the answer, mixed up
  *
- * @mixin Question
+ * Used for lesson quiz questions and placement test questions.
+ *
+ * @mixin GradableQuestion
  */
 class StudentQuestionResource extends JsonResource
 {
@@ -30,7 +32,7 @@ class StudentQuestionResource extends JsonResource
     }
 
     /** The first accepted answer's words, mixed up (the same order every time for this question). */
-    public static function mixedWords(Question $question): array
+    public static function mixedWords(GradableQuestion $question): array
     {
         $words = preg_split('/\s+/', trim((string) $question->options->first()?->text), -1, PREG_SPLIT_NO_EMPTY);
         $mixed = collect($words)->shuffle($question->id)->values()->all();

@@ -10,9 +10,15 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
+    // Live connection (Laravel Reverb, T81): the browser asks POST /api/web/broadcasting/auth
+    // before it may join a private / presence channel. Logged in with the Passport token (auth:api),
+    // like every other API call — not the "web" session cookie.
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', [
+        'prefix' => 'api/web',
+        'middleware' => ['api', 'auth:api', 'throttle:60,1,broadcast-auth'],
+    ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'decrypt.request' => \App\Http\Middleware\DecryptRequest::class,

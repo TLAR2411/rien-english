@@ -1,6 +1,6 @@
-// Using a strong, trustworthy "Banking Blue" as the fallback
-export const staticPrimaryColor = import.meta.env.VITE_PRIMARY_COLOR ?? '#1A56DB'
-export const staticPrimaryDarkenColor = import.meta.env.VITE_PRIMARY_COLOR ?? '#1E429F'
+// Brand blue (PLAN.md Appendix C) as the fallback; the darker one is for hover
+export const staticPrimaryColor = import.meta.env.VITE_PRIMARY_COLOR ?? '#2A5BD7'
+export const staticPrimaryDarkenColor = import.meta.env.VITE_PRIMARY_DARKEN_COLOR ?? '#2049B5'
 
 export const themes = {
   light: {

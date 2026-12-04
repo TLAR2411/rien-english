@@ -497,8 +497,9 @@ function mergeSavedHeaders(original, saved) {
   return original.map((origCol) => {
     const savedCol = saved?.find((h) => h.key === origCol.key);
     if (!savedCol) return origCol;
-    // Totals options always come from the code, never from saved state
-    const { sum, sumKey, sumFormat, value, ...savedRest } = savedCol;
+    // Totals options and the title always come from the code, never from saved state
+    // (the title is translated: it must follow the current language)
+    const { sum, sumKey, sumFormat, value, title, ...savedRest } = savedCol;
     return { ...origCol, ...savedRest };
   });
 }
@@ -1082,6 +1083,8 @@ defineExpose({ reload, exportToExcel });
                     >
                       <div class="d-flex justify-end align-center gap-2">
                         <slot name="item.actions" :item="item" :index="index">
+                          <!-- Same page buttons as on the desktop table -->
+                          <slot name="actions-prepend" :item="item" />
                           <template
                             v-for="(button, btnIndex) in actionButtons"
                             :key="btnIndex"
@@ -1586,7 +1589,7 @@ defineExpose({ reload, exportToExcel });
                           >{{ dataItems?.meta?.from || 0 }}-{{
                             dataItems?.meta?.to || 0
                           }}
-                          of {{ dataItems?.meta?.total || 0 }}</span
+                          {{ $t("of") }} {{ dataItems?.meta?.total || 0 }}</span
                         ></VChip
                       >
                     </div>

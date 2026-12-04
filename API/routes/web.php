@@ -12,6 +12,9 @@ Route::get('/', function () {
     ]);
 });
 
+// sitemap.xml for Google: home, lesson list, every published lesson, privacy page (T41)
+Route::get('/sitemap.xml', \App\Http\Controllers\Site\SitemapController::class)->middleware('throttle:60,1,sitemap');
+
 Route::get('/img', [\App\Http\Controllers\ImageController::class, 'resize']);
 
 // Image proxy for html2canvas. Only fetches from hosts we own (app.proxy_allowed_hosts).

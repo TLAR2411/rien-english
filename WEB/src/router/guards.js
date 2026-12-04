@@ -6,6 +6,7 @@ import { getAccessToken, removeAccessToken } from "@/utils/accessToken";
 import { getRefreshToken } from "@/utils/refreshToken";
 import { homePathFor } from "@/utils/homePath";
 import { PERMISSION_BY_PART, SYSTEM_PART_SEGMENT_MAP } from "@/composables/useSystemParts";
+import { DEFAULT_DESCRIPTION, pageTitle, setPageMeta } from "@/utils/seo";
 // import { useCookie } from "#imports";
 const { t } = getI18n().global;
 export const setupGuards = (router) => {
@@ -17,11 +18,17 @@ export const setupGuards = (router) => {
     const firstSegment = to.path.split("/")[1] || 'admin';
     part.setSystemPart(SYSTEM_PART_SEGMENT_MAP[firstSegment] || 'admin');
 
-    // the page's own title, translated; pages without one show the brand
-    // name as is (it is a name, not a translation key)
-    document.title = to?.meta?.title
-      ? t(to.meta.title)
-      : import.meta.env.VITE_APP_TITLE || "Learning English";
+    // The page's own title, translated (pages without one show the brand name).
+    // Website pages with `meta.seo` (home, lessons): "<title> — <site name>",
+    // and Google may list them. All other pages (login, admin, student, 404): never listed.
+    const isWebsite = Boolean(to.meta.seo);
+    const title = to?.meta?.title ? t(to.meta.title) : null;
+    setPageMeta({
+      title: isWebsite ? pageTitle(to.path === "/" ? null : title) : title ?? pageTitle(null),
+      description: DEFAULT_DESCRIPTION,
+      path: to.path,
+      indexable: isWebsite,
+    });
 
     // 2. Get the token - use a fresh check
     let accessToken = getAccessToken();

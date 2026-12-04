@@ -4,12 +4,13 @@ namespace App\Models\Learning;
 
 use App\Enums\QuestionType;
 use App\Models\Concerns\HasSortOrder;
+use App\Models\Learning\Contracts\GradableQuestion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Question extends Model
+class Question extends Model implements GradableQuestion
 {
     use HasFactory, HasSortOrder;
 
