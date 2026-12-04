@@ -122,6 +122,9 @@ class PasswordResetTest extends TestCase
 
     public function test_old_sessions_are_logged_out_after_reset(): void
     {
+        // createToken() needs a Passport personal access client, and the test database starts empty.
+        $this->artisan('passport:client', ['--personal' => true, '--name' => 'test', '--no-interaction' => true]);
+
         $this->student->createToken('old-session');
         $token = Password::createToken($this->student);
 
